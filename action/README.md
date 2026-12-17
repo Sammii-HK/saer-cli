@@ -1,8 +1,21 @@
 # Saer design guard: a GitHub Action
 
-A composite action that runs `saer ci` on a pull request, writes the result to the job summary and annotates the lines of the change.
+Checks a pull request against the design system Saer reconstructed from your code, and fails the job on new drift.
 
-It checks a pull request against the design system Saer reconstructed from your code. It fails the job on a raw value identical to one of your tokens, a variant a component does not declare, and hand-built UI where your codebase already has the component. It judges only the lines the change adds. The result goes to the job summary, to annotations on the pull request's lines and, if you keep the default, to a findings artifact in your own repository.
+```yaml
+- uses: Sammii-HK/saer-cli/action@v0.1.0
+  with:
+    token: ${{ secrets.SAER_CI_TOKEN }}
+```
+
+| | |
+|---|---|
+| **Fails on** | A raw value identical to one of your tokens, a variant a component does not declare, and hand-built UI where your codebase already has the component. |
+| **Judges** | Only the lines the change adds. |
+| **Reports to** | The job summary, annotations on the pull request's lines and, by default, a findings artifact in your own repository. |
+| **Runs on** | macOS arm64 (Apple Silicon) today, for example `macos-15`. Linux is next. |
+
+A composite action that runs `saer ci`. [Back to the main README](../README.md).
 
 ## Platform: macOS arm64 today
 
@@ -13,7 +26,7 @@ Today it needs a macOS arm64 (Apple Silicon) runner, for example `macos-15`, bec
 [`examples/saer.yml`](examples/saer.yml) is a complete workflow:
 
 ```yaml
-- uses: Sammii-HK/saer-cli/action@main   # pin a tag or a commit SHA once one exists
+- uses: Sammii-HK/saer-cli/action@v0.1.0   # a release tag; a full commit SHA is stricter still
   with:
     token: ${{ secrets.SAER_CI_TOKEN }}
 ```

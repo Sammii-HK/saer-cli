@@ -1,8 +1,8 @@
 # Example: the Saer design guard action in a pull-request workflow.
 #
 # Create a runner key with `saer ci connect` (or in your cloud project at saer.app/cloud) and store it as the
-# SAER_CI_TOKEN repository secret. Review this file once before enabling it. Pin the action to a release tag or a full
-# commit SHA once the repository has one (replace @main).
+# SAER_CI_TOKEN repository secret. Review this file once before enabling it. The action is pinned to the v0.1.0
+# release tag; a full commit SHA is stricter still.
 name: Saer design guard
 on:
   pull_request:
@@ -24,7 +24,7 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: '22'
-      - uses: Sammii-HK/saer-cli/action@main
+      - uses: Sammii-HK/saer-cli/action@v0.1.0
         with:
           token: ${{ secrets.SAER_CI_TOKEN }}
           # strict: 'true'   # also fail on review findings
