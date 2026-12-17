@@ -1,0 +1,28 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.Sammii-HK/saer",
+  "title": "Saer",
+  "description": "Serves your design system to coding agents and checks their changes against it.",
+  "repository": {
+    "url": "https://github.com/Sammii-HK/saer-public",
+    "source": "github",
+    "subfolder": "packages/saer-cli"
+  },
+  "version": "0.1.0",
+  "websiteUrl": "https://saer.app",
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "saer-cli",
+      "version": "0.1.0",
+      "runtimeHint": "npx",
+      "transport": {
+        "type": "stdio"
+      },
+      "packageArguments": [
+        { "type": "positional", "value": "mcp" },
+        { "type": "positional", "value": "." }
+      ]
+    }
+  ]
+}

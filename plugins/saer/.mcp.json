@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "saer": {
+      "command": "saer",
+      "args": ["mcp", "${CLAUDE_PROJECT_DIR}"]
+    }
+  }
+}

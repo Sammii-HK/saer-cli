@@ -1,0 +1,14 @@
+{
+  "name": "saer",
+  "displayName": "Saer",
+  "version": "0.1.0",
+  "description": "Connects the Saer MCP server, so agents reuse your design system and get their changes checked against it.",
+  "author": {
+    "name": "Saer",
+    "url": "https://saer.app"
+  },
+  "homepage": "https://saer.app",
+  "repository": "https://github.com/Sammii-HK/saer-public",
+  "license": "MIT",
+  "keywords": ["design-system", "mcp", "tokens", "components", "drift"]
+}

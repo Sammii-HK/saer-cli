@@ -1,0 +1,15 @@
+{
+  "name": "saer",
+  "description": "Saer: check what AI agents write against the design system your code really uses.",
+  "owner": {
+    "name": "Saer",
+    "url": "https://saer.app"
+  },
+  "plugins": [
+    {
+      "name": "saer",
+      "source": "./plugins/saer",
+      "description": "Connects the Saer MCP server (saer mcp) and tells the agent to reuse your design system and check its changes. Needs the saer command: npm install -g saer-cli. macOS Apple Silicon beta."
+    }
+  ]
+}
