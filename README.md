@@ -159,7 +159,7 @@ No. Scans read local files and do not upload them. Free scans run offline once i
 <details>
 <summary><b>Is it free?</b></summary>
 
-The free preview needs no account. Access to the full scan, agent tools and CI is free while you try it, terms to be confirmed.
+The free preview needs no account. The full scan, agent tools and CI need a Saer account; what each plan includes is at [saer.app/pricing](https://saer.app/pricing).
 </details>
 
 <details>
