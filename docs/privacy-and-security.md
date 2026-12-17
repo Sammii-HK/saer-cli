@@ -1,0 +1,53 @@
+# How Saer handles your code
+
+Source: https://saer.app/docs/privacy-and-security
+Updated: 2026-11-18
+
+**Short answer.** Saer scans read local project text without executing or changing its source, and write local reports and review-only proposals. An explicitly approved [CSS fix](https://saer.app/docs/fixes) can change selected source and save local backups; preview does not write. After installation, `saer scan --free` works offline without an account. Premium scans, agent tools and new fix plans check access online without uploading code, reports, project paths or prompts. Owned undo remains available offline after expiry. No AI model runs at scan time.
+
+## What Saer reads
+
+Saer reads source and style files (`.ts`, `.tsx`, `.js`, `.jsx`, `.css`, `.scss`) and Tailwind configs as text, plus the `package.json` files and lockfile it needs to find your workspace packages and the Tailwind version you installed. It never executes your code or scripts and never installs your dependencies. `.env` files, credentials and certificates are not scan inputs. Tool caches, dependencies and Git metadata are skipped; generated or vendored code cannot establish an authored finding by itself.
+
+Source selection follows `.gitignore` files in each analysed root and beneath it, including nested rules and negation. Global Git configuration and rules outside those roots are not read. These scan rules also apply to tracked files. Linked files and folders are not followed. A file excluded by these rules is not checked: explicit agent or CI checks report that limit rather than calling it clean.
+
+To deliberately scan a project stored inside an ignored or cache-named folder, point Saer at the project folder itself. Parent folder names do not empty that scan. If ignore rules are unreadable or exceed the supported size, Saer stops without replacing the previous report. No Git executable is needed to interpret ignore rules.
+
+## What Saer writes
+
+Scans write reports, the full-analysis reference and review-only proposals. The default output is `.saer/`; `--output` chooses another report folder, with `.saer-proposals/` used for its proposals. Scans do not apply proposal files to your source.
+
+Explicit fix approval can write the exact reviewed CSS changes, preserve local backups under `.saer/fix-backups/BACKUP_ID/` and refresh reports. Preview does not write. Undo requires a reviewed reverse diff and will not overwrite later edits. Recovery files remain yours after access expires; see [fixes and recovery](https://saer.app/docs/fixes).
+
+Explicit agent setup writes a project-scoped `.mcp.json`, `.codex/config.toml` or `.cursor/mcp.json` entry, preserving unrelated settings. Newly created connection files can also be added to Git's local exclude list. Account credentials, cloud-sync consent, connection ownership receipts and private configuration backups live separately in your private user configuration.
+
+## Network use
+
+- Free scans run offline. The launcher sends the anonymous counts described below when it can, and nothing when offline. Premium scans and MCP tools make online account checks containing your sign-in credential and a fresh request nonce. Repository paths, code, findings and prompts are not included. Updated premium launchers also read your optional usage preference; they send no usage event unless you enable it.
+- Optional cloud projects store your project label and explicitly reviewed summary counts. Source code, paths and token values are refused. See [cloud history](https://saer.app/docs/cloud).
+- `saer audit-url`: fetches the public website you give it, as SaerBot, politely. See [SaerBot](https://saer.app/bot).
+- Beta premium access uses email sign-in, accepted terms and one connected CLI installation. The installer downloads a verified compiled build. Signing out revokes the CLI session; free scanning remains available.
+
+## Anonymous counts
+
+So we can tell how many people install and use Saer, the hosted launcher sends one request after a completed install, after the first successful free scan on a computer, and after the first successful free scan of each UTC day. The request body is only the event name, for example `{"event":"free_scan_day"}`. It carries no account, credential, install or device identifier, project name, path, finding or count. The site adds one to a total for that event and day and stores nothing else. It also counts, the same way, how often it served the installer and the launcher.
+
+The launcher tells you once, the first time it would send. Sending never waits more than a moment and never changes a scan's output or exit code. CI runs (`CI` or `SAER_CI_TOKEN` set) send nothing. What was already sent is remembered locally in `~/.local/share/saer/telemetry.json`, which never leaves your computer.
+
+Turn anonymous counts off (DO_NOT_TRACK=1 also works):
+
+```
+$ export SAER_NO_TELEMETRY=1
+```
+
+Add the line to your shell profile to keep it off. See [privacy](https://saer.app/privacy#anonymous-counts).
+
+## Optional workflow measurement
+
+This is off by default and separate from marketing and cloud-history uploads. In your [beta account](https://saer.app/beta#usage-preferences), expand Optional product usage measurement to review and save your choice. Updated launchers can share only the UTC day of a successful full scan, a completed CI check or an agent report refresh. No project content or tracking identifier is sent.
+
+We keep at most one of each workflow per account per day for 90 days. Turn the setting off to erase these days. Owner, test and unclassified accounts are excluded from customer metrics. An agent report refresh does not establish that the agent completed your task. See [privacy](https://saer.app/privacy#product-usage).
+
+## Determinism
+
+There is no model at scan time. With the same source, configuration, scan options and Saer version, findings are deterministic.

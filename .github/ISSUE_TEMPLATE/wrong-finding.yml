@@ -1,0 +1,45 @@
+name: Wrong finding
+description: Saer reported something that is not a problem, or missed something it should have found.
+labels: ["wrong-finding"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you. The analysis engine is closed, so this form is how a wrong finding reaches us. Share only code you are allowed to share, and never paste credentials or tokens.
+  - type: input
+    id: version
+    attributes:
+      label: Versions
+      description: Output of `saer --version`, and `npm ls -g saer-cli` if you installed with npm.
+    validations:
+      required: true
+  - type: textarea
+    id: finding
+    attributes:
+      label: The finding
+      description: The command you ran and the one finding's rule name, file, line and message.
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why it is wrong
+      description: One or two sentences. For example "this value is not a colour", "this file is never rendered", "the component is used through a barrel file".
+    validations:
+      required: true
+  - type: textarea
+    id: code
+    attributes:
+      label: A few lines that reproduce it
+      description: A reduced example is better than your repository. Leave empty if you cannot share any.
+      render: text
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What kind of mistake is it?
+      options:
+        - Reported something that is fine (false positive)
+        - Missed something it should have found
+        - Not sure
+    validations:
+      required: true

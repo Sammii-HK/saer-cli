@@ -1,0 +1,28 @@
+# Saer checks this repository's own pull requests with the Saer GitHub Action (dogfooding).
+#
+# Saer runs on macOS with Apple Silicon today, so this job uses macos-15. Linux and other platforms are coming.
+# The Action refuses a runner it cannot work on and a pull request from a fork, and says nothing was checked
+# instead of reporting a clean result. It needs the SAER_CI_TOKEN repository secret (create one with
+# `saer ci connect`); until it exists the job says so and fails.
+name: Saer design guard
+on:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  saer:
+    name: Saer drift gate
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0 # the check compares against the pull request's base commit
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22'
+      - uses: ./action
+        with:
+          token: ${{ secrets.SAER_CI_TOKEN }}

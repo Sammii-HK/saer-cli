@@ -1,0 +1,58 @@
+# Stacks Saer reads today, and where it stops
+
+Source: https://saer.app/docs/stacks
+Updated: 2026-12-16
+
+**Short answer.** Saer reads the tokens and components that live in your repository. It reads inside an installed package only when you name that package in `saer.config.json`, and it reads Panda tokens only through the CSS variables Panda generates.
+
+## What it reads
+
+- Tailwind v3 configs, Tailwind v4 `@theme` blocks and CSS custom properties, including dark mode and other theme contexts. Sass and SCSS stylesheets.
+- Raw values written in React inline styles and in CSS-in-JS (styled-components and emotion style text).
+- React components: the inventory, props and variants, and use sites through imports, aliases, barrel files and workspace packages. Component templates in Astro, Svelte, Vue and similar count as use sites.
+- Storybook: variant changes against stories ([Storybook alignment](https://saer.app/docs/storybook)).
+
+## Panda CSS
+
+Saer does not read `panda.config.ts`. It does read the CSS custom properties Panda generates (for example `--colors-brand-500` in `styled-system/styles.css`), and treats them as your tokens. In a test project with a Panda config and generated CSS, it found the colour tokens and flagged a raw hex value inside a `css()` call that equalled a token.
+
+- Run `panda codegen` before the scan, in CI too. A checkout without the generated CSS has no tokens for Saer to read.
+- A spacing token written in Panda syntax, such as `p: "4"`, now counts as a use of `--spacing-4`, so it is not reported as unused. This applies in a project with a `panda.config.*` and the CSS Panda generated.
+- Colour tokens are not re-checked this way: `bg: "brand.600"` is not counted as a use, and Saer does not report Panda colour tokens as dead. A generated stylesheet that is out of date would otherwise turn colours you do use into false dead claims. Treat unused-token findings in a Panda project as advisory until you have checked them.
+
+## Components that come from an installed package
+
+By default, a component imported from an installed package, such as a private npm package from AWS CodeArtifact, is external: Saer does not read inside it, does not know which components that package offers and does not flag hand-built UI where the package already has one. Name the package and that changes.
+
+In saer.config.json, or on the command line:
+
+```
+{ "designSystem": { "packages": ["@acme/ui"] } }
+$ saer init --design-system-package @acme/ui
+$ saer scan . --design-system-package @acme/ui
+```
+
+- What it reads: the installed package in `node_modules` (pnpm symlinks followed), from its TypeScript declarations, falling back to shipped `.tsx` source. You get its components, props, variants written as literals and whether it takes `children`, and how often your app uses each. Agents see the origin, version and import line. Nothing runs and nothing is fetched.
+- What it flags: hand-built UI where the package already has the component, with the import line to use, and a raw colour equal to a CSS variable the package ships. Both are advisories to review, because Saer sees the package's declarations, not its styling.
+- `--design-system-package` is repeatable on `saer scan` (that scan only, writes nothing) and on `saer init` (writes `saer.config.json`, merging with what is there).
+- Saer suggests it for you. When an app imports 5 or more distinct components from one installed scoped package that ships React types, in at least 2 files, or 3 when the registry for that scope in `.npmrc` or `.yarnrc.yml`, the package's `publishConfig` or a non-public `repository` marks it as a company package, the scan names the package and prints these lines once. It changes no counts or findings.
+- A project that only uses an installed package, with few tokens of its own, can still be told "No design system found": that check looks at your repository and does not count the package, and naming the package does not change it yet. The package's components, use sites and hand-built-UI advisories are read either way.
+- Registry: Saer reads the registry host from `.npmrc` or `.yarnrc.yml`, never a token. It does not log in to a registry or download anything, so install the package the way your team already does first.
+- Not read: Yarn Plug'n'Play installs (Saer says so in one line and reads nothing from the package), and a package with neither `.d.ts` files nor shipped `.tsx`. A re-export from a package outside the configured list stays UNKNOWN. Variants a package builds with Chakra recipes or tailwind-variants are UNKNOWN, not guessed. Of a package's tokens only CSS variables in its shipped stylesheets are read, not preset JavaScript.
+- Limits per package: 1,200 files, 16 MB and 1,500 components. Past a limit Saer reads what it can and says so in the terminal summary, `report.md`, `reference.md`, `system.json` and the agent tools.
+- Tested on eight public packages installed with npm, pnpm and Yarn classic (Chakra, Ark, Mantine, Primer, HeroUI, Radix Themes, Carbon, Polaris) and on a private-style package built and installed from a tarball. Not yet tested against a live private registry.
+- Packages inside the same monorepo (workspace packages) are read.
+- A component copied into your repository is read like any other. `saer.components.json` can record where a copied component came from.
+- Scanning the repository that holds the package source gives that repository's own inventory, but it is not yet linked to the apps that consume it.
+
+## Several apps and themes
+
+At a repository root with several applications, `saer scan` scans one and says so. `saer scan --all` scans every application. For many repositories, use `saer scan-folder` ([command reference](https://saer.app/docs/cli)). Themes defined in CSS variables, Tailwind contexts or data attributes are read as contexts of the same token, not as separate tokens.
+
+## Platform
+
+The beta runs on Apple Silicon Macs with Node 18 or newer. That includes a CI runner. Intel Macs, Linux and Windows are not in the beta yet.
+
+## Tell us where it falls short
+
+If a token, component or theme in your project is not found, run `saer wrong` on the finding or [send feedback](https://saer.app/feedback) with your stack and what you expected. See [troubleshooting](https://saer.app/docs/troubleshooting).
