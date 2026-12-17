@@ -35,6 +35,9 @@ if [ "${SAER_ACTION_EVENT:-}" = "pull_request" ] && [ -n "${SAER_ACTION_HEAD_REP
   cannot "This pull request comes from a fork (${SAER_ACTION_HEAD_REPO}). Fork jobs are refused before the key is used. A maintainer can check a reviewed branch."
 fi
 
+if [ -z "${SAER_CI_TOKEN:-}" ] && [ "${SAER_ACTION_ACTOR:-}" = "dependabot[bot]" ]; then
+  cannot "No CI runner key was passed. Dependabot pull requests get their own secrets: add SAER_CI_TOKEN under Dependabot secrets in the repository settings too."
+fi
 [ -n "${SAER_CI_TOKEN:-}" ] || cannot "No CI runner key was passed. Create one with saer ci connect, store it as a repository secret, and pass it as the token input."
 [ -n "${SAER_ACTION_BASE:-}" ] || cannot "No base to compare with. Pass the base input, or run the action on a pull_request event so the base commit is known."
 if ! git -C "${SAER_ACTION_PATH:-.}" rev-parse --verify --quiet "${SAER_ACTION_BASE}^{commit}" >/dev/null 2>&1; then
@@ -57,6 +60,14 @@ mkdir -p "$report_dir"
 args=(ci --base "$SAER_ACTION_BASE" --github --markdown "$report_dir/findings.md" --sarif "$report_dir/findings.sarif")
 [ "${SAER_ACTION_STRICT:-false}" = "true" ] && args+=(--strict)
 [ -n "${SAER_ACTION_CONFIG:-}" ] && args+=(--config "$SAER_ACTION_CONFIG")
+# Sending findings to the Saer GitHub App is opt in. Only then is saer asked for the review file, and only if this
+# version of saer has the flag: an older one runs exactly as before.
+report_app="${SAER_ACTION_REPORT_TO_APP:-false}"
+review_file=""
+if [ "$report_app" = "true" ] && "$saer" ci --help 2>&1 | grep -q -- '--review-json'; then
+  review_file="$report_dir/review.json"
+  args+=(--review-json "$review_file")
+fi
 args+=("${SAER_ACTION_PATH:-.}")
 
 # saer ci --github writes the annotations and the job summary itself.
@@ -65,6 +76,18 @@ code=$?
 
 echo "exit-code=$code" >>"$output"
 echo "report-dir=$report_dir" >>"$output"
+if [ "$report_app" = "true" ]; then
+  # Never changes the result, except that a repository over the App's free limit is skipped, not failed.
+  SAER_ACTION_EXIT_CODE="$code" SAER_ACTION_REVIEW_FILE="$review_file" node "$(dirname "$0")/report.mjs"
+  if [ "$?" = "10" ]; then
+    echo "app-skipped=repo_limit" >>"$output"
+    {
+      echo
+      echo "Saer was skipped for this repository: the repository limit is reached. This pull request was not gated."
+    } >>"$summary"
+    exit 0
+  fi
+fi
 if [ "$code" -ge 2 ]; then
   {
     echo

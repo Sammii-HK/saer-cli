@@ -100,6 +100,103 @@ check "a base that is not in the checkout exits 2 and asks for fetch-depth 0" "[
 run_action "${common[@]}" SAER_ACTION_SAER="$work/does-not-exist"
 check "no saer executable exits 2" "[ '$code' = 2 ] && grep -q 'No saer executable' '$work/summary.md'"
 
+# ---- reporting to the Saer GitHub App (report-to-app) -----------------------------------------------------------
+# A local server on 127.0.0.1 stands in for saer.app and for GitHub's identity-token endpoint; nothing leaves this Mac.
+check "report.mjs only ever sends the key to saer.app or this machine, never prints it, and never fails the job" "grep -q 'localhost' '$action/report.mjs' && grep -q 'https://saer.app' '$action/report.mjs' && ! grep -nE '(console\.log|say)\([^)]*(key|reqToken)' '$action/report.mjs' && ! grep -q pull_request_target '$action/report.mjs' && node --check '$action/report.mjs'"
+check "report-to-app is off by default and the input exists" "grep -A4 'report-to-app:' '$action/action.yml' | grep -q 'default: \"false\"'"
+
+if command -v node >/dev/null 2>&1; then
+cat >"$work/app-server.mjs" <<'JS'
+import { createServer } from "node:http";
+import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
+const [log, portFile] = process.argv.slice(2); // argv[4]: a file holding the reply to give
+const reply = () => { try { return JSON.parse(readFileSync(process.argv[4], "utf8")); } catch { return { status: 200, body: { ok: true, conclusion: "failure" } }; } };
+createServer((req, res) => {
+  let body = ""; req.on("data", c => body += c);
+  req.on("end", () => {
+    appendFileSync(log, JSON.stringify({ method: req.method, url: req.url, auth: req.headers.authorization || "", oidc: req.headers["x-saer-oidc"] || "", body }) + "\n");
+    if (req.url.startsWith("/oidc")) { res.setHeader("content-type", "application/json"); return res.end(JSON.stringify({ value: "oidc.test.value" })); }
+    const r = reply(); res.statusCode = r.status; res.setHeader("content-type", "application/json"); res.end(JSON.stringify(r.body));
+  });
+}).listen(0, "127.0.0.1", function () { writeFileSync(portFile, String(this.address().port)); });
+JS
+: >"$work/app.log"
+echo '{"status":200,"body":{"ok":true,"conclusion":"failure"}}' >"$work/app.reply"
+node "$work/app-server.mjs" "$work/app.log" "$work/app.port" "$work/app.reply" & srv=$!
+trap 'kill $srv 2>/dev/null; rm -rf "$work"' EXIT
+for _ in $(seq 1 50); do [ -s "$work/app.port" ] && break; sleep 0.1; done
+port="$(cat "$work/app.port" 2>/dev/null)"
+
+# A saer that has --review-json and writes the file the test chose.
+stub2="$work/saer-stub2"
+cat >"$stub2" <<S
+#!/usr/bin/env bash
+echo "\$*" >>"$work/saer-calls.log"
+case "\$*" in
+  *"ci --help"*) [ "\${STUB_HELP_REVIEW:-1}" = 1 ] && echo "  --review-json FILE   write the findings the Saer GitHub App comments on"; exit 0;;
+esac
+prev=""; for a in "\$@"; do [ "\$prev" = "--review-json" ] && printf '%s' "\${STUB_REVIEW:-}" >"\$a"; prev="\$a"; done
+exit "\${STUB_EXIT:-0}"
+S
+chmod +x "$stub2"
+REVIEW='{"schema":1,"result":"FAIL","files":[{"file":"src/app.css","findings":[{"rule":"colour.exact_drift","line":2,"value":"#8458d8","use":["var(--primary)"],"level":"block","fingerprint":"b6549c4fc14a5393"}]}]}'
+app=(SAER_ACTION_SAER="$stub2" SAER_ACTION_REPORT_TO_APP=true SAER_ACTION_EVENT=pull_request SAER_ACTION_PR_NUMBER=7 SAER_ACTION_REPO_ID=424242
+     SAER_ACTION_HEAD_SHA=0123456789abcdef0123456789abcdef01234567 SAER_ACTION_APP_URL="http://127.0.0.1:$port"
+     ACTIONS_ID_TOKEN_REQUEST_URL="http://127.0.0.1:$port/oidc?x=1" ACTIONS_ID_TOKEN_REQUEST_TOKEN=request-token-test STUB_REVIEW="$REVIEW")
+posts() { grep -c '"url":"/api/github/results"' "$work/app.log"; }
+
+: >"$work/app.log"
+run_action "${common[@]}" SAER_ACTION_SAER="$stub2" STUB_EXIT=1 STUB_REVIEW="$REVIEW"
+check "default (report-to-app off): no review file asked for, no help probe, nothing sent, same exit code" "[ '$code' = 1 ] && ! grep -q -- 'review-json' '$work/saer-calls.log' && ! grep -q -- 'ci --help' '$work/saer-calls.log' && [ ! -s '$work/app.log' ]"
+
+: >"$work/app.log"
+run_action "${common[@]}" "${app[@]}" STUB_EXIT=1
+check "report-to-app: saer is asked for --review-json, the findings are sent once, the exit code stays 1" "[ '$code' = 1 ] && grep -q -- '--review-json $work/tmp/saer-report/review.json' '$work/saer-calls.log' && [ \"\$(posts)\" = 1 ] && grep -qx 'exit-code=1' '$work/output.txt'"
+check "  the request carries the repository id, pull request, head sha, exit code and the findings, and not the key in the body" "node -e '
+const l=require(\"fs\").readFileSync(\"$work/app.log\",\"utf8\").trim().split(\"\\n\").map(JSON.parse).find(x=>x.url===\"/api/github/results\");
+const b=JSON.parse(l.body);
+if(!(b.schema===1&&b.repository.id===424242&&b.pullRequest.number===7&&b.pullRequest.headSha===\"0123456789abcdef0123456789abcdef01234567\"&&b.exitCode===1&&b.report.files[0].findings[0].value===\"#8458d8\"))process.exit(1);
+if(l.body.includes(\"$KEYVAL\")||l.body.includes(\"oidc.test.value\"))process.exit(2);
+if(l.auth!==\"Bearer $KEYVAL\"||l.oidc!==\"oidc.test.value\")process.exit(3);'"
+check "  the identity token was requested for the audience https://saer.app with the request token" "grep -F '\"url\":\"/oidc?x=1&audience=https%3A%2F%2Fsaer.app\"' '$work/app.log' | grep -q 'Bearer request-token-test'"
+check "  neither the key nor the identity token is in the log, the summary or the outputs" "! grep -rqE '$KEYVAL|oidc.test.value(\$|[^)])' '$work/summary.md' '$work/output.txt' && ! grep -v '::add-mask::' '$work/log.txt' | grep -qE '$KEYVAL|oidc.test.value|request-token-test'"
+
+echo '{"status":200,"body":{"ok":true,"skipped":"repo_limit"}}' >"$work/app.reply"; : >"$work/app.log"
+run_action "${common[@]}" "${app[@]}" STUB_EXIT=1
+check "over the free repository limit: the job exits 0 even though saer ci found a failure, and says why" "[ '$code' = 0 ] && grep -qx 'app-skipped=repo_limit' '$work/output.txt' && grep -q 'repository limit is reached' '$work/summary.md' && grep -q 'skipped, repo limit reached' '$work/log.txt'"
+
+echo '{"status":500,"body":{"error":"github_unavailable"}}' >"$work/app.reply"; : >"$work/app.log"
+run_action "${common[@]}" "${app[@]}" STUB_EXIT=1
+check "the App being down never changes the result: exit 1 stays 1, with a warning and one retry" "[ '$code' = 1 ] && [ \"\$(posts)\" = 2 ] && grep -q 'did not take the findings' '$work/log.txt'"
+run_action "${common[@]}" "${app[@]}" STUB_EXIT=0 STUB_REVIEW='{"schema":1,"result":"PASS","files":[]}'
+check "  and a pass stays a pass" "[ '$code' = 0 ]"
+echo '{"status":200,"body":{"ok":true,"conclusion":"failure"}}' >"$work/app.reply"
+
+: >"$work/app.log"
+run_action "${common[@]}" "${app[@]}" STUB_EXIT=2
+check "saer ci exit 2: the App is told the check could not complete (no report), and the job still exits 2" "[ '$code' = 2 ] && node -e '
+const l=require(\"fs\").readFileSync(\"$work/app.log\",\"utf8\").trim().split(\"\\n\").map(JSON.parse).find(x=>x.url===\"/api/github/results\");
+const b=JSON.parse(l.body); if(b.exitCode!==2||b.report!==null)process.exit(1);'"
+
+: >"$work/app.log"
+run_action "${common[@]}" "${app[@]}" STUB_HELP_REVIEW=0 STUB_EXIT=1
+check "a saer without --review-json: runs as before, warns, sends nothing" "[ '$code' = 1 ] && ! grep -q -- '--review-json' '$work/saer-calls.log' && grep -q 'cannot send findings' '$work/log.txt' && [ \"\$(posts)\" = 0 ]"
+
+: >"$work/app.log"
+run_action "${common[@]}" "${app[@]}" ACTIONS_ID_TOKEN_REQUEST_URL= ACTIONS_ID_TOKEN_REQUEST_TOKEN= STUB_EXIT=1
+check "without id-token: write the job says what to add, sends nothing and keeps the result" "[ '$code' = 1 ] && grep -q 'id-token: write' '$work/log.txt' && [ \"\$(posts)\" = 0 ]"
+
+: >"$work/app.log"
+run_action "${common[@]}" "${app[@]}" SAER_ACTION_EVENT=workflow_dispatch STUB_EXIT=1
+check "only pull_request events are reported" "[ '$code' = 1 ] && [ \"\$(posts)\" = 0 ] && ! grep -q 'oidc' '$work/app.log'"
+
+run_action "${common[@]}" SAER_CI_TOKEN= SAER_ACTION_ACTOR='dependabot[bot]'
+check "a Dependabot run without the key says to add it as a Dependabot secret" "[ '$code' = 2 ] && grep -q 'Dependabot secrets' '$work/summary.md'"
+kill $srv 2>/dev/null; wait $srv 2>/dev/null
+else
+  echo "SKIP report-to-app tests: node is not installed"
+fi
+
 # ---- act: the example workflow, run for real on this Mac in host mode -------------------------------------------
 if [ "${1:-}" = "--act" ]; then
   if ! command -v act >/dev/null 2>&1; then bad "act is not installed"; else

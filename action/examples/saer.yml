@@ -8,6 +8,7 @@ on:
   pull_request:
 permissions:
   contents: read
+  # id-token: write   # needed only with report-to-app below: it lets the job prove which repository it is
 jobs:
   saer:
     name: Saer drift gate
@@ -27,3 +28,4 @@ jobs:
         with:
           token: ${{ secrets.SAER_CI_TOKEN }}
           # strict: 'true'   # also fail on review findings
+          # report-to-app: 'true'   # with the Saer GitHub App installed: a check and suggested changes on the pull request

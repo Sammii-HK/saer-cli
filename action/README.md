@@ -38,11 +38,13 @@ This repository uses the action on its own pull requests: see [`.github/workflow
 | `config` | `saer.config.json` | A different policy file. |
 | `install` | `true` | `false` uses a Saer that is already installed and skips `saer login`. |
 | `saer-path` | `$HOME/.local/bin/saer` | The `saer` executable to run. With `npm install -g saer-cli`, set `install: 'false'` and point this at npm's bin folder, and run `saer login` yourself. |
+| `report-to-app` | `false` | `true` sends the findings to the Saer GitHub App, which posts a check and suggested changes on the pull request. Needs `permissions: id-token: write` on the job. See [With the Saer GitHub App](#with-the-saer-github-app). |
 | `upload-report` | `true` | Uploads the full findings list (paths, lines, messages) as the `saer-findings` artifact in your repository. `false` skips it. |
 
 | Output | Meaning |
 |---|---|
 | `exit-code` | `0` passed. `1` a finding fails the check. `2` the check could not complete: never a clean result. |
+| `app-skipped` | `repo_limit` when the Saer GitHub App skipped this repository because the free repository limit is reached. The job does not fail for it. |
 | `report-dir` | A folder with `findings.md` and `findings.sarif`. Upload the SARIF with `github/codeql-action/upload-sarif` for code scanning. |
 
 ## What it does, in order
@@ -56,13 +58,27 @@ This repository uses the action on its own pull requests: see [`.github/workflow
 
 Every failure to run ends in exit 2 with a line in the job summary saying nothing was checked. The action never reports a clean result it did not earn.
 
+## With the Saer GitHub App
+
+Install the Saer GitHub App on your account or organisation, add `report-to-app: 'true'` to the step and `id-token: write` to the job's permissions, and the pull request gets:
+
+- one check, `Saer design check`, with the result;
+- a comment on each changed line that drifted, with a GitHub suggested change where Saer is sure of the fix;
+- one summary comment, updated on every push.
+
+The scan still runs in your job. The step then sends the App the repository id, the pull request number and head commit, `saer ci`'s exit code and, for each finding, its rule, file path, line, the raw value and the token or component to use. It does not send finding messages, evidence or any source. The runner key goes in an Authorization header, and GitHub's own identity token for the job (audience `https://saer.app`) proves which repository and pull request it is, so a key only works from the repository it was first used in.
+
+It never changes the result of the check. If the App cannot be reached, the step says so and the job ends as it would have. The one exception is the free plan's repository limit: a private repository over it is skipped, the Saer check says "Skipped: repo limit reached", and the job exits 0.
+
+Pull requests from forks are refused before the key is used. Dependabot pull requests are from your own repository, but GitHub gives them their own secrets: add `SAER_CI_TOKEN` as a Dependabot secret too.
+
 ## Privacy
 
-The check runs on the runner. Your code is not uploaded to be checked. Saer sends nothing from a CI run to its anonymous counts, and this action adds no telemetry. The key is passed only as an environment variable to the step that runs Saer and is never written to the log or the summary (a test checks this). The findings artifact contains file paths and messages that quote values such as colours; it is stored by GitHub in your repository. Set `upload-report: 'false'` to skip it.
+The check runs on the runner. Your code is not uploaded to be checked. Saer sends nothing from a CI run to its anonymous counts, and this action adds no telemetry. The key is passed only as an environment variable to the step that runs Saer and is never written to the log or the summary (a test checks this). With `report-to-app`, the step also sends the App the findings described above, to `https://saer.app` only. The App keeps no source and no finding text: it turns the report into comments on your pull request and drops it. The findings artifact contains file paths and messages that quote values such as colours; it is stored by GitHub in your repository. Set `upload-report: 'false'` to skip it.
 
 ## Tests
 
-`bash action/test/test.sh` (add `--act` to include a run through [act](https://github.com/nektos/act) in host mode, which needs act installed and an Apple Silicon Mac). It uses a stand-in `saer` that records how it was called and returns a chosen exit code, so it tests the action's own logic and not Saer's analysis: the YAML, the pinned commit SHAs, the refusals (wrong runner, fork, missing key, missing base, base not in the checkout), the arguments passed through, the outputs and summary, and that the token never appears in any log. What `saer ci` finds is tested with the engine, which is not in this repository.
+`bash action/test/test.sh` (add `--act` to include a run through [act](https://github.com/nektos/act) in host mode, which needs act installed and an Apple Silicon Mac). It uses a stand-in `saer` that records how it was called and returns a chosen exit code, so it tests the action's own logic and not Saer's analysis: the YAML, the pinned commit SHAs, the refusals (wrong runner, fork, missing key, missing base, base not in the checkout), the arguments passed through, the outputs and summary, and that the token never appears in any log. The `report-to-app` path is tested against a local server on 127.0.0.1 standing in for saer.app and for GitHub's identity-token endpoint: what is sent and to whom, that it is off by default, that the App being down or too old never changes the result, and the repository-limit skip. What `saer ci` finds is tested with the engine, which is not in this repository.
 
 Not tested here: a run on GitHub's own runners with a real runner key, the installer and `saer login` against saer.app, and the `upload-artifact` step. This repository's own workflow is the first place those will show.
 

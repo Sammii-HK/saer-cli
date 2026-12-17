@@ -40,7 +40,15 @@ inputs:
     required: false
     default: "true"
 
+  report-to-app:
+    description: 'Set to "true" to send the findings to the Saer GitHub App, which posts the check and suggested changes on the pull request. The job needs `permissions: id-token: write`. Nothing is sent when this is "false".'
+    required: false
+    default: "false"
+
 outputs:
+  app-skipped:
+    description: 'Set to repo_limit when the Saer GitHub App skipped this repository because the free repository limit is reached. The job does not fail for it.'
+    value: ${{ steps.check.outputs.app-skipped }}
   exit-code:
     description: "saer ci's exit code. 0 passed, 1 a finding fails the check, 2 the check could not complete, which is never a clean result."
     value: ${{ steps.check.outputs.exit-code }}
@@ -65,6 +73,11 @@ runs:
         SAER_ACTION_EVENT: ${{ github.event_name }}
         SAER_ACTION_HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
         SAER_ACTION_REPO: ${{ github.repository }}
+        SAER_ACTION_REPORT_TO_APP: ${{ inputs.report-to-app }}
+        SAER_ACTION_PR_NUMBER: ${{ github.event.pull_request.number }}
+        SAER_ACTION_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        SAER_ACTION_REPO_ID: ${{ github.repository_id }}
+        SAER_ACTION_ACTOR: ${{ github.actor }}
       run: bash "${{ github.action_path }}/run.sh"
     # GitHub annotates only the first few findings and the summary lists the first 50: keep the full list.
     - id: report
