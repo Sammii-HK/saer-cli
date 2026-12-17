@@ -1,0 +1,20 @@
+# Where these sources come from
+
+`src/installer/*.cjs` and `src/bin/account.js` are the sources of Saer's hosted launcher (the file https://saer.app/install/saer.cjs is built from), taken from commit `a077c753bb36` on the `release/engine-candidate` branch of the private Saer repository (version 0.2.0-beta.8 with the free preview 0.2.0-free.7 wording).
+
+## What differs from the hosted launcher
+
+1. `src/installer/mode.cjs` (new): `NPM_MODE = true`, the one platform sentence, and a test for npx's temporary cache.
+2. `src/installer/bootstrap.cjs`:
+   - `requirePlatform` throws the platform sentence ("Saer's beta runs on macOS with Apple Silicon today. Linux and other platforms are coming.").
+   - `saer self-install` does nothing and exits 1: npm puts `saer` on the PATH, so no shim is written, no PATH line is added to a shell profile and nothing is created in `~/.local/bin`.
+   - `refreshLauncher` does nothing: npm owns the launcher file, so it is never replaced from a signed manifest.
+   - `saer update` ends by saying the launcher is updated with npm; `--help` says the same.
+3. `src/installer/free.cjs`: the platform error uses the same sentence.
+4. `src/installer/agent.cjs`: when the launcher runs from npx's temporary cache, the MCP entry written for an agent is `npx -y saer-cli mcp <project>` instead of a path that would not outlast the cache; the "not on PATH" hint names npm's bin folder.
+
+Everything that checks something is unchanged: the signed manifests (`SAERFREE1`, `SAERPKG1`, `SAERA1`), the SHA-256 and size checks, the ranged download, the archive unpacker's limits, the private engine folder, sign-in, and telemetry with its opt-outs.
+
+## The build
+
+`scripts/build.mjs` does what the monorepo's `release/build-hosted.sh` does: writes the production access public key into the two installer modules, fixes `compiled` to true in `account.js`, and bundles with esbuild and smol-toml 1.9.1. It differs in not minifying the output, so the published file stays readable, and in adding a node shebang for npm's `bin`.

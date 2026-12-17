@@ -1,0 +1,56 @@
+{
+  "name": "saer-cli",
+  "version": "0.1.0",
+  "mcpName": "io.github.Sammii-HK/saer",
+  "description": "Saer launcher: checks what AI agents write against the design system your code really uses, in the agent loop (MCP) and on pull requests. macOS Apple Silicon beta.",
+  "bin": {
+    "saer": "dist/saer.cjs"
+  },
+  "files": [
+    "dist/saer.cjs",
+    "README.md",
+    "LICENSE",
+    "THIRD-PARTY-NOTICES.md"
+  ],
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "prepack": "node scripts/build.mjs",
+    "prepublishOnly": "node scripts/build.mjs && node scripts/build.mjs --verify-release",
+    "test": "node --test test/npm-mode.test.cjs"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "os": [
+    "darwin"
+  ],
+  "cpu": [
+    "arm64"
+  ],
+  "keywords": [
+    "design-system",
+    "design-tokens",
+    "drift",
+    "mcp",
+    "mcp-server",
+    "ai-agents",
+    "claude-code",
+    "cursor",
+    "tailwind",
+    "css"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Sammii-HK/saer-public.git",
+    "directory": "packages/saer-cli"
+  },
+  "homepage": "https://saer.app",
+  "bugs": {
+    "url": "https://github.com/Sammii-HK/saer-public/issues"
+  },
+  "devDependencies": {
+    "esbuild": "0.27.3",
+    "smol-toml": "1.9.1"
+  }
+}
