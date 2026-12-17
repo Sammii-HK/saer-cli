@@ -36,6 +36,10 @@ npm install -g saer-cli
 ```
 
 <p align="center">
+  <img src="docs/assets/saer-demo.gif" alt="An animated terminal. saer scan reports findings in a made-up example app, each with its file and line and a fix, then saer ci checks a pull request and fails on the blocking ones." width="720">
+</p>
+
+<p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/assets/report-hero-dark.webp">
     <img src="docs/assets/report-hero-light.webp" alt="The Saer HTML report for a made-up example app: the headline '2 findings worth acting on', a bar and three tiles for the Act, Advisory and Inventory tiers, and the next commands to run." width="880">
