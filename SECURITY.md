@@ -4,7 +4,7 @@
 
 Please do not open a public issue for a security problem.
 
-Report it privately to: TODO-SECURITY-CONTACT (a monitored address, to be set by the maintainer before this repository is published). Include what you found, how to reproduce it, and the version (`saer --version` and the version of `saer-cli`).
+Report it privately to: hello@saer.app. Include what you found, how to reproduce it, and the version (`saer --version` and the version of `saer-cli`).
 
 You can expect an acknowledgement, a fix or a clear explanation, and credit if you want it. We ask that you give us a reasonable chance to fix a problem before you publish it.
 

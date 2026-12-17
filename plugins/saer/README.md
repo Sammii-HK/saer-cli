@@ -13,7 +13,7 @@ Saer's beta runs on macOS with Apple Silicon today. Linux and other platforms ar
 Then add this repository as a plugin marketplace and install the plugin:
 
 ```sh
-claude plugin marketplace add Sammii-HK/saer-public
+claude plugin marketplace add Sammii-HK/saer-cli
 claude plugin install saer@saer
 ```
 

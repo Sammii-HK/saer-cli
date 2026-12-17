@@ -42,12 +42,12 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Sammii-HK/saer-public.git",
+    "url": "git+https://github.com/Sammii-HK/saer-cli.git",
     "directory": "packages/saer-cli"
   },
   "homepage": "https://saer.app",
   "bugs": {
-    "url": "https://github.com/Sammii-HK/saer-public/issues"
+    "url": "https://github.com/Sammii-HK/saer-cli/issues"
   },
   "devDependencies": {
     "esbuild": "0.27.3",

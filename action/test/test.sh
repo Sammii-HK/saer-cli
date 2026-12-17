@@ -35,7 +35,7 @@ else
   echo "SKIP YAML parse: PyYAML is not installed (pip3 install pyyaml)"
 fi
 workflows="$action/../.github/workflows"
-check "every external action is pinned to a full commit SHA" "! grep -hE '^[[:space:]]*(-[[:space:]]*)?uses:' '$action/action.yml' '$workflows'/*.yml | grep -v '\./' | grep -v 'Sammii-HK/saer-public/action@' | grep -vE '@[0-9a-f]{40}( |\$)'"
+check "every external action is pinned to a full commit SHA" "! grep -hE '^[[:space:]]*(-[[:space:]]*)?uses:' '$action/action.yml' '$workflows'/*.yml | grep -v '\./' | grep -v 'Sammii-HK/saer-cli/action@' | grep -vE '@[0-9a-f]{40}( |\$)'"
 check "no pull_request_target in the action, the example or the workflows" "! grep -q pull_request_target '$action/action.yml' '$action/run.sh' '$action/examples/saer.yml' '$workflows'/*.yml"
 check "the token is only ever mapped to SAER_CI_TOKEN" "[ \"\$(grep -c 'inputs.token' '$action/action.yml')\" = 1 ] && grep -q 'SAER_CI_TOKEN: \${{ inputs.token }}' '$action/action.yml'"
 check "the script never echoes the token" "! grep -nE 'echo[^#]*SAER_CI_TOKEN|printf[^#]*SAER_CI_TOKEN|set -x' '$action/run.sh'"

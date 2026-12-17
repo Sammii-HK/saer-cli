@@ -4,7 +4,7 @@
   "title": "Saer",
   "description": "Serves your design system to coding agents and checks their changes against it.",
   "repository": {
-    "url": "https://github.com/Sammii-HK/saer-public",
+    "url": "https://github.com/Sammii-HK/saer-cli",
     "source": "github",
     "subfolder": "packages/saer-cli"
   },

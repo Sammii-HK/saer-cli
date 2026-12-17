@@ -13,7 +13,7 @@ Today it needs a macOS arm64 (Apple Silicon) runner, for example `macos-15`, bec
 [`examples/saer.yml`](examples/saer.yml) is a complete workflow:
 
 ```yaml
-- uses: Sammii-HK/saer-public/action@main   # pin a tag or a commit SHA once one exists
+- uses: Sammii-HK/saer-cli/action@main   # pin a tag or a commit SHA once one exists
   with:
     token: ${{ secrets.SAER_CI_TOKEN }}
 ```
@@ -68,4 +68,4 @@ Not tested here: a run on GitHub's own runners with a real runner key, the insta
 
 ## Marketplace
 
-A GitHub Marketplace listing needs the action's `action.yml` at the root of a repository, and this repository keeps the action in `action/` next to the launcher, the documentation and its own workflows. Using the action by path (`Sammii-HK/saer-public/action@ref`) works without a listing. A listing would need the action in a repository of its own.
+A GitHub Marketplace listing needs the action's `action.yml` at the root of a repository, and this repository keeps the action in `action/` next to the launcher, the documentation and its own workflows. Using the action by path (`Sammii-HK/saer-cli/action@ref`) works without a listing. A listing would need the action in a repository of its own.

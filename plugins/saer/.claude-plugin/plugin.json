@@ -8,7 +8,7 @@
     "url": "https://saer.app"
   },
   "homepage": "https://saer.app",
-  "repository": "https://github.com/Sammii-HK/saer-public",
+  "repository": "https://github.com/Sammii-HK/saer-cli",
   "license": "MIT",
   "keywords": ["design-system", "mcp", "tokens", "components", "drift"]
 }

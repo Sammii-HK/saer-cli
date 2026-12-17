@@ -73,7 +73,7 @@ What stays on your machine: scans read local files and do not upload them. Free 
 ## Using it on pull requests
 
 ```yaml
-- uses: Sammii-HK/saer-public/action@main   # pin a tag or a commit once one exists
+- uses: Sammii-HK/saer-cli/action@main   # pin a tag or a commit once one exists
   with:
     token: ${{ secrets.SAER_CI_TOKEN }}
 ```

@@ -28,7 +28,7 @@ cmp -s LICENSE packages/saer-cli/LICENSE || bad "packages/saer-cli/LICENSE diffe
 node scripts/validate-server-json.mjs || bad "server.json does not validate"
 
 # 4. One GitHub owner everywhere (the owner is a placeholder until the repository exists).
-owners="$( { grep -rhoE "[A-Za-z0-9-]+/saer-public" package.json packages/saer-cli/package.json server.json .claude-plugin plugins action README.md .github 2>/dev/null | sed -E 's#/saer-public##'
+owners="$( { grep -rhoE "(github\.com[/:]|uses: )[A-Za-z0-9-]+/saer-cli" package.json packages/saer-cli/package.json server.json .claude-plugin plugins action README.md .github 2>/dev/null | sed -E 's#^(github\.com[/:]|uses: )##; s#/saer-cli##'
   grep -rhoE "io\.github\.[A-Za-z0-9-]+/" server.json packages/saer-cli/package.json 2>/dev/null | sed -E 's#io\.github\.##; s#/##'; } | sort -u)"
 [ "$(echo "$owners" | grep -c .)" -le 1 ] || bad "different GitHub owners are used: $(echo "$owners" | tr '\n' ' ')"
 
