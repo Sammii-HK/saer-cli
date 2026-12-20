@@ -43,9 +43,12 @@ The id is printed beside each finding in `report.md`. The record goes to `.saer/
 
 ## How accurate is it
 
-Saer judged its own default list on a held-out set: 28 public repositories it had not been tuned on, picked by a rule written before any scan, with every finding judged blind to its tier by model agents reading the source, not by people. In that set, about 3 in 4 findings worth acting on were judged true (74%, with a 95% interval of 69 to 82) and about 1 in 12 were judged false (8.5%, interval 4 to 14). The interval is wide: the estimate is under 1 in 10, the upper end is not.
+On 70 public repositories we never tuned on, picked by a rule written before any scan and scanned once, two AI judges (not people) read each default-list finding against the source. With at most 5 findings per repository, 93.0% were not false (95% interval 87.2 to 96.3) and 59.4% were ones a maintainer would act on (50.7 to 67.5). Without that cap, 93.9% were not false and 48.0% would act (36.9 to 59.3). Three repositories supply 89 of the 232 default-list findings, which is why both are given. Recall is low, and Saer is a checker for drift against your own design system, not a full audit.
 
-- Contrast is the weakest rule: about 60% of its findings were judged true and 11% false, and it is where most false findings sit (an icon read as text, a selector that never renders, a colour taken from the wrong stylesheet).
-- Findings about installed packages were judged separately: 82 of 91 true, 6 low value and 3 false. That set covers four real apps that use Mantine, Chakra and HeroUI, so it shows the reading is mostly right, not that every package reads well.
+- Recall: auditors reported problems in 12 fresh repositories and Saer found 11.3% of them in any tier (interval 7.4 to 16.8) and 1.7% in the default list. On an earlier set of 12 it was 20.1%. An empty default report is not a clean result.
+- Swift, Kotlin, Dart, Rust, React Native and Angular (Sass and inline styles) are read, and their findings are advisory only: on 60 repositories none of the six reached the bar for the default list (45.1% not false, 6.7% would act across 164 judged findings).
+- The advisory list is mostly real and rarely worth acting on: 72.7% not false and 13.2% would act.
+- Findings about installed packages were judged separately, on an earlier engine: 82 of 91 true, 6 low value and 3 false. That set covers four real apps that use Mantine, Chakra and HeroUI, so it shows the reading is mostly right, not that every package reads well.
+- The figures are for the engine as scanned one version before this release. Two default-list changes made since (the focus-ring rule moved to advisory, and icon-only components without a name moved into the default list) are not measured.
 - Saer reads a package from `node_modules` only. It is a beta for Apple Silicon Macs with Node 18 or newer, and `saer scan --full` needs `saer login` first.
 - Some false findings come from patterns not yet fixed, for example a component reached through a directory `index.ts` re-export. Mark one with `saer wrong`.
