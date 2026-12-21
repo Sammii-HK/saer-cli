@@ -53,7 +53,9 @@ test("saer-cli package.json: a credible npm page, one runtime free bundle, optio
   assert.equal(pkg.dependencies, undefined);
   for (const field of ["description", "homepage", "bugs", "repository", "keywords"]) assert.ok(pkg[field], field);
   assert.ok(pkg.description.length > 40 && pkg.keywords.length >= 8);
-  assert.deepEqual(Object.keys(pkg.optionalDependencies).sort(), ["@lunar-computing/saer-darwin-arm64", "@lunar-computing/saer-linux-arm64", "@lunar-computing/saer-linux-x64"]);
+  // The macOS only beta names only the package that is published; the Linux packages join this list when their builds land
+  // (--verify-release without --only requires all three).
+  assert.deepEqual(Object.keys(pkg.optionalDependencies).sort(), ["@lunar-computing/saer-darwin-arm64"]);
   for (const [name, v] of Object.entries(pkg.optionalDependencies)) assert.equal(v, pkg.version, `${name} is pinned exactly to the shim version`);
 });
 
@@ -91,7 +93,8 @@ test("generator: refuses an unsafe or wrong tarball", () => {
 test("--verify-release refuses a placeholder and unbuilt templates, and passes only when everything is built", async () => {
   const { verifyRelease } = await import("../scripts/make-platform-packages.mjs");
   const g = generate(["--placeholder"]);
-  const problems = verifyRelease(g.out, pkg);
+  const fullPkg = { ...pkg, optionalDependencies: Object.fromEntries(["darwin-arm64", "linux-arm64", "linux-x64"].map((k) => [`@lunar-computing/saer-${k}`, pkg.version])) };
+  const problems = verifyRelease(g.out, fullPkg);
   assert.ok(problems.some((p) => /saer-darwin-arm64 holds a stand in engine/.test(p)), problems.join("\n"));
   assert.ok(problems.some((p) => /saer-linux-x64 is an unbuilt template/.test(p)));
   const cli = spawnSync(process.execPath, [path.join(pkgDir, "scripts/make-platform-packages.mjs"), "--verify-release", "--out", g.out], { encoding: "utf8" });
@@ -103,8 +106,39 @@ test("--verify-release refuses a placeholder and unbuilt templates, and passes o
     fs.mkdirSync(path.join(done, n), { recursive: true });
     fs.writeFileSync(path.join(done, n, "package.json"), JSON.stringify({ name: `@lunar-computing/${n}`, version: pkg.version, saerBuilt: true }));
   }
-  assert.deepEqual(verifyRelease(done, pkg), []);
-  assert.ok(verifyRelease(done, { ...pkg, version: "9.9.9" }).length > 0, "a version mismatch is refused");
+  assert.deepEqual(verifyRelease(done, fullPkg), []);
+  assert.ok(verifyRelease(done, { ...fullPkg, version: "9.9.9" }).length > 0, "a version mismatch is refused");
+});
+
+test("--verify-release --only: a macOS only release needs only that package, and cannot loosen a full release", async () => {
+  const { verifyRelease } = await import("../scripts/make-platform-packages.mjs");
+  const g = generate([]); // real (non placeholder) darwin package, Linux templates
+  const darwinOnly = { ...pkg, optionalDependencies: { "@lunar-computing/saer-darwin-arm64": pkg.version } };
+  const full = { ...pkg, optionalDependencies: Object.fromEntries(["darwin-arm64", "linux-arm64", "linux-x64"].map((k) => [`@lunar-computing/saer-${k}`, pkg.version])) };
+  // the shipped package.json is macOS only and passes with --only darwin-arm64
+  assert.deepEqual(Object.keys(pkg.optionalDependencies), ["@lunar-computing/saer-darwin-arm64"]);
+  assert.deepEqual(verifyRelease(g.out, darwinOnly, ["darwin-arm64"]), []);
+  // without --only the same darwin only launcher is refused: a full release needs every platform
+  const noOnly = verifyRelease(g.out, darwinOnly);
+  assert.ok(noOnly.some((p) => /saer-linux-x64 is part of this release but saer-cli does not list it/.test(p)), noOnly.join("\n"));
+  assert.ok(noOnly.some((p) => /saer-linux-x64 has not been generated|unbuilt template/.test(p)) || noOnly.length > 0);
+  // a launcher that names a platform package the release does not ship is refused
+  const stray = verifyRelease(g.out, full, ["darwin-arm64"]);
+  assert.ok(stray.some((p) => /lists @lunar-computing\/saer-linux-x64 .* does not ship it/.test(p)), stray.join("\n"));
+  // --only does not excuse a placeholder, a template, a wrong version or an unknown key
+  const ph = generate(["--placeholder"]);
+  assert.ok(verifyRelease(ph.out, darwinOnly, ["darwin-arm64"]).some((p) => /stand in engine/.test(p)));
+  assert.ok(verifyRelease(g.out, darwinOnly, ["linux-x64"]).length > 0);
+  assert.ok(verifyRelease(g.out, { ...darwinOnly, version: "9.9.9" }, ["darwin-arm64"]).length > 0);
+  assert.ok(verifyRelease(g.out, darwinOnly, ["windows-x64"]).some((p) => /not a known platform/.test(p)));
+  // the command line passes the flag through
+  const cliDir = fs.mkdtempSync(path.join(TMP, "only-"));
+  const run = spawnSync(process.execPath, [path.join(pkgDir, "scripts/make-platform-packages.mjs"), "--verify-release", "--only", "darwin-arm64", "--out", g.out], { encoding: "utf8" });
+  assert.equal(run.status, 0, run.stderr);
+  assert.match(run.stdout, /darwin-arm64 built/);
+  const full1 = spawnSync(process.execPath, [path.join(pkgDir, "scripts/make-platform-packages.mjs"), "--verify-release", "--out", g.out], { encoding: "utf8" });
+  assert.equal(full1.status, 1);
+  fs.rmSync(cliDir, { recursive: true, force: true });
 });
 
 // The launcher's own lookup, in-process.

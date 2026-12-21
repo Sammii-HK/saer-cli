@@ -2,6 +2,34 @@
 
 What changed in each release of the Saer command line launcher, in plain language, newest first. The analysis engine has its own notes on saer.app.
 
+## 0.2.0-beta.11
+
+This release replaces the colour only free preview with a wide free scan, and the scan is part of the install itself. Install, run `saer scan --free` in a project, and read the result. There is no download and no login.
+
+### Added
+
+* The wide free scan. `saer scan --free` now looks for hard coded spacing, font size, corner radius and colour that a design token already covers, values that sit off your declared scale, and static accessibility problems: controls with no accessible name, labels not tied to a field, clicks a keyboard cannot reach, fields named only by a placeholder, contrast below WCAG AA, missing focus styles, images with no alt text, and motion with no reduced motion fallback.
+* The scan lists every finding of those checks, ordered High, Medium, Low. There is no cap, and the report says plainly that this is the unfiltered list.
+* The engine is bundled. The free scan runs from the package npm installs for your machine, so the first scan needs no download, no account and no network.
+* Lower confidence labelling. Colour, near match colour, contrast, focus and image alt findings are listed, but each is marked as lower confidence in the terminal, in `report.md`, in `report.html` and in `summary.json`, because their checks were wrong more often in our testing than the rest.
+
+### Changed
+
+* The platform package now holds the wide free engine, in place of the earlier colour only build.
+* `summary.json` for the free scan has a new shape (schema 2): the list of findings, the rules that ran, and a count of what was counted but not listed.
+* The closing lines of a free scan are shorter and say what the sign in adds, without a price.
+
+### Fixed
+
+* The free engine is built from its own entry point and refuses the full scan's modules when it is compiled, so it cannot pick up the full scan's judgement or tiering code by accident.
+
+### Known limits
+
+* macOS with Apple Silicon only. On other systems the command installs and says plainly that the beta does not run there yet.
+* The precision of the free scan was not judged on the free list as a whole. The rules were chosen from earlier judged findings, and the rules marked lower confidence did not meet our accuracy bar.
+* An empty list is not a clean result. Saer checks for drift against your own design system. It is not a full audit.
+* The full scan, agent tools and CI still need you to sign in.
+
 ## 0.2.0-beta.10
 
 This release moves the free preview engine into the install itself and brings the launcher level with the beta 10 engine.

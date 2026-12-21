@@ -2,7 +2,7 @@
 // Generates the per platform npm packages that hold the compiled free engine, from a compiled engine tarball.
 //
 //   node scripts/make-platform-packages.mjs --from saer-free.tgz [--placeholder] [--out DIR] [--version V] [--pack]
-//   node scripts/make-platform-packages.mjs --verify-release [--out DIR]
+//   node scripts/make-platform-packages.mjs --verify-release [--only KEY[,KEY]] [--out DIR]
 //
 // --from FILE        a compiled free build (the saer-free.tgz the site serves: package/bin, package/engine-bin, ...)
 //                    for darwin-arm64. The Linux packages are templates until a Linux build exists: they are
@@ -13,7 +13,12 @@
 // --version V        defaults to the version of saer-cli's package.json (the packages move in lockstep).
 // --pack             npm pack each built package into DIR/tarballs. Templates are never packed.
 // --verify-release   exits 1 unless every platform package named in optionalDependencies exists in DIR, is built, is
-//                    not a placeholder and carries the version of saer-cli. Run before any publish.
+//                    not a placeholder and carries the version of saer-cli. Run before any publish. A full release needs
+//                    all three platform packages named in optionalDependencies.
+// --only KEYS        for a release that ships fewer platforms (for example a macOS only beta: --only darwin-arm64).
+//                    Only the named platforms must be built, and saer-cli's optionalDependencies must name exactly
+//                    those, so the published launcher never points at a package that was not published. Without
+//                    --only every platform is required, so this cannot loosen a full release.
 //
 // Nothing here publishes, logs in or contacts a registry.
 import { spawnSync } from "node:child_process";
@@ -39,7 +44,7 @@ function fail(message) {
 }
 
 function parseArgs(argv) {
-  const a = { from: null, out: path.join(pkgDir, "dist", "platform"), version: null, placeholder: false, pack: false, verify: false };
+  const a = { from: null, out: path.join(pkgDir, "dist", "platform"), version: null, placeholder: false, pack: false, verify: false, only: null };
   for (let i = 0; i < argv.length; i++) {
     const k = argv[i];
     if (k === "--from") a.from = path.resolve(argv[++i] ?? fail("--from needs a file"));
@@ -48,6 +53,7 @@ function parseArgs(argv) {
     else if (k === "--placeholder") a.placeholder = true;
     else if (k === "--pack") a.pack = true;
     else if (k === "--verify-release") a.verify = true;
+    else if (k === "--only") a.only = (argv[++i] ?? fail("--only needs a platform key")).split(",").filter(Boolean);
     else fail(`unknown option ${k}`);
   }
   return a;
@@ -188,18 +194,27 @@ function pack(a) {
   }
 }
 
-/** Problems that stop a release, as strings. */
-export function verifyRelease(out, shimPkg = shim()) {
+/**
+ * Problems that stop a release, as strings. `only` (platform keys) narrows a release to those platforms: they must be built,
+ * and saer-cli must name exactly them. With no `only`, every known platform is required.
+ */
+export function verifyRelease(out, shimPkg = shim(), only = null) {
   const problems = [];
-  const wanted = Object.keys(shimPkg.optionalDependencies || {}).filter((n) => n.startsWith(`${SCOPE}/saer-`));
-  if (!wanted.length) problems.push("saer-cli lists no platform packages in optionalDependencies");
-  for (const name of wanted) {
+  const required = only ? only : PLATFORMS.map((p) => p.key);
+  for (const key of required) if (!PLATFORMS.some((p) => p.key === key)) problems.push(`--only names ${key}, which is not a known platform (${PLATFORMS.map((p) => p.key).join(", ")})`);
+  if (!only && required.length !== PLATFORMS.length) problems.push("a full release needs every platform");
+  const wantedNames = required.map((k) => PLATFORMS.find((x) => x.key === k)).filter(Boolean).map(packageName);
+  const listed = Object.keys(shimPkg.optionalDependencies || {}).filter((n) => n.startsWith(`${SCOPE}/saer-`));
+  if (!listed.length) problems.push("saer-cli lists no platform packages in optionalDependencies");
+  for (const name of wantedNames) if (!listed.includes(name)) problems.push(`${name} is part of this release but saer-cli does not list it in optionalDependencies`);
+  for (const name of listed) if (!wantedNames.includes(name)) problems.push(`saer-cli lists ${name} in optionalDependencies but this release does not ship it (publish it, or drop it from optionalDependencies)`);
+  for (const name of wantedNames) {
     const p = PLATFORMS.find((x) => packageName(x) === name);
-    if (!p) { problems.push(`${name} is not a known platform package`); continue; }
-    if (shimPkg.optionalDependencies[name] !== shimPkg.version) problems.push(`${name} is pinned to ${shimPkg.optionalDependencies[name]}, saer-cli is ${shimPkg.version}`);
+    if (shimPkg.optionalDependencies?.[name] && shimPkg.optionalDependencies[name] !== shimPkg.version) problems.push(`${name} is pinned to ${shimPkg.optionalDependencies[name]}, saer-cli is ${shimPkg.version}`);
     const file = path.join(out, folderName(p), "package.json");
     if (!fs.existsSync(file)) { problems.push(`${name} has not been generated in ${out}`); continue; }
     const pkg = JSON.parse(fs.readFileSync(file, "utf8"));
+    if (pkg.name !== name) problems.push(`${file} is named ${pkg.name}, expected ${name}`);
     if (pkg.version !== shimPkg.version) problems.push(`${name} is ${pkg.version}, saer-cli is ${shimPkg.version}`);
     if (pkg.saerBuilt !== true || pkg.private) problems.push(`${name} is an unbuilt template: its build has not landed`);
     if (pkg.saerPlaceholder === true) problems.push(`${name} holds a stand in engine, not a release build`);
@@ -210,11 +225,11 @@ export function verifyRelease(out, shimPkg = shim()) {
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const a = parseArgs(process.argv.slice(2));
   if (a.verify) {
-    const problems = verifyRelease(a.out);
+    const problems = verifyRelease(a.out, shim(), a.only);
     if (problems.length) {
       console.error("NOT RELEASABLE:\n  " + problems.join("\n  "));
       process.exit(1);
     }
-    console.log("platform packages: all built, no stand in engines, versions match saer-cli");
+    console.log(`platform packages: ${a.only ? a.only.join(", ") : "all"} built, no stand in engines, versions match saer-cli`);
   } else generate(a);
 }
