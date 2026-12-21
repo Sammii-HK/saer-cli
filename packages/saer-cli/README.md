@@ -132,7 +132,7 @@ The free preview needs no account. The full scan, agent tools and CI need a Saer
 <details>
 <summary><b>What is open and what is closed?</b></summary>
 
-Open under the MIT licence: this launcher, the [GitHub Action](https://github.com/Sammii-HK/saer-cli/tree/main/action), the [documentation](https://github.com/Sammii-HK/saer-cli/tree/main/docs) and the instructions written into `AGENTS.md` or `CLAUDE.md`. Closed: the analysis engine. It is downloaded after you sign in, checked against a signed manifest before it is installed, and is not part of this package.
+Open under the MIT licence: this launcher package, the [GitHub Action](https://github.com/Sammii-HK/saer-cli/tree/main/action), the [documentation](https://github.com/Sammii-HK/saer-cli/tree/main/docs) and the instructions written into `AGENTS.md` or `CLAUDE.md`. Closed but free to use: the analysis engine, which comes in the per-platform packages and has its own licence file in each (not MIT). Paid features are delivered after you sign in and are covered by the terms you accept then.
 </details>
 
 ## What changed
@@ -143,4 +143,4 @@ Each release's changes, in plain language and newest first, are in [CHANGELOG.md
 
 **Star the repo.** If Saer is useful to you, [a star on GitHub](https://github.com/Sammii-HK/saer-cli) helps other people find it. That is all it is for: nothing is offered in return.
 
-Contributions to the open parts are welcome: see [CONTRIBUTING.md](https://github.com/Sammii-HK/saer-cli/blob/main/CONTRIBUTING.md). To report a security problem, see [SECURITY.md](https://github.com/Sammii-HK/saer-cli/blob/main/SECURITY.md). To build the launcher from source, see [`packages/saer-cli`](https://github.com/Sammii-HK/saer-cli/tree/main/packages/saer-cli). Licence: MIT. The analysis engine is not part of this package and is not covered by it.
+Contributions to the open parts are welcome: see [CONTRIBUTING.md](https://github.com/Sammii-HK/saer-cli/blob/main/CONTRIBUTING.md). To report a security problem, see [SECURITY.md](https://github.com/Sammii-HK/saer-cli/blob/main/SECURITY.md). To build the launcher from source, see [`packages/saer-cli`](https://github.com/Sammii-HK/saer-cli/tree/main/packages/saer-cli). Licence: MIT for this launcher. The analysis engine in the platform packages is proprietary and free to use under its own licence, not MIT.

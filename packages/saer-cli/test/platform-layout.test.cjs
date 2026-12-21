@@ -41,7 +41,7 @@ function generate(args, tarball = fakeFreeTgz()) {
 
 test("saer-cli package.json: a credible npm page, one runtime free bundle, optional platform packages in lockstep", () => {
   for (const hook of ["preinstall", "install", "postinstall", "prepare"]) assert.equal(pkg.scripts[hook], undefined, `${hook} must not exist`);
-  assert.equal(pkg.license, "SEE LICENSE IN LICENSE");
+  assert.equal(pkg.license, "MIT");
   assert.ok(fs.existsSync(path.join(pkgDir, "LICENSE")));
   assert.equal(pkg.engines.node, ">=18");
   assert.equal(pkg.os, undefined, "the shim installs everywhere; only the platform packages are restricted");

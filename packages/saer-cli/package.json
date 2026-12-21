@@ -30,7 +30,7 @@
     "url": "git+https://github.com/Sammii-HK/saer-cli.git",
     "directory": "packages/saer-cli"
   },
-  "license": "SEE LICENSE IN LICENSE",
+  "license": "MIT",
   "bin": {
     "saer": "dist/saer.cjs"
   },

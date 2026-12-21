@@ -178,4 +178,4 @@ Closed: the analysis engine. It is downloaded after you sign in, checked against
 
 **Star this repo.** If Saer is useful to you, [a star on GitHub](https://github.com/Sammii-HK/saer-cli) helps other people find it. That is all it is for: nothing is offered in return.
 
-Contributions to the open parts are welcome, with a DCO sign-off: see [CONTRIBUTING.md](CONTRIBUTING.md). To report a security problem, see [SECURITY.md](SECURITY.md). Licence: MIT, see [LICENSE](LICENSE); the analysis engine is not part of this repository and is not covered by it.
+Contributions to the open parts are welcome, with a DCO sign-off: see [CONTRIBUTING.md](CONTRIBUTING.md). To report a security problem, see [SECURITY.md](SECURITY.md). Licence: MIT, see [LICENSE](LICENSE), for the open parts of this repository. The analysis engine is not part of this repository; it ships in the per-platform packages under its own proprietary, free-to-use licence, which is not MIT.

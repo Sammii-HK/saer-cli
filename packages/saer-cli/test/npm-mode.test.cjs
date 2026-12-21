@@ -28,7 +28,7 @@ test("package.json: no install-time scripts, node >=18, installs everywhere, one
   assert.deepEqual(pkg.bin, { saer: "dist/saer.cjs" });
   assert.equal(pkg.dependencies, undefined, "smol-toml is bundled, not a runtime dependency");
   assert.equal(pkg.devDependencies["smol-toml"], "1.9.1");
-  assert.equal(pkg.license, "SEE LICENSE IN LICENSE", "the founder decides the wording of LICENSE; the field points at the file");
+  assert.equal(pkg.license, "MIT", "the launcher is MIT; the engine in the platform packages has its own licence");
   assert.match(pkg.mcpName, /^io\.github\.[A-Za-z0-9-]+\/[a-z0-9-]+$/);
 });
 
