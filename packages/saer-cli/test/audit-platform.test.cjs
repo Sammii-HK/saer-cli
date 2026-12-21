@@ -1,5 +1,5 @@
 // scripts/audit-public.sh --platform-package: a built platform package may hold the compiled engine (engine-bin and the .so and
-// .dylib files in it) and nothing else the audit refuses. Planted Python, bytecode, internal notes and compiled files elsewhere
+// .dylib files in it) and nothing else the audit refuses. Planted Python, bytecode, prose notes and compiled files elsewhere
 // still fail. Names are not checked here (--no-names); the founder's real denylist stays outside the repository.
 "use strict";
 const test = require("node:test");
@@ -47,17 +47,17 @@ test("a clean platform package passes with --platform-package and fails without 
   assert.match(plain.stdout, /engine-bin/);
 });
 
-test("--platform-package still fails on planted Python, bytecode, internal notes and compiled files outside engine-bin", () => {
+test("--platform-package still fails on planted Python, bytecode, prose notes and compiled files outside engine-bin", () => {
   const cases = {
     "Python source in engine-bin": { "engine-bin/helper.py": "x = 1\n" },
     "bytecode in engine-bin": { "engine-bin/helper.pyc": "\u0000" },
     "Python source at the root": { "tool.py": "x = 1\n" },
     "a SOURCE.md style note with phase headings": { "engine-bin/framework_data/SOURCE.md": PHASE_NOTE },
-    "an internal note at the root": { "NOTES.md": `## ${"Phase"} 11 typography\n` },
+    "a prose note at the root": { "NOTES.md": `## ${"Phase"} 11 typography\n` },
     "a home folder path": { "bin/saer-free.cjs": HOME_PATH },
     "the evidence folder name": { "README.md": `see ${"saer"}-${"evidence"} for the data\n` },
     "a shared library outside engine-bin": { "bin/native.dylib": "\u0000" },
-    "a held-out data folder": { "heldout1/data.json": "{}\n" },
+    "a held out data folder": { [`${"held"}${"out"}1/data.json`]: "{}\n" },
   };
   for (const [what, files] of Object.entries(cases)) {
     const r = audit(pkg(files), "--platform-package");
