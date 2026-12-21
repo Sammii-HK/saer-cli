@@ -212,7 +212,7 @@ test("with a platform package installed beside the launcher, nothing is download
   try {
     const v = await w.run(["--version"]);
     assert.equal(v.code, 0, v.stderr);
-    assert.equal(v.stdout.trim(), "BUNDLED --version");
+    assert.equal(v.stdout.trim(), `saer-cli ${pkg.version}\nengine BUNDLED --version`, "both versions, the launcher first");
     const scan = await w.run(["scan"]);
     assert.match(scan.stdout, /BUNDLED scan --free/);
     assert.match(scan.stderr, /Running the free colour preview \(no account needed\)/);
@@ -229,7 +229,7 @@ test("without a platform package the launcher downloads the free preview exactly
   try {
     const v = await w.run(["--version"]);
     assert.equal(v.code, 0, v.stderr);
-    assert.equal(v.stdout.trim().split("\n").pop(), "FREE --version");
+    assert.equal(v.stdout.trim().split("\n").pop(), "engine FREE --version");
     assert.ok(w.server.paths().includes("/api/install/free/manifest"));
     assert.ok(w.tree().includes(".local/share/saer/free-current.json"));
   } finally { await w.close(); }
@@ -241,11 +241,11 @@ test("a newer bundled engine wins over an older download, and the download wins 
   const launcher = buildDev(path.join(buildDir, "saer.cjs"));
   const w = await world({ launcher });
   try {
-    assert.equal((await w.run(["--version"])).stdout.trim().split("\n").pop(), "FREE --version");
+    assert.equal((await w.run(["--version"])).stdout.trim().split("\n").pop(), "engine FREE --version");
     platformTree(buildDir, { pkgFields: { saerEngineVersion: "0.2.0-free.9" } });
-    assert.equal((await w.run(["--version"])).stdout.trim(), "BUNDLED --version", "bundled free.9 is newer than the downloaded free.7");
+    assert.equal((await w.run(["--version"])).stdout.trim(), `saer-cli ${pkg.version}\nengine BUNDLED --version`, "bundled free.9 is newer than the downloaded free.7");
     fs.rmSync(path.join(buildDir, "node_modules"), { recursive: true });
     platformTree(buildDir, { pkgFields: { saerEngineVersion: "0.2.0-free.7" } });
-    assert.equal((await w.run(["--version"])).stdout.trim().split("\n").pop(), "FREE --version", "a tie goes to the verified download");
+    assert.equal((await w.run(["--version"])).stdout.trim().split("\n").pop(), "engine FREE --version", "a tie goes to the verified download");
   } finally { await w.close(); }
 });

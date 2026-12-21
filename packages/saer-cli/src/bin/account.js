@@ -137,6 +137,17 @@ async function call(route, body, credential) {
   }
 }
 
+/** Why a browser tab is not opened for sign-in, or null when it may be. Sign-in is the one command that opens a page, and only
+ * when a person at a terminal ran it: never in CI, with no terminal, with SAER_NO_OPEN, or with --no-browser or --json. */
+function browserSkipReason(env = process.env, noBrowser = false, stdoutIsTty = Boolean(process.stdout.isTTY)) {
+  if (noBrowser) return "--no-browser or --json was given";
+  if (!stdoutIsTty) return "there is no terminal";
+  const ci = String(env.CI === undefined ? "" : env.CI).trim().toLowerCase();
+  if (ci !== "" && ci !== "0" && ci !== "false") return "this is a CI run";
+  if (env.SAER_NO_OPEN !== undefined && env.SAER_NO_OPEN !== "") return "SAER_NO_OPEN is set";
+  return null;
+}
+
 function openBrowser(url) {
   const opener = process.platform === "darwin" ? "open" : process.platform === "win32" ? null : "xdg-open";
   if (!opener) return;
@@ -163,8 +174,11 @@ async function login({ noBrowser = false, log = console.log } = {}) {
   const { device_code: deviceCode, user_code: userCode, expires_in: expiresIn } = code.data;
   if (typeof deviceCode !== "string" || typeof userCode !== "string") throw new Error("Invalid sign-in response.");
   const url = `${origin()}/device?user_code=${encodeURIComponent(userCode)}`;
-  log(`Open ${url}\nCheck that the page shows this terminal's code: ${userCode}`);
-  if (!noBrowser) openBrowser(url);
+  const skip = browserSkipReason(process.env, noBrowser);
+  log(`To sign in, open this address in any browser:\n  ${url}\nCheck that the page shows this code: ${userCode}\n` +
+      (skip ? `No browser was opened (${skip}), so open the address yourself.\n` : "Opening it in your browser now.\n") +
+      "Waiting for you to approve it. This stops by itself after 10 minutes, or press Ctrl+C. Nothing is saved until you approve.");
+  if (!skip) openBrowser(url);
   let interval = Math.max(5, Number(code.data.interval) || 5);
   const deadline = Date.now() + Math.min(600, Number(expiresIn) || 600) * 1000;
   while (Date.now() < deadline) {
@@ -190,9 +204,9 @@ async function login({ noBrowser = false, log = console.log } = {}) {
       interval += 5;
       continue;
     }
-    if (poll.data.error !== "authorization_pending") throw new Error("Sign-in was declined or expired. Run saer login to try again.");
+    if (poll.data.error !== "authorization_pending") throw new Error("Sign-in was declined or expired and nothing was saved. Run saer login to try again.");
   }
-  throw new Error("Sign-in expired. Run saer login to try again.");
+  throw new Error("Sign-in timed out and nothing was saved. Run saer login to try again.");
 }
 
 async function logout({ log = console.log } = {}) {
@@ -239,4 +253,4 @@ async function authorization() {
   return r.data;
 }
 
-module.exports = { authorization, login, logout, status, origin, readSession, verifyAuthorization, call, compiled, ACCESS_PUBLIC_KEY };
+module.exports = { browserSkipReason, authorization, login, logout, status, origin, readSession, verifyAuthorization, call, compiled, ACCESS_PUBLIC_KEY };

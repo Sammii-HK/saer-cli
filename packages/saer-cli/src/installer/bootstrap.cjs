@@ -329,7 +329,7 @@ async function main(args) {
     });
     return;
   }
-  if (args[0] === "login" || args[0] === "install") return installed() ? account.login({ noBrowser: args.includes("--no-browser") }) : install();
+  if (args[0] === "login" || args[0] === "install") return installed() ? account.login({ noBrowser: args.includes("--no-browser") || args.includes("--json") }) : install();
   if (args[0] === "update") {
     if (RUNNER.test(process.env.SAER_CI_TOKEN || "")) return install();
     await installFree();
@@ -369,6 +369,18 @@ async function main(args) {
         console.error("Running the free colour preview (no account needed). saer login starts a free trial of everything.");
       }
       if (dropped.length) console.error(free.droppedNote(dropped));
+      // `saer --version` says which launcher and which engine answered: the npm version and the free engine's own version.
+      if (run.length === 1 && run[0] === "--version" && typeof __SAER_LAUNCHER_VERSION__ === "string") {
+        const v = spawnSync(process.execPath, [preview, "--version"], { encoding: "utf8" });
+        if (v.error) throw v.error;
+        if (v.status === 0) {
+          console.log(`saer-cli ${__SAER_LAUNCHER_VERSION__}\nengine ${String(v.stdout).trim()}`);
+          return;
+        }
+        process.stderr.write(String(v.stderr || ""));
+        process.exitCode = v.status ?? 1;
+        return;
+      }
       const started = Date.now();
       const r = spawnSync(process.execPath, [preview, ...run], { stdio: "inherit" });
       if (r.error) throw r.error;

@@ -81,7 +81,7 @@ test("npm pack gives a clean tarball; npm install -g puts saer on the PATH and w
       const saer = (args, extra = {}) => w.run(args, { command: guard([path.join(devPrefix, "bin/saer")]), extra });
       const v = await saer(["--version"]);
       assert.equal(v.code, 0, v.stderr);
-      assert.equal(v.stdout.trim().split("\n").pop(), "FREE --version");
+      assert.equal(v.stdout.trim().split("\n").pop(), "engine FREE --version");
       const scan = await saer(["scan"], { FAKE_FREE_SUMMARY: JSON.stringify({ counts: { exact_drift: 1 }, topFindings: [{ value: "#112233", occurrences: 2, useInstead: ["color-bg"], files: ["a.css"] }] }) });
       assert.equal(scan.code, 2, scan.stdout + scan.stderr);
       assert.match(scan.stdout, /1 hard-coded colour already has a token/);

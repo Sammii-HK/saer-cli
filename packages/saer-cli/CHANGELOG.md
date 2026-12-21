@@ -18,6 +18,7 @@ This release replaces the colour only free preview with a wide free scan, and th
 
 ### Changed
 
+* `saer --version` prints two lines, the launcher version and the engine version, for example `saer-cli 0.2.0-beta.11` and `engine 0.2.0-free.9`.
 * The platform package now holds the wide free engine, in place of the earlier colour only build.
 * `summary.json` for the free scan has a new shape (schema 2): the list of findings, the rules that ran, and a count of what was counted but not listed.
 * The closing lines of a free scan are shorter and say what the sign in adds, without a price.

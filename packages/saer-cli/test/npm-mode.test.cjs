@@ -59,7 +59,8 @@ test("first run downloads and verifies the free preview, and writes only the pri
   try {
     const r = await w.run(["--version"]);
     assert.equal(r.code, 0, r.stderr);
-    assert.equal(r.stdout.trim().split("\n").pop(), "FREE --version");
+    assert.equal(r.stdout.trim().split("\n").pop(), "engine FREE --version");
+    assert.equal(r.stdout.trim().split("\n").slice(-2)[0], `saer-cli ${JSON.parse(fs.readFileSync(path.join(pkgDir, "package.json"), "utf8")).version}`);
     const files = w.tree();
     assert.ok(files.includes(".local/share/saer/free-current.json"), files.join("\n"));
     assert.ok(files.some((f) => f.startsWith(`.local/share/saer/free-releases/${FREE_VERSION}-`) && f.endsWith("/checksums.json")));

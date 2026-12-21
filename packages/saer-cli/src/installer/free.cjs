@@ -168,6 +168,8 @@ const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
  * `colour` adds a 24-bit swatch beside each value.
  */
 function findingLines(summary, { colour = false } = {}) {
+  // schema 2 (the wide free scan): the engine prints its own first screen and closing line, so there is nothing to add here
+  if (Number(summary?.schema) >= 2) return [];
   const found = (summary && Array.isArray(summary.topFindings)) ? summary.topFindings : [];
   const total = Number.isSafeInteger(summary?.counts?.exact_drift) ? summary.counts.exact_drift : found.length;
   if (!found.length) return total === 0 ? ["", "No hard-coded colours found where a token already exists."] : [];

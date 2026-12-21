@@ -54,6 +54,7 @@ try {
 }
 if (smolVersion !== "1.9.1") fail("smol-toml 1.9.1 is not installed: run npm install in packages/saer-cli");
 
+const launcherVersion = JSON.parse(fs.readFileSync(path.join(pkgDir, "package.json"), "utf8")).version;
 const work = fs.mkdtempSync(path.join(process.env.TMPDIR || os.tmpdir(), "saer-launcher-build-"));
 try {
   const src = path.join(pkgDir, "src");
@@ -78,7 +79,7 @@ try {
   const banner = `#!/usr/bin/env node\n/* saer-cli: the Saer launcher. MIT licence, see the package's LICENSE file.\n   Bundled smol-toml 1.9.1 (BSD-3-Clause):\n${licence.replace(/\*\//g, "* /")}\n*/`;
   fs.mkdirSync(path.dirname(outFile), { recursive: true });
   execFileSync(esbuild, [path.join(work, "installer/bootstrap.cjs"), "--bundle", "--platform=node", "--format=cjs", "--target=node18",
-    "--legal-comments=none", "--log-level=warning", `--alias:smol-toml=${path.join(smol, "dist/index.cjs")}`, `--banner:js=${banner}`, `--outfile=${outFile}`],
+    "--legal-comments=none", "--log-level=warning", `--define:__SAER_LAUNCHER_VERSION__=${JSON.stringify(launcherVersion)}`, `--alias:smol-toml=${path.join(smol, "dist/index.cjs")}`, `--banner:js=${banner}`, `--outfile=${outFile}`],
   { stdio: "inherit" });
   fs.chmodSync(outFile, 0o755);
   execFileSync(process.execPath, ["-e", "require(process.argv[1])", outFile], { stdio: "inherit" }); // loads without running main

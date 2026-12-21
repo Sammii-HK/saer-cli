@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # The leak audit: fails if anything that must not be public is in the tree.
 #
-#   scripts/audit-public.sh [--denylist FILE | --no-names] [DIR]
+#   scripts/audit-public.sh [--denylist FILE | --no-names] [--platform-package] [DIR]
 #
 # Checks DIR (default: this repository) for:
 #   - engine material by path: Python source, tests_product, fixtures, engine folders, compiled artefacts, phase records,
@@ -11,14 +11,19 @@
 #   - names of prospects, investors and customers, from a denylist file you keep OUTSIDE this repository (one name per
 #     line, matched case-insensitively). --no-names skips that check and says so; without either flag the audit stops,
 #     so a missing list is never mistaken for a clean result.
+# --platform-package: DIR is a built platform package (dist/platform/saer-<platform>). Exactly one thing is allowed that the
+#   path rule below otherwise refuses: the compiled engine, that is the folder engine-bin and the .so and .dylib files
+#   inside it. Python source, bytecode, markdown notes or anything else in it, and compiled files anywhere else, still fail,
+#   and every text check still runs on the whole package.
 # Exit 0: clean. 1: something found. 3: no denylist given.
 set -uo pipefail
 here="$(cd "$(dirname "$0")/.." && pwd)"
-denylist=""; nonames=0; target=""
+denylist=""; nonames=0; target=""; platform=0
 while [ $# -gt 0 ]; do
   case "$1" in
     --denylist) denylist="${2:-}"; shift 2 ;;
     --no-names) nonames=1; shift ;;
+    --platform-package) platform=1; shift ;;
     *) target="$1"; shift ;;
   esac
 done
@@ -43,6 +48,13 @@ paths="$(find . \( "${prune[@]}" \) -prune -o \( \
     -o -name 'BENCHMARK*' -o -name 'RELEASE-0*' -o -name '*.so' -o -name '*.dylib' -o -name '*.node' -o -name '*.whl' -o -name '*.zip' \
     -o -name '*.tgz' -o -name '.env' -o -name '.env.*' -o -name '*.pem' -o -name '*.key' -o -name '*.p12' -o -name 'id_rsa*' \
   \) -print 2>/dev/null)"
+if [ "$platform" = 1 ]; then
+  # the compiled engine of a platform package: the engine-bin folder and the shared libraries inside it, nothing else
+  paths="$(echo "$paths" | grep -vE '^\./engine-bin$|^\./engine-bin/(.*/)?[^/]+\.(so|dylib)$' || true)"
+  # no markdown or other prose notes inside the compiled engine folder (nothing there is read as documentation)
+  notes="$(find ./engine-bin -type f \( -name '*.md' -o -name '*.rst' -o -name '*.py' -o -name '*.pyc' \) 2>/dev/null || true)"
+  [ -z "$notes" ] || paths="$(printf '%s\n%s' "$paths" "$notes" | sed '/^$/d' | sort -u)"
+fi
 [ -z "$paths" ] || { report "paths that must not be public:"; echo "$paths" | sed 's/^/    /'; }
 
 # 2. Text patterns. Binary files are skipped by grep -I; the audit scripts name their own patterns, so they are skipped.
