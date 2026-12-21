@@ -2,6 +2,8 @@
 
 The `saer` command in this package is one file, `dist/saer.cjs`. It bundles one third-party library.
 
+The launcher is MIT. The analysis engine is not part of this package: it comes in a separate platform package, is free to use under the Saer free-to-use licence (not MIT), and lists its own third party notices.
+
 ## smol-toml 1.9.1
 
 Licence: BSD-3-Clause. Source: https://github.com/squirrelchat/smol-toml. It reads and writes the TOML in Codex's agent configuration. The full licence text is at the top of `dist/saer.cjs`.

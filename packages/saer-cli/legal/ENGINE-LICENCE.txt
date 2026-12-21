@@ -1,0 +1,61 @@
+SAER FREE-TO-USE SOFTWARE LICENCE
+Version 1, 21 December 2026
+
+Copyright (c) 2026 Lunar Computing, Inc. All rights reserved.
+
+This licence covers the compiled Saer analysis engine and every file in the package it came in, except the
+third-party components listed in THIRD-PARTY-NOTICES.txt and any file that carries its own open source licence
+(the "Software"). The Software is proprietary to Lunar Computing, Inc. ("Lunar Computing"). It is licensed, not
+sold. The launcher package "saer-cli" is a separate work under the MIT licence in its own LICENSE file.
+
+1. Free use. Lunar Computing grants you a worldwide, non-exclusive, revocable licence to install and run the
+   Software, without charge, on computers and build systems you control, for any lawful purpose, including at
+   work, in continuous integration, and on open source and commercial code you are entitled to use. You may use
+   the reports and findings it produces however you like.
+
+2. Passing it on. You may let others install the Software only as the unmodified package from the npm registry
+   or saer.app. You may keep it in a package cache, mirror or internal registry as an unmodified copy for use by
+   people in your organisation.
+
+3. Restrictions. Except as this licence or the law expressly permits, you may not: (a) sell, rent, lease,
+   sublicense or charge for the Software or access to it; (b) offer the Software, or a service built mainly on
+   it, to third parties as a hosted or managed service, or bundle it into a product you distribute, unless
+   Lunar Computing has agreed in writing (ask at the contact address below; editor extensions and agent plugins
+   that install the unmodified package are welcome); (c) decompile,
+   disassemble or reverse engineer it, or attempt to extract its source code, models, rules, thresholds or
+   algorithms, except to the extent the law gives you a right to do so that cannot be excluded by contract;
+   (d) modify it, or create derivative works of it; (e) use it, its output or its behaviour to build or train a
+   competing product or service without Lunar Computing's written consent (measuring and comparing it is
+   allowed under section 7); (f) remove or alter any
+   proprietary notice, licence check or signature; (g) circumvent any limit, feature gate, account check or
+   licence mechanism, including by using paid features without a valid account.
+
+4. Paid features. Some features need an account or a paid plan and are delivered separately under the terms you
+   accept when you sign in. This licence does not give you those features.
+
+5. Your code stays yours. The Software runs on your machine and does not upload your source code. Lunar
+   Computing claims no rights in your code or in the reports the Software produces about it.
+
+6. Feedback. If you send feedback, Lunar Computing may use it without restriction or obligation to you.
+
+7. Publishing results. You may publish your own results, including comparisons, if they are accurate, state the
+   version you ran and what you ran it on, and do not imply that Lunar Computing endorses them.
+
+8. No warranty. The Software is provided "as is", without warranty of any kind, express or implied, including
+   merchantability, fitness for a particular purpose and non-infringement. Its findings are static analysis, not
+   a guarantee of correctness, accessibility conformance or security.
+
+9. Limitation of liability. To the extent the law allows, Lunar Computing is not liable for any indirect,
+   incidental, special or consequential damages, or for loss of data, profits or revenue, arising from the
+   Software, and its total liability is limited to the amount you paid for it (if any).
+
+10. Term. This licence continues until it ends. It ends automatically if you breach it, or on 30 days' written
+    notice from Lunar Computing (published on saer.app counts as notice). Lunar Computing intends to end it on
+    notice only if it stops offering the Software or for a reason connected to misuse, and will not end it to
+    stop you using the Software for a lawful purpose during the notice period. When it ends, stop using the
+    Software and delete your copies. Sections 3, 8 and 9 survive.
+
+11. Law. This licence is governed by the laws of the State of Delaware, USA, without regard to conflict-of-laws
+    rules. Nothing in it limits rights you have under the consumer law of the country you live in.
+
+Contact: hello@saer.app

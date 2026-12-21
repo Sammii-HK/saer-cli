@@ -74,7 +74,8 @@ test("generator: darwin built with os and cpu, linux templates private with libc
   assert.deepEqual([lx.os, lx.cpu, lx.libc, lx.private, lx.saerBuilt], [["linux"], ["x64"], ["glibc"], true, false]);
   assert.deepEqual([la.os, la.cpu, la.libc, la.private, la.saerBuilt], [["linux"], ["arm64"], ["glibc"], true, false]);
   assert.ok(fs.statSync(path.join(g.out, "saer-darwin-arm64/engine-bin/saer-free")).mode & 0o100, "the engine stays executable");
-  assert.equal(fs.readFileSync(path.join(g.out, "saer-darwin-arm64/LICENSE"), "utf8"), "engine licence text\n");
+  // the licence comes from the tracked file, never from the tarball ("engine licence text" is the stand-in tarball's)
+  assert.equal(fs.readFileSync(path.join(g.out, "saer-darwin-arm64/LICENSE")).toString("base64"), fs.readFileSync(path.join(pkgDir, "legal/ENGINE-LICENCE.txt")).toString("base64"));
   assert.match(fs.readFileSync(path.join(g.out, "saer-darwin-arm64/README.md"), "utf8"), /placeholder build, not a release/i);
   assert.doesNotMatch(fs.readFileSync(path.join(g.out, "saer-linux-x64/README.md"), "utf8"), /placeholder/i);
   assert.deepEqual(fs.readdirSync(path.join(g.out, "tarballs")), [`lunar-computing-saer-darwin-arm64-${pkg.version}.tgz`], "only the built package is packed");
@@ -248,4 +249,33 @@ test("a newer bundled engine wins over an older download, and the download wins 
     platformTree(buildDir, { pkgFields: { saerEngineVersion: "0.2.0-free.7" } });
     assert.equal((await w.run(["--version"])).stdout.trim().split("\n").pop(), "engine FREE --version", "a tie goes to the verified download");
   } finally { await w.close(); }
+});
+
+test("licences: the platform package carries the approved engine licence (not a beta text), the launcher is MIT", () => {
+  const g = generate([]);
+  const engine = fs.readFileSync(path.join(g.out, "saer-darwin-arm64/LICENSE"), "utf8");
+  assert.match(engine, /^SAER FREE-TO-USE SOFTWARE LICENCE\n/);
+  for (const banned of [/beta period/i, /confidential/i, /\bDRAFT\b/]) assert.doesNotMatch(engine, banned);
+  const meta = JSON.parse(fs.readFileSync(path.join(g.out, "saer-darwin-arm64/package.json"), "utf8"));
+  assert.equal(meta.license, "SEE LICENSE IN LICENSE");
+  const launcher = fs.readFileSync(path.join(pkgDir, "LICENSE"), "utf8");
+  assert.match(launcher, /^MIT License\n/);
+  assert.match(launcher, /Permission is hereby granted, free of charge/);
+  assert.equal(pkg.license, "MIT");
+  assert.doesNotMatch(fs.readFileSync(path.join(g.out, "saer-darwin-arm64/README.md"), "utf8"), /MIT licence of the launcher\.\s*$/m);
+  assert.match(fs.readFileSync(path.join(g.out, "saer-darwin-arm64/README.md"), "utf8"), /free to use under the Saer free-to-use licence/);
+  assert.match(fs.readFileSync(path.join(g.out, "saer-darwin-arm64/THIRD-PARTY-NOTICES.txt"), "utf8"), /^The Saer engine in this package is free to use under the Saer free-to-use licence/);
+});
+
+test("licences: generation refuses a tracked engine licence that contains a banned word", () => {
+  const file = path.join(pkgDir, "legal/ENGINE-LICENCE.txt");
+  const original = fs.readFileSync(file);
+  try {
+    for (const word of ["beta period", "Confidential", "DRAFT"]) {
+      fs.writeFileSync(file, Buffer.concat([original, Buffer.from(`\n${word}\n`)]));
+      const g = generate([]);
+      assert.equal(g.status, 1, word);
+      assert.match(g.stderr, /banned word/);
+    }
+  } finally { fs.writeFileSync(file, original); }
 });

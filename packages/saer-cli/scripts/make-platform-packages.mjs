@@ -29,6 +29,10 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const pkgDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+// The engine's licence comes from this tracked file, never from the tarball (an older build carries an older text).
+export const ENGINE_LICENCE = path.join(pkgDir, "legal", "ENGINE-LICENCE.txt");
+const BANNED_LICENCE_WORDS = [/beta period/i, /confidential/i, /\bDRAFT\b/];
+const THIRD_PARTY_HEADER = "The Saer engine in this package is free to use under the Saer free-to-use licence in the LICENSE file. It is not MIT. The launcher package saer-cli is MIT.\nThe notices below are for the third party software the engine includes.\n\n";
 const SCOPE = "@lunar-computing";
 export const PLATFORMS = [
   { key: "darwin-arm64", os: "darwin", cpu: "arm64", label: "macOS on Apple Silicon" },
@@ -99,7 +103,7 @@ The engine in this package (free engine ${engineVersion}, tarball SHA-256 ${sour
 
 ## Licence
 
-This package is covered by the licence in the LICENSE file, not by the MIT licence of the launcher. Third party notices are in THIRD-PARTY-NOTICES.txt.
+The engine is free to use under the Saer free-to-use licence in the LICENSE file. It is not MIT. The launcher package saer-cli is MIT. Third party notices are in THIRD-PARTY-NOTICES.txt.
 `;
 }
 
@@ -144,8 +148,10 @@ function generate(a) {
       if (p.key === "darwin-arm64") {
         fs.cpSync(path.join(src, "bin"), path.join(dir, "bin"), { recursive: true, preserveTimestamps: false });
         fs.cpSync(path.join(src, "engine-bin"), path.join(dir, "engine-bin"), { recursive: true, preserveTimestamps: false });
-        fs.copyFileSync(path.join(src, "LICENSE.txt"), path.join(dir, "LICENSE"));
-        fs.copyFileSync(path.join(src, "THIRD-PARTY-NOTICES.txt"), path.join(dir, "THIRD-PARTY-NOTICES.txt"));
+        const licence = fs.readFileSync(ENGINE_LICENCE, "utf8");
+        for (const bad of BANNED_LICENCE_WORDS) if (bad.test(licence)) fail(`${ENGINE_LICENCE} contains a banned word (${bad})`);
+        fs.copyFileSync(ENGINE_LICENCE, path.join(dir, "LICENSE"));
+        fs.writeFileSync(path.join(dir, "THIRD-PARTY-NOTICES.txt"), THIRD_PARTY_HEADER + fs.readFileSync(path.join(src, "THIRD-PARTY-NOTICES.txt"), "utf8"));
         const pkg = {
           ...commonFields(p, version),
           files: ["bin/", "engine-bin/", "LICENSE", "THIRD-PARTY-NOTICES.txt", "README.md"],
