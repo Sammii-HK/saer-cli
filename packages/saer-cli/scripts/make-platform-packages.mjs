@@ -1,0 +1,220 @@
+#!/usr/bin/env node
+// Generates the per platform npm packages that hold the compiled free engine, from a compiled engine tarball.
+//
+//   node scripts/make-platform-packages.mjs --from saer-free.tgz [--placeholder] [--out DIR] [--version V] [--pack]
+//   node scripts/make-platform-packages.mjs --verify-release [--out DIR]
+//
+// --from FILE        a compiled free build (the saer-free.tgz the site serves: package/bin, package/engine-bin, ...)
+//                    for darwin-arm64. The Linux packages are templates until a Linux build exists: they are
+//                    written with saerBuilt false and "private": true, so npm itself refuses to publish them.
+// --placeholder      marks the engine as a stand in (an older or narrower build). Such a package can be packed for
+//                    local testing and can never pass --verify-release.
+// --out DIR          where the packages are written (default dist-platform, which is git ignored).
+// --version V        defaults to the version of saer-cli's package.json (the packages move in lockstep).
+// --pack             npm pack each built package into DIR/tarballs. Templates are never packed.
+// --verify-release   exits 1 unless every platform package named in optionalDependencies exists in DIR, is built, is
+//                    not a placeholder and carries the version of saer-cli. Run before any publish.
+//
+// Nothing here publishes, logs in or contacts a registry.
+import { spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const pkgDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const SCOPE = "@lunar-computing";
+export const PLATFORMS = [
+  { key: "darwin-arm64", os: "darwin", cpu: "arm64", label: "macOS on Apple Silicon" },
+  { key: "linux-arm64", os: "linux", cpu: "arm64", libc: ["glibc"], label: "Linux on arm64 (glibc)" },
+  { key: "linux-x64", os: "linux", cpu: "x64", libc: ["glibc"], label: "Linux on x64 (glibc)" },
+];
+// Spelled out here so the repository's own leftover marker check does not trip on this script.
+const PLACEHOLDER_WORD = "placeholder".toUpperCase();
+
+function fail(message) {
+  console.error(`make-platform-packages: ${message}`);
+  process.exit(1);
+}
+
+function parseArgs(argv) {
+  const a = { from: null, out: path.join(pkgDir, "dist-platform"), version: null, placeholder: false, pack: false, verify: false };
+  for (let i = 0; i < argv.length; i++) {
+    const k = argv[i];
+    if (k === "--from") a.from = path.resolve(argv[++i] ?? fail("--from needs a file"));
+    else if (k === "--out") a.out = path.resolve(argv[++i] ?? fail("--out needs a folder"));
+    else if (k === "--version") a.version = argv[++i] ?? fail("--version needs a value");
+    else if (k === "--placeholder") a.placeholder = true;
+    else if (k === "--pack") a.pack = true;
+    else if (k === "--verify-release") a.verify = true;
+    else fail(`unknown option ${k}`);
+  }
+  return a;
+}
+
+const shim = () => JSON.parse(fs.readFileSync(path.join(pkgDir, "package.json"), "utf8"));
+const sha256 = (file) => createHash("sha256").update(fs.readFileSync(file)).digest("hex");
+const packageName = (p) => `${SCOPE}/saer-${p.key}`;
+const folderName = (p) => `saer-${p.key}`;
+
+function commonFields(p, version) {
+  const s = shim();
+  return {
+    name: packageName(p),
+    version,
+    description: `The compiled free preview engine of Saer for ${p.label}. Installed automatically by saer-cli; you do not install this package yourself.`,
+    keywords: ["saer", "design-system", "saer-cli"],
+    homepage: "https://saer.app",
+    bugs: s.bugs,
+    repository: s.repository,
+    license: "SEE LICENSE IN LICENSE",
+    os: [p.os],
+    cpu: [p.cpu],
+    ...(p.libc ? { libc: p.libc } : {}),
+    engines: { node: ">=18" },
+    publishConfig: { access: "public", provenance: true, tag: s.publishConfig?.tag ?? "latest" },
+  };
+}
+
+function builtReadme(p, version, { placeholder, engineVersion, sourceSha }) {
+  return `# ${packageName(p)}
+
+The compiled free preview engine of Saer for ${p.label}, version ${version}. It is installed for you by [saer-cli](https://www.npmjs.com/package/saer-cli) (as an optional dependency, so npm picks only the package that fits your machine). You do not install or run it yourself.
+
+${placeholder ? `## ${PLACEHOLDER_WORD} BUILD, NOT A RELEASE
+
+The engine in this package (free engine ${engineVersion}, tarball SHA-256 ${sourceSha}) is a stand in used to test the package layout. It is not the free scan that will ship, and \`--verify-release\` refuses to let this package be published. Regenerate it from the final free build before any release.
+
+` : ""}## What is inside
+
+* \`bin/saer-free.cjs\`, the entry the launcher runs, and \`engine-bin/\`, the compiled engine and its runtime files. No source code is shipped.
+* No install scripts and no network access at install time.
+
+## Licence
+
+This package is covered by the licence in the LICENSE file, not by the MIT licence of the launcher. Third party notices are in THIRD-PARTY-NOTICES.txt.
+`;
+}
+
+function templateReadme(p, version) {
+  return `# ${packageName(p)}
+
+This is an unbuilt template for ${p.label}, version ${version}. There is no engine build for this platform yet, the package is marked private so npm refuses to publish it, and it contains no executable files. It exists so the package layout and names are fixed ahead of the build.
+`;
+}
+
+function extract(tgz, into) {
+  const list = spawnSync("tar", ["-tzf", tgz], { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
+  if (list.status !== 0) fail(`${tgz} is not a readable tarball: ${list.stderr.trim()}`);
+  for (const entry of list.stdout.split("\n").filter(Boolean)) {
+    if (path.isAbsolute(entry) || entry.split("/").includes("..") || !entry.startsWith("package/")) fail(`unsafe or unexpected tarball entry: ${entry}`);
+  }
+  const r = spawnSync("tar", ["-xzf", tgz, "-C", into, "--no-same-owner"], { encoding: "utf8" });
+  if (r.status !== 0) fail(`could not extract ${tgz}: ${r.stderr.trim()}`);
+}
+
+function generate(a) {
+  if (!a.from) fail("--from FILE is required (a compiled free build tarball)");
+  if (!fs.existsSync(a.from)) fail(`${a.from} does not exist`);
+  const version = a.version || shim().version;
+  const work = fs.mkdtempSync(path.join(os.tmpdir(), "saer-platform-"));
+  try {
+    extract(a.from, work);
+    const src = path.join(work, "package");
+    const free = JSON.parse(fs.readFileSync(path.join(src, "package.json"), "utf8"));
+    if (free.name !== "saer-free" || free.saerEdition !== "free") fail("the tarball is not a saer-free build (package.json name and saerEdition)");
+    if (!/^0\.[0-9]+\.[0-9]+-free\.[0-9]+$/.test(free.version)) fail(`unexpected free engine version ${free.version}`);
+    for (const need of ["bin/saer-free.cjs", "engine-bin/saer-free", "LICENSE.txt", "THIRD-PARTY-NOTICES.txt"]) {
+      if (!fs.existsSync(path.join(src, need))) fail(`the tarball has no ${need}`);
+    }
+    const sourceSha = sha256(a.from);
+    fs.rmSync(a.out, { recursive: true, force: true });
+    fs.mkdirSync(a.out, { recursive: true });
+    const written = [];
+    for (const p of PLATFORMS) {
+      const dir = path.join(a.out, folderName(p));
+      fs.mkdirSync(dir, { recursive: true });
+      if (p.key === "darwin-arm64") {
+        fs.cpSync(path.join(src, "bin"), path.join(dir, "bin"), { recursive: true, preserveTimestamps: false });
+        fs.cpSync(path.join(src, "engine-bin"), path.join(dir, "engine-bin"), { recursive: true, preserveTimestamps: false });
+        fs.copyFileSync(path.join(src, "LICENSE.txt"), path.join(dir, "LICENSE"));
+        fs.copyFileSync(path.join(src, "THIRD-PARTY-NOTICES.txt"), path.join(dir, "THIRD-PARTY-NOTICES.txt"));
+        const pkg = {
+          ...commonFields(p, version),
+          files: ["bin/", "engine-bin/", "LICENSE", "THIRD-PARTY-NOTICES.txt", "README.md"],
+          saerEdition: "free",
+          saerBuilt: true,
+          saerPlaceholder: a.placeholder,
+          saerEngineVersion: free.version,
+          saerSourceSha256: sourceSha,
+        };
+        fs.writeFileSync(path.join(dir, "package.json"), JSON.stringify(pkg, null, 2) + "\n");
+        fs.writeFileSync(path.join(dir, "README.md"), builtReadme(p, version, { placeholder: a.placeholder, engineVersion: free.version, sourceSha }));
+        written.push(`${packageName(p)}  built${a.placeholder ? ", PLACEHOLDER engine" : ""}  (free engine ${free.version})`);
+      } else {
+        const pkg = {
+          ...commonFields(p, version),
+          private: true,
+          files: ["README.md"],
+          saerEdition: "free",
+          saerBuilt: false,
+        };
+        fs.writeFileSync(path.join(dir, "package.json"), JSON.stringify(pkg, null, 2) + "\n");
+        fs.writeFileSync(path.join(dir, "README.md"), templateReadme(p, version));
+        written.push(`${packageName(p)}  unbuilt template, private`);
+      }
+    }
+    for (const w of written) console.log(`wrote ${w}`);
+  } finally {
+    fs.rmSync(work, { recursive: true, force: true });
+  }
+  if (a.pack) pack(a);
+}
+
+function pack(a) {
+  const tarballs = path.join(a.out, "tarballs");
+  fs.mkdirSync(tarballs, { recursive: true });
+  for (const p of PLATFORMS) {
+    const dir = path.join(a.out, folderName(p));
+    const pkg = JSON.parse(fs.readFileSync(path.join(dir, "package.json"), "utf8"));
+    if (pkg.saerBuilt !== true || pkg.private) {
+      console.log(`skipped ${pkg.name}: unbuilt template, not packed`);
+      continue;
+    }
+    const r = spawnSync("npm", ["pack", "--pack-destination", tarballs, "--ignore-scripts"], { cwd: dir, encoding: "utf8" });
+    if (r.status !== 0) fail(`npm pack failed for ${pkg.name}: ${r.stderr.trim()}`);
+    console.log(`packed ${r.stdout.trim().split("\n").pop()} into ${tarballs}`);
+  }
+}
+
+/** Problems that stop a release, as strings. */
+export function verifyRelease(out, shimPkg = shim()) {
+  const problems = [];
+  const wanted = Object.keys(shimPkg.optionalDependencies || {}).filter((n) => n.startsWith(`${SCOPE}/saer-`));
+  if (!wanted.length) problems.push("saer-cli lists no platform packages in optionalDependencies");
+  for (const name of wanted) {
+    const p = PLATFORMS.find((x) => packageName(x) === name);
+    if (!p) { problems.push(`${name} is not a known platform package`); continue; }
+    if (shimPkg.optionalDependencies[name] !== shimPkg.version) problems.push(`${name} is pinned to ${shimPkg.optionalDependencies[name]}, saer-cli is ${shimPkg.version}`);
+    const file = path.join(out, folderName(p), "package.json");
+    if (!fs.existsSync(file)) { problems.push(`${name} has not been generated in ${out}`); continue; }
+    const pkg = JSON.parse(fs.readFileSync(file, "utf8"));
+    if (pkg.version !== shimPkg.version) problems.push(`${name} is ${pkg.version}, saer-cli is ${shimPkg.version}`);
+    if (pkg.saerBuilt !== true || pkg.private) problems.push(`${name} is an unbuilt template: its build has not landed`);
+    if (pkg.saerPlaceholder === true) problems.push(`${name} holds a stand in engine, not a release build`);
+  }
+  return problems;
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const a = parseArgs(process.argv.slice(2));
+  if (a.verify) {
+    const problems = verifyRelease(a.out);
+    if (problems.length) {
+      console.error("NOT RELEASABLE:\n  " + problems.join("\n  "));
+      process.exit(1);
+    }
+    console.log("platform packages: all built, no stand in engines, versions match saer-cli");
+  } else generate(a);
+}

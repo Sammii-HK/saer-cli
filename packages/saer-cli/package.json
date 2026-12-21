@@ -1,32 +1,8 @@
 {
   "name": "saer-cli",
-  "version": "0.1.0",
+  "version": "0.2.0-beta.10",
   "mcpName": "io.github.Sammii-HK/saer",
-  "description": "Saer launcher: checks what AI agents write against the design system your code really uses, in the agent loop (MCP) and on pull requests. macOS Apple Silicon beta.",
-  "bin": {
-    "saer": "dist/saer.cjs"
-  },
-  "files": [
-    "dist/saer.cjs",
-    "README.md",
-    "LICENSE",
-    "THIRD-PARTY-NOTICES.md"
-  ],
-  "scripts": {
-    "build": "node scripts/build.mjs",
-    "prepack": "node scripts/build.mjs",
-    "prepublishOnly": "node scripts/build.mjs && node scripts/build.mjs --verify-release",
-    "test": "node --test test/npm-mode.test.cjs"
-  },
-  "engines": {
-    "node": ">=18"
-  },
-  "os": [
-    "darwin"
-  ],
-  "cpu": [
-    "arm64"
-  ],
+  "description": "Catch design system drift in AI written code. Saer works out the tokens and components your code really uses, then checks what coding agents write against them: in the agent loop (MCP) and on pull requests.",
   "keywords": [
     "design-system",
     "design-tokens",
@@ -37,20 +13,57 @@
     "claude-code",
     "cursor",
     "tailwind",
-    "css"
+    "css",
+    "design-system-drift",
+    "code-review",
+    "ci",
+    "lint",
+    "accessibility",
+    "design-linter"
   ],
-  "license": "MIT",
+  "homepage": "https://saer.app",
+  "bugs": {
+    "url": "https://github.com/Sammii-HK/saer-cli/issues"
+  },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/Sammii-HK/saer-cli.git",
     "directory": "packages/saer-cli"
   },
-  "homepage": "https://saer.app",
-  "bugs": {
-    "url": "https://github.com/Sammii-HK/saer-cli/issues"
+  "license": "SEE LICENSE IN LICENSE",
+  "bin": {
+    "saer": "dist/saer.cjs"
+  },
+  "files": [
+    "dist/saer.cjs",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE",
+    "THIRD-PARTY-NOTICES.md"
+  ],
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "prepack": "node scripts/build.mjs",
+    "check:changelog": "node scripts/check-changelog.mjs",
+    "make:platform-packages": "node scripts/make-platform-packages.mjs",
+    "prepublishOnly": "node scripts/check-changelog.mjs && node scripts/build.mjs && node scripts/build.mjs --verify-release && node scripts/make-platform-packages.mjs --verify-release",
+    "test": "node --test test/npm-mode.test.cjs test/platform-layout.test.cjs test/changelog.test.cjs"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "optionalDependencies": {
+    "@lunar-computing/saer-darwin-arm64": "0.2.0-beta.10",
+    "@lunar-computing/saer-linux-arm64": "0.2.0-beta.10",
+    "@lunar-computing/saer-linux-x64": "0.2.0-beta.10"
   },
   "devDependencies": {
     "esbuild": "0.27.3",
     "smol-toml": "1.9.1"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true,
+    "tag": "beta"
   }
 }

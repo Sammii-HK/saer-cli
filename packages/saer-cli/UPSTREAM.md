@@ -10,8 +10,10 @@
    - `saer self-install` does nothing and exits 1: npm puts `saer` on the PATH, so no shim is written, no PATH line is added to a shell profile and nothing is created in `~/.local/bin`.
    - `refreshLauncher` does nothing: npm owns the launcher file, so it is never replaced from a signed manifest.
    - `saer update` ends by saying the launcher is updated with npm; `--help` says the same.
-3. `src/installer/free.cjs`: the platform error uses the same sentence.
+3. `src/installer/free.cjs`: the platform error uses the same sentence. `installedFree()` also considers the engine npm installed in a platform package (item 5) and runs the newer of that and a verified download, the download on a tie.
 4. `src/installer/agent.cjs`: when the launcher runs from npx's temporary cache, the MCP entry written for an agent is `npx -y saer-cli mcp <project>` instead of a path that would not outlast the cache; the "not on PATH" hint names npm's bin folder.
+
+5. `src/installer/bundled.cjs` (new): finds the built `@lunar-computing/saer-<platform>` package installed beside the launcher (looked up from the launcher's own folder, never the current directory) and checks its name, edition, built flag and entry files. With none, the launcher downloads the free preview from saer.app as before.
 
 Everything that checks something is unchanged: the signed manifests (`SAERFREE1`, `SAERPKG1`, `SAERA1`), the SHA-256 and size checks, the ranged download, the archive unpacker's limits, the private engine folder, sign-in, and telemetry with its opt-outs.
 

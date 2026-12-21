@@ -108,13 +108,13 @@ The judges are two AI models, not people. With at most 5 findings per repository
 <details>
 <summary><b>Which platforms does it run on?</b></summary>
 
-macOS on Apple Silicon today, with Node 18 or newer. Linux is next and its build is in progress. This package declares `os: darwin` and `cpu: arm64`, so npm refuses to install it elsewhere.
+macOS on Apple Silicon today, with Node 18 or newer. Linux is next and its build is in progress. On any other system the package installs, and `saer` says plainly that the beta does not run there yet.
 </details>
 
 <details>
 <summary><b>What does installing it do?</b></summary>
 
-Nothing runs at install time: no postinstall script and no network call. It does not edit your shell profile; npm puts `saer` on your PATH. The first `saer scan` downloads the free preview engine from saer.app, checks it against a signed manifest and a SHA-256, and keeps it in a private folder under `~/.local/share/saer`. `npm install -g saer-cli@latest` updates the launcher and `saer update` updates the engine.
+Nothing runs at install time: no postinstall script and no network call. It does not edit your shell profile; npm puts `saer` on your PATH. The free preview engine arrives with the install, in a package for your platform that npm picks for you (`@lunar-computing/saer-darwin-arm64` on an Apple Silicon Mac). If that package is not there, for example because optional packages are switched off, the first `saer scan` downloads the engine from saer.app instead, checks it against a signed manifest and a SHA-256, and keeps it in a private folder under `~/.local/share/saer`. `npm install -g saer-cli@latest` updates the launcher and `saer update` updates the engine.
 </details>
 
 <details>
@@ -134,6 +134,10 @@ The free preview needs no account. The full scan, agent tools and CI need a Saer
 
 Open under the MIT licence: this launcher, the [GitHub Action](https://github.com/Sammii-HK/saer-cli/tree/main/action), the [documentation](https://github.com/Sammii-HK/saer-cli/tree/main/docs) and the instructions written into `AGENTS.md` or `CLAUDE.md`. Closed: the analysis engine. It is downloaded after you sign in, checked against a signed manifest before it is installed, and is not part of this package.
 </details>
+
+## What changed
+
+Each release's changes, in plain language and newest first, are in [CHANGELOG.md](CHANGELOG.md).
 
 ## Star, contribute, report
 

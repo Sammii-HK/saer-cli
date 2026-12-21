@@ -1,0 +1,217 @@
+// The npm layout: the shim's package.json, the generator for the per platform packages, the launcher's lookup of an
+// installed platform package, and the fall back to the download when there is none. Nothing reaches the network.
+//
+//   ESBUILD=/path/to/esbuild node --test test/platform-layout.test.cjs
+"use strict";
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("fs");
+const os = require("os");
+const path = require("path");
+const { spawnSync } = require("child_process");
+const { tgz } = require("./support/tgz.cjs");
+const { world, esbuild, buildDev, pkgDir } = require("./support/world.cjs");
+
+const pkg = JSON.parse(fs.readFileSync(path.join(pkgDir, "package.json"), "utf8"));
+const skipBuild = esbuild() ? false : "no esbuild (set ESBUILD or run npm install)";
+const onMac = process.platform === "darwin" && process.arch === "arm64";
+const TMP = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "saer-layout-")));
+test.after(() => fs.rmSync(TMP, { recursive: true, force: true }));
+
+const ENGINE_VERSION = "0.2.0-free.9";
+const BUNDLED_STUB = `console.log("BUNDLED " + process.argv.slice(2).join(" "));\n`;
+const fakeFreeTgz = (extra = {}) => tgz({
+  "package.json": [JSON.stringify({ name: "saer-free", version: ENGINE_VERSION, saerEdition: "free" }), 0o644],
+  "bin/saer-free.cjs": [BUNDLED_STUB, 0o644],
+  "engine-bin/saer-free": ["#!/bin/sh\nexit 0\n", 0o755],
+  "engine-bin/data.json": ["{}", 0o644],
+  "LICENSE.txt": ["engine licence text\n", 0o644],
+  "THIRD-PARTY-NOTICES.txt": ["notices\n", 0o644],
+  ...extra,
+});
+
+function generate(args, tarball = fakeFreeTgz()) {
+  const dir = fs.mkdtempSync(path.join(TMP, "gen-"));
+  const from = path.join(dir, "free.tgz");
+  fs.writeFileSync(from, tarball);
+  const out = path.join(dir, "out");
+  const r = spawnSync(process.execPath, [path.join(pkgDir, "scripts/make-platform-packages.mjs"), "--from", from, "--out", out, ...args], { encoding: "utf8" });
+  return { ...r, out, dir };
+}
+
+test("saer-cli package.json: a credible npm page, one runtime free bundle, optional platform packages in lockstep", () => {
+  for (const hook of ["preinstall", "install", "postinstall", "prepare"]) assert.equal(pkg.scripts[hook], undefined, `${hook} must not exist`);
+  assert.equal(pkg.license, "SEE LICENSE IN LICENSE");
+  assert.ok(fs.existsSync(path.join(pkgDir, "LICENSE")));
+  assert.equal(pkg.engines.node, ">=18");
+  assert.equal(pkg.os, undefined, "the shim installs everywhere; only the platform packages are restricted");
+  assert.equal(pkg.cpu, undefined);
+  assert.equal(pkg.funding, undefined);
+  assert.deepEqual(pkg.bin, { saer: "dist/saer.cjs" });
+  assert.deepEqual(pkg.files, ["dist/saer.cjs", "README.md", "CHANGELOG.md", "LICENSE", "THIRD-PARTY-NOTICES.md"]);
+  assert.deepEqual(pkg.publishConfig, { access: "public", provenance: true, tag: "beta" });
+  assert.equal(pkg.dependencies, undefined);
+  for (const field of ["description", "homepage", "bugs", "repository", "keywords"]) assert.ok(pkg[field], field);
+  assert.ok(pkg.description.length > 40 && pkg.keywords.length >= 8);
+  assert.deepEqual(Object.keys(pkg.optionalDependencies).sort(), ["@lunar-computing/saer-darwin-arm64", "@lunar-computing/saer-linux-arm64", "@lunar-computing/saer-linux-x64"]);
+  for (const [name, v] of Object.entries(pkg.optionalDependencies)) assert.equal(v, pkg.version, `${name} is pinned exactly to the shim version`);
+});
+
+test("generator: darwin built with os and cpu, linux templates private with libc, nothing else packed", () => {
+  const g = generate(["--placeholder", "--pack"]);
+  assert.equal(g.status, 0, g.stderr);
+  const read = (n) => JSON.parse(fs.readFileSync(path.join(g.out, n, "package.json"), "utf8"));
+  const mac = read("saer-darwin-arm64"), lx = read("saer-linux-x64"), la = read("saer-linux-arm64");
+  assert.equal(mac.name, "@lunar-computing/saer-darwin-arm64");
+  assert.deepEqual([mac.os, mac.cpu, mac.libc], [["darwin"], ["arm64"], undefined]);
+  assert.equal(mac.version, pkg.version);
+  assert.equal(mac.license, "SEE LICENSE IN LICENSE");
+  assert.deepEqual([mac.saerBuilt, mac.saerPlaceholder, mac.saerEngineVersion, mac.private], [true, true, ENGINE_VERSION, undefined]);
+  assert.equal(mac.bin, undefined, "no bin: the launcher runs it, nothing else claims the saer command");
+  assert.equal(mac.scripts, undefined, "no install scripts");
+  assert.deepEqual([lx.os, lx.cpu, lx.libc, lx.private, lx.saerBuilt], [["linux"], ["x64"], ["glibc"], true, false]);
+  assert.deepEqual([la.os, la.cpu, la.libc, la.private, la.saerBuilt], [["linux"], ["arm64"], ["glibc"], true, false]);
+  assert.ok(fs.statSync(path.join(g.out, "saer-darwin-arm64/engine-bin/saer-free")).mode & 0o100, "the engine stays executable");
+  assert.equal(fs.readFileSync(path.join(g.out, "saer-darwin-arm64/LICENSE"), "utf8"), "engine licence text\n");
+  assert.match(fs.readFileSync(path.join(g.out, "saer-darwin-arm64/README.md"), "utf8"), /PLACEHOLDER BUILD, NOT A RELEASE/);
+  assert.doesNotMatch(fs.readFileSync(path.join(g.out, "saer-linux-x64/README.md"), "utf8"), /PLACEHOLDER/);
+  assert.deepEqual(fs.readdirSync(path.join(g.out, "tarballs")), [`lunar-computing-saer-darwin-arm64-${pkg.version}.tgz`], "only the built package is packed");
+  assert.match(g.stdout, /skipped @lunar-computing\/saer-linux-x64: unbuilt template/);
+});
+
+test("generator: refuses an unsafe or wrong tarball", () => {
+  const notFree = generate([], tgz({ "package.json": [JSON.stringify({ name: "saer-cli", version: "1.0.0" }), 0o644] }));
+  assert.notEqual(notFree.status, 0);
+  assert.match(notFree.stderr, /not a saer-free build|has no bin/);
+  const missing = generate([], tgz({ "package.json": [JSON.stringify({ name: "saer-free", version: ENGINE_VERSION, saerEdition: "free" }), 0o644] }));
+  assert.notEqual(missing.status, 0);
+  assert.match(missing.stderr, /has no bin\/saer-free\.cjs/);
+});
+
+test("--verify-release refuses a placeholder and unbuilt templates, and passes only when everything is built", async () => {
+  const { verifyRelease } = await import("../scripts/make-platform-packages.mjs");
+  const g = generate(["--placeholder"]);
+  const problems = verifyRelease(g.out, pkg);
+  assert.ok(problems.some((p) => /saer-darwin-arm64 holds a stand in engine/.test(p)), problems.join("\n"));
+  assert.ok(problems.some((p) => /saer-linux-x64 is an unbuilt template/.test(p)));
+  const cli = spawnSync(process.execPath, [path.join(pkgDir, "scripts/make-platform-packages.mjs"), "--verify-release", "--out", g.out], { encoding: "utf8" });
+  assert.equal(cli.status, 1);
+  assert.match(cli.stderr, /NOT RELEASABLE/);
+  // A hand made complete set passes: every package built, no placeholder, versions equal.
+  const done = path.join(g.dir, "done");
+  for (const n of ["saer-darwin-arm64", "saer-linux-arm64", "saer-linux-x64"]) {
+    fs.mkdirSync(path.join(done, n), { recursive: true });
+    fs.writeFileSync(path.join(done, n, "package.json"), JSON.stringify({ name: `@lunar-computing/${n}`, version: pkg.version, saerBuilt: true }));
+  }
+  assert.deepEqual(verifyRelease(done, pkg), []);
+  assert.ok(verifyRelease(done, { ...pkg, version: "9.9.9" }).length > 0, "a version mismatch is refused");
+});
+
+// The launcher's own lookup, in-process.
+const bundled = require("../src/installer/bundled.cjs");
+function platformTree(root, { name = "@lunar-computing/saer-darwin-arm64", pkgFields = {}, entry = true, engine = true } = {}) {
+  const dir = path.join(root, "node_modules", ...name.split("/"));
+  fs.mkdirSync(path.join(dir, "bin"), { recursive: true });
+  fs.mkdirSync(path.join(dir, "engine-bin"), { recursive: true });
+  fs.writeFileSync(path.join(dir, "package.json"), JSON.stringify({ name, version: "1.0.0", saerEdition: "free", saerBuilt: true, saerEngineVersion: ENGINE_VERSION, ...pkgFields }));
+  if (entry) fs.writeFileSync(path.join(dir, "bin/saer-free.cjs"), BUNDLED_STUB);
+  if (engine) fs.writeFileSync(path.join(dir, "engine-bin/saer-free"), "#!/bin/sh\n", { mode: 0o755 });
+  return dir;
+}
+
+test("bundledFree: finds a built package for this platform and only that", () => {
+  const root = fs.mkdtempSync(path.join(TMP, "lookup-"));
+  const dir = platformTree(root);
+  const hit = bundled.bundledFree({ from: path.join(root, "dist"), key: "darwin-arm64" });
+  assert.equal(hit.entry, path.join(dir, "bin/saer-free.cjs"));
+  assert.equal(hit.version, ENGINE_VERSION);
+  assert.equal(bundled.bundledFree({ from: path.join(root, "dist"), key: "linux-x64" }), null, "no package for another platform");
+  assert.equal(bundled.bundledFree({ from: path.join(root, "dist"), key: "win32-x64" }), null, "no package for an unknown platform");
+});
+
+test("bundledFree: refuses an unbuilt template, a wrong name or edition, missing files and a symlinked entry", () => {
+  const cases = {
+    "unbuilt template": { pkgFields: { saerBuilt: false } },
+    "wrong edition": { pkgFields: { saerEdition: "full" } },
+    "wrong name": { pkgFields: { name: "@someone/else" } },
+    "no engine version": { pkgFields: { saerEngineVersion: "x" } },
+    "no entry file": { entry: false },
+    "no engine binary": { engine: false },
+  };
+  for (const [label, opts] of Object.entries(cases)) {
+    const root = fs.mkdtempSync(path.join(TMP, "refuse-"));
+    platformTree(root, opts);
+    assert.equal(bundled.bundledFree({ from: root, key: "darwin-arm64" }), null, label);
+  }
+  const root = fs.mkdtempSync(path.join(TMP, "link-"));
+  const dir = platformTree(root, { entry: false });
+  fs.symlinkSync("/etc/hosts", path.join(dir, "bin/saer-free.cjs"));
+  assert.equal(bundled.bundledFree({ from: root, key: "darwin-arm64" }), null, "a symlinked entry is not trusted");
+});
+
+test("bundledFree is looked up from the launcher's folder, not the current directory", () => {
+  const root = fs.mkdtempSync(path.join(TMP, "cwd-"));
+  platformTree(root);
+  const elsewhere = fs.mkdtempSync(path.join(TMP, "elsewhere-"));
+  const cwd = process.cwd();
+  process.chdir(root);
+  try {
+    assert.equal(bundled.bundledFree({ from: elsewhere, key: "darwin-arm64" }), null);
+  } finally { process.chdir(cwd); }
+});
+
+test("compareFree orders free engine versions", () => {
+  assert.ok(bundled.compareFree("0.2.0-free.9", "0.2.0-free.7") > 0);
+  assert.ok(bundled.compareFree("0.2.0-free.7", "0.3.0-free.1") < 0);
+  assert.equal(bundled.compareFree("0.2.0-free.7", "0.2.0-free.7"), 0);
+  assert.ok(bundled.compareFree("0.2.0-free.7", "garbage") > 0);
+});
+
+// The launcher end to end (macOS Apple Silicon only, because the launcher checks the platform before it runs anything).
+const skipRun = skipBuild || (onMac ? false : "the launcher runs only on macOS with Apple Silicon");
+
+test("with a platform package installed beside the launcher, nothing is downloaded and nothing is written", { skip: skipRun }, async () => {
+  const buildDir = fs.mkdtempSync(path.join(TMP, "launcher-"));
+  const launcher = buildDev(path.join(buildDir, "saer.cjs"));
+  platformTree(buildDir);
+  const w = await world({ launcher });
+  try {
+    const v = await w.run(["--version"]);
+    assert.equal(v.code, 0, v.stderr);
+    assert.equal(v.stdout.trim(), "BUNDLED --version");
+    const scan = await w.run(["scan"]);
+    assert.match(scan.stdout, /BUNDLED scan --free/);
+    assert.match(scan.stderr, /Running the free colour preview \(no account needed\)/);
+    assert.deepEqual(w.server.paths().filter((p) => p !== "/api/telemetry"), [], "no manifest or package was requested");
+    assert.deepEqual(w.tree().filter((f) => f.includes("free-")), [], "no free engine was installed in the private folder");
+  } finally { await w.close(); }
+});
+
+test("without a platform package the launcher downloads the free preview exactly as before", { skip: skipRun }, async () => {
+  const buildDir = fs.mkdtempSync(path.join(TMP, "launcher-none-"));
+  const launcher = buildDev(path.join(buildDir, "saer.cjs"));
+  platformTree(buildDir, { pkgFields: { saerBuilt: false } }); // present but an unbuilt template: ignored
+  const w = await world({ launcher });
+  try {
+    const v = await w.run(["--version"]);
+    assert.equal(v.code, 0, v.stderr);
+    assert.equal(v.stdout.trim().split("\n").pop(), "FREE --version");
+    assert.ok(w.server.paths().includes("/api/install/free/manifest"));
+    assert.ok(w.tree().includes(".local/share/saer/free-current.json"));
+  } finally { await w.close(); }
+});
+
+test("a newer bundled engine wins over an older download, and the download wins on a tie", { skip: skipRun }, async () => {
+  // The stand in server serves free 0.2.0-free.7. First download it (no platform package), then add a newer bundled one.
+  const buildDir = fs.mkdtempSync(path.join(TMP, "launcher-newer-"));
+  const launcher = buildDev(path.join(buildDir, "saer.cjs"));
+  const w = await world({ launcher });
+  try {
+    assert.equal((await w.run(["--version"])).stdout.trim().split("\n").pop(), "FREE --version");
+    platformTree(buildDir, { pkgFields: { saerEngineVersion: "0.2.0-free.9" } });
+    assert.equal((await w.run(["--version"])).stdout.trim(), "BUNDLED --version", "bundled free.9 is newer than the downloaded free.7");
+    fs.rmSync(path.join(buildDir, "node_modules"), { recursive: true });
+    platformTree(buildDir, { pkgFields: { saerEngineVersion: "0.2.0-free.7" } });
+    assert.equal((await w.run(["--version"])).stdout.trim().split("\n").pop(), "FREE --version", "a tie goes to the verified download");
+  } finally { await w.close(); }
+});

@@ -28,7 +28,7 @@ test("npm pack gives a clean tarball; npm install -g puts saer on the PATH and w
     // A pristine copy of the package (sources only), so building and packing never touch the repository.
     const pristine = (to) => {
       fs.mkdirSync(path.join(to, "node_modules"), { recursive: true });
-      for (const f of ["package.json", "README.md", "LICENSE", "THIRD-PARTY-NOTICES.md"]) fs.copyFileSync(path.join(pkgDir, f), path.join(to, f));
+      for (const f of ["package.json", "README.md", "CHANGELOG.md", "LICENSE", "THIRD-PARTY-NOTICES.md"]) fs.copyFileSync(path.join(pkgDir, f), path.join(to, f));
       for (const d of ["scripts", "src"]) copy(path.join(pkgDir, d), path.join(to, d));
       copy(path.join(pkgDir, "node_modules/smol-toml"), path.join(to, "node_modules/smol-toml"));
     };
@@ -47,7 +47,7 @@ test("npm pack gives a clean tarball; npm install -g puts saer on the PATH and w
     const json = (out) => JSON.parse(out.slice(out.search(/^\[$/m)))[0]; // the prepack build prints before the JSON
     const packed = json(r.stdout);
     const releaseTgz = path.join(S, packed.filename);
-    assert.deepEqual(packed.files.map((f) => f.path).sort(), ["LICENSE", "README.md", "THIRD-PARTY-NOTICES.md", "dist/saer.cjs", "package.json"]);
+    assert.deepEqual(packed.files.map((f) => f.path).sort(), ["CHANGELOG.md", "LICENSE", "README.md", "THIRD-PARTY-NOTICES.md", "dist/saer.cjs", "package.json"]);
     t.diagnostic(`release tarball ${packed.filename}: ${packed.size} bytes packed, ${packed.unpackedSize} unpacked, files ${packed.files.map((f) => f.path).join(", ")}`);
     execFileSync(process.execPath, [path.join(rel, "scripts/build.mjs"), "--verify-release", "--out", path.join(rel, "dist/saer.cjs")]);
 
@@ -105,14 +105,14 @@ test("npm pack gives a clean tarball; npm install -g puts saer on the PATH and w
       assert.match(help.stdout, /Installed with npm/);
     } finally { await w2.close(); }
 
-    // 6. Another platform: npm itself refuses the install (its own message), before any code runs.
+    // 6. Another platform: the shim installs (its platform packages are optional and only the matching one is used), and
+    //    the launcher then says plainly that the beta does not run there (covered by the platform sentence test).
     const fake = path.join(__dirname, "support/fake-platform.cjs");
     const linuxEnv = { ...npmEnv(path.join(S, "home-npm"), path.join(S, "prefix-linux")), NODE_OPTIONS: `--require ${fake}`, SAER_TEST_PLATFORM: "linux/x64" };
     r = npm(["install", "-g", releaseTgz, "--offline", "--no-audit", "--no-fund"], S, linuxEnv);
-    assert.notEqual(r.status, 0);
-    assert.match(r.stderr, /EBADPLATFORM/);
-    t.diagnostic("npm on linux/x64: " + r.stderr.split("\n").filter((l) => /EBADPLATFORM|wanted|current/.test(l)).join(" | "));
-    assert.ok(!fs.existsSync(path.join(S, "prefix-linux/bin/saer")));
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    t.diagnostic("npm on linux/x64 installs the shim: " + fs.existsSync(path.join(S, "prefix-linux/bin/saer")));
+    assert.ok(fs.existsSync(path.join(S, "prefix-linux/bin/saer")));
 
     // 7. What the install steps themselves wrote: the prefix and the scratch HOME's npm folder only.
     t.diagnostic("npm's HOME after pack and install:\n    " + (fs.readdirSync(path.join(S, "home-npm")).join(", ") || "(empty)"));

@@ -13,6 +13,7 @@ const account = require("../bin/account.js");
 const archive = require("./archive.cjs");
 const { NPM_MODE, PLATFORM_MESSAGE } = require("./mode.cjs");
 const { download, body } = require("./download.cjs");
+const bundled = require("./bundled.cjs");
 
 const PUBLIC_KEY = '';
 const home = () => path.join(os.homedir(), ".local/share/saer");
@@ -37,10 +38,32 @@ function checkFreeManifest(manifest, nonce, key = manifestKey(), now = Math.floo
   return m;
 }
 
-/** The installed free preview's launcher (package/bin/saer-free.cjs), verified file by file; null otherwise. */
-function installedFree() {
+/** The downloaded free preview's launcher (package/bin/saer-free.cjs), verified file by file; null otherwise. */
+function downloadedFree() {
   return archive.verifiedRelease(home(), "free-current.json", "free-releases", /^0\.[0-9]+\.[0-9]+-free\.[0-9]+-[a-f0-9]{64}$/,
     ["package/engine-bin/saer-free", "package/bin/saer-free.cjs"], "package/bin/saer-free.cjs");
+}
+
+/** The version of the downloaded free preview named by its pointer file, or null. */
+function downloadedFreeVersion() {
+  try {
+    return /^(0\.[0-9]+\.[0-9]+-free\.[0-9]+)-[a-f0-9]{64}$/.exec(JSON.parse(fs.readFileSync(path.join(home(), "free-current.json"), "utf8")).release)?.[1] || null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The free preview's launcher to run: the verified download, or the engine npm installed beside this launcher in a
+ * platform package (bundled.cjs), whichever is newer (the download on a tie). null when neither exists, and the caller
+ * then downloads one.
+ */
+function installedFree() {
+  const downloaded = downloadedFree();
+  const platform = bundled.bundledFree();
+  if (!platform) return downloaded;
+  if (downloaded && bundled.compareFree(platform.version, downloadedFreeVersion()) <= 0) return downloaded;
+  return platform.entry;
 }
 
 async function installFree({ privateDirectory, refreshLauncher, request = fetch, progress = console.log } = {}) {
@@ -58,7 +81,7 @@ async function installFree({ privateDirectory, refreshLauncher, request = fetch,
   }
   const m = checkFreeManifest(JSON.parse((await body(r, 16384)).toString("utf8")).manifest, nonce);
   const id = m.version + "-" + m.sha256;
-  if (installedFree() && JSON.parse(fs.readFileSync(path.join(home(), "free-current.json"), "utf8")).release === id) {
+  if (downloadedFree() && JSON.parse(fs.readFileSync(path.join(home(), "free-current.json"), "utf8")).release === id) {
     if (refreshLauncher) await refreshLauncher(m);
     progress("The free preview is up to date.");
     return;

@@ -19,16 +19,16 @@ test.before(() => { if (!skip) DEV = buildDev(path.join(BUILD_DIR, "saer-dev.cjs
 test.after(() => fs.rmSync(BUILD_DIR, { recursive: true, force: true }));
 const telemetryEvents = (w) => w.server.requests.filter((r) => r.path === "/api/telemetry").map((r) => r.body.event);
 
-test("package.json: no install-time scripts, node >=18, macOS arm64 only, one runtime-free bundle", () => {
+test("package.json: no install-time scripts, node >=18, installs everywhere, one runtime-free bundle", () => {
   const pkg = JSON.parse(fs.readFileSync(path.join(pkgDir, "package.json"), "utf8"));
   for (const hook of ["preinstall", "install", "postinstall", "prepare"]) assert.equal(pkg.scripts[hook], undefined, `${hook} must not exist: nothing may run at install time`);
   assert.equal(pkg.engines.node, ">=18");
-  assert.deepEqual(pkg.os, ["darwin"]);
-  assert.deepEqual(pkg.cpu, ["arm64"]);
+  assert.equal(pkg.os, undefined, "the shim installs everywhere; the platform packages (optionalDependencies) carry os and cpu");
+  assert.equal(pkg.cpu, undefined);
   assert.deepEqual(pkg.bin, { saer: "dist/saer.cjs" });
   assert.equal(pkg.dependencies, undefined, "smol-toml is bundled, not a runtime dependency");
   assert.equal(pkg.devDependencies["smol-toml"], "1.9.1");
-  assert.equal(pkg.license, "MIT");
+  assert.equal(pkg.license, "SEE LICENSE IN LICENSE", "the founder decides the wording of LICENSE; the field points at the file");
   assert.match(pkg.mcpName, /^io\.github\.[A-Za-z0-9-]+\/[a-z0-9-]+$/);
 });
 
