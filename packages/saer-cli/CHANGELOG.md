@@ -11,6 +11,9 @@ This release replaces the colour only free preview with a wide free scan, and th
 * The wide free scan. `saer scan --free` now looks for hard coded spacing, font size, corner radius and colour that a design token already covers, values that sit off your declared scale, and static accessibility problems: controls with no accessible name, labels not tied to a field, clicks a keyboard cannot reach, fields named only by a placeholder, contrast below WCAG AA, missing focus styles, images with no alt text, and motion with no reduced motion fallback.
 * The scan lists every finding of those checks, ordered High, Medium, Low. There is no cap, and the report says plainly that this is the unfiltered list.
 * The engine is bundled. The free scan runs from the package npm installs for your machine, so the first scan needs no download, no account and no network.
+* A new first screen for the free scan: a one line summary of what was read and found, the top findings by severity each with a one line fix, themes, what was checked and what was not, and next steps. The full list is in the report.
+* A progress line while the scan runs. It goes to stderr, so piped or saved output stays clean.
+* Nothing opens a browser unless you ask. `saer scan --open` opens the report, and `saer login` opens a page to sign in and always prints the address and code as well. Scans in CI, without a terminal, or with `--json` never open anything.
 * Lower confidence labelling. Colour, near match colour, contrast, focus and image alt findings are listed, but each is marked as lower confidence in the terminal, in `report.md`, in `report.html` and in `summary.json`, because their checks were wrong more often in our testing than the rest.
 
 ### Changed
