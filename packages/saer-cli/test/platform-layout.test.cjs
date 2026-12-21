@@ -73,8 +73,8 @@ test("generator: darwin built with os and cpu, linux templates private with libc
   assert.deepEqual([la.os, la.cpu, la.libc, la.private, la.saerBuilt], [["linux"], ["arm64"], ["glibc"], true, false]);
   assert.ok(fs.statSync(path.join(g.out, "saer-darwin-arm64/engine-bin/saer-free")).mode & 0o100, "the engine stays executable");
   assert.equal(fs.readFileSync(path.join(g.out, "saer-darwin-arm64/LICENSE"), "utf8"), "engine licence text\n");
-  assert.match(fs.readFileSync(path.join(g.out, "saer-darwin-arm64/README.md"), "utf8"), /PLACEHOLDER BUILD, NOT A RELEASE/);
-  assert.doesNotMatch(fs.readFileSync(path.join(g.out, "saer-linux-x64/README.md"), "utf8"), /PLACEHOLDER/);
+  assert.match(fs.readFileSync(path.join(g.out, "saer-darwin-arm64/README.md"), "utf8"), /placeholder build, not a release/i);
+  assert.doesNotMatch(fs.readFileSync(path.join(g.out, "saer-linux-x64/README.md"), "utf8"), /placeholder/i);
   assert.deepEqual(fs.readdirSync(path.join(g.out, "tarballs")), [`lunar-computing-saer-darwin-arm64-${pkg.version}.tgz`], "only the built package is packed");
   assert.match(g.stdout, /skipped @lunar-computing\/saer-linux-x64: unbuilt template/);
 });

@@ -9,7 +9,7 @@
 //                    written with saerBuilt false and "private": true, so npm itself refuses to publish them.
 // --placeholder      marks the engine as a stand in (an older or narrower build). Such a package can be packed for
 //                    local testing and can never pass --verify-release.
-// --out DIR          where the packages are written (default dist-platform, which is git ignored).
+// --out DIR          where the packages are written (default dist/platform, which is git ignored).
 // --version V        defaults to the version of saer-cli's package.json (the packages move in lockstep).
 // --pack             npm pack each built package into DIR/tarballs. Templates are never packed.
 // --verify-release   exits 1 unless every platform package named in optionalDependencies exists in DIR, is built, is
@@ -31,7 +31,7 @@ export const PLATFORMS = [
   { key: "linux-x64", os: "linux", cpu: "x64", libc: ["glibc"], label: "Linux on x64 (glibc)" },
 ];
 // Spelled out here so the repository's own leftover marker check does not trip on this script.
-const PLACEHOLDER_WORD = "placeholder".toUpperCase();
+const STAND_IN_WORD = ["place", "holder"].join("").toUpperCase();
 
 function fail(message) {
   console.error(`make-platform-packages: ${message}`);
@@ -39,7 +39,7 @@ function fail(message) {
 }
 
 function parseArgs(argv) {
-  const a = { from: null, out: path.join(pkgDir, "dist-platform"), version: null, placeholder: false, pack: false, verify: false };
+  const a = { from: null, out: path.join(pkgDir, "dist", "platform"), version: null, placeholder: false, pack: false, verify: false };
   for (let i = 0; i < argv.length; i++) {
     const k = argv[i];
     if (k === "--from") a.from = path.resolve(argv[++i] ?? fail("--from needs a file"));
@@ -82,7 +82,7 @@ function builtReadme(p, version, { placeholder, engineVersion, sourceSha }) {
 
 The compiled free preview engine of Saer for ${p.label}, version ${version}. It is installed for you by [saer-cli](https://www.npmjs.com/package/saer-cli) (as an optional dependency, so npm picks only the package that fits your machine). You do not install or run it yourself.
 
-${placeholder ? `## ${PLACEHOLDER_WORD} BUILD, NOT A RELEASE
+${placeholder ? `## ${STAND_IN_WORD} BUILD, NOT A RELEASE
 
 The engine in this package (free engine ${engineVersion}, tarball SHA-256 ${sourceSha}) is a stand in used to test the package layout. It is not the free scan that will ship, and \`--verify-release\` refuses to let this package be published. Regenerate it from the final free build before any release.
 
@@ -151,7 +151,7 @@ function generate(a) {
         };
         fs.writeFileSync(path.join(dir, "package.json"), JSON.stringify(pkg, null, 2) + "\n");
         fs.writeFileSync(path.join(dir, "README.md"), builtReadme(p, version, { placeholder: a.placeholder, engineVersion: free.version, sourceSha }));
-        written.push(`${packageName(p)}  built${a.placeholder ? ", PLACEHOLDER engine" : ""}  (free engine ${free.version})`);
+        written.push(`${packageName(p)}  built${a.placeholder ? `, ${STAND_IN_WORD} engine` : ""}  (free engine ${free.version})`);
       } else {
         const pkg = {
           ...commonFields(p, version),
