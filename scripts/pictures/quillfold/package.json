@@ -1,0 +1,11 @@
+{
+  "name": "quillfold-fixture",
+  "private": true,
+  "description": "A made-up class booking app, used only to generate the free scan and saer fix examples on saer.app.",
+  "dependencies": {
+    "react": "19.0.0",
+    "react-dom": "19.0.0",
+    "lucide-react": "0.468.0",
+    "tailwindcss": "4.1.17"
+  }
+}
