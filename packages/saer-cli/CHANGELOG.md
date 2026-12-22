@@ -27,6 +27,7 @@ A free check for pull requests and commits that fails only on what is new.
 * A saved or generated page on one very long line could still hold a scan up for minutes when many of its colours were close to a token. The work now grows with the size of the page. A long scan names the file it is reading.
 * Colour findings name each line. In a repository with several packages, every file is named from the top.
 * The report says plainly that the free scan does not check shadows.
+* Connecting a coding agent, or adding the commit hook, no longer fails on a very busy computer because git was slow to answer.
 
 ## 0.2.0-beta.13
 
