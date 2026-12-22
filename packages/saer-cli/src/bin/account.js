@@ -173,7 +173,7 @@ async function login({ noBrowser = false, log = console.log } = {}) {
     throw new Error("CI access was refused. Check the runner key, expiry and project access. Browser sign-in is not used in CI.");
   }
   const code = await call("/api/auth/device/code", { client_id: "saer-cli" });
-  if (!code.ok) throw new Error("Saer sign-in is unavailable. Free scans still work with saer scan --free.");
+  if (!code.ok) throw new Error("Saer sign-in is unavailable. saer scan and saer fix still work without an account.");
   const { device_code: deviceCode, user_code: userCode, expires_in: expiresIn } = code.data;
   if (typeof deviceCode !== "string" || typeof userCode !== "string") throw new Error("Invalid sign-in response.");
   const url = `${origin()}/device?user_code=${encodeURIComponent(userCode)}`;

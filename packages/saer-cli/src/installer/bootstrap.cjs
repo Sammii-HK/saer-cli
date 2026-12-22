@@ -29,6 +29,7 @@ const free = require("./free.cjs");
 const cloud = require("./cloud.cjs");
 const usage = require("./usage.cjs");
 const telemetry = require("./telemetry.cjs");
+const commands = require("./commands.cjs");
 const { NPM_MODE, PLATFORM_MESSAGE } = require("./mode.cjs");
 
 const PUBLIC_KEY = '';
@@ -178,33 +179,6 @@ async function selfInstall() {
       : "Add ~/.local/bin to your command path, or run ~/.local/bin/saer scan directly.");
 }
 
-const HELP = () => `${require("./brand.cjs").wordmark()}  your design system, understood
-
-saer                     Open the interactive workspace
-saer scan --full         Scan locally and sync connected history
-saer scan --free         Offline scan and report, no sign-in
-saer init                First run: scan, connect agents, guard pull requests
-saer agent codex         Connect Codex once for this project
-saer agent claude        Connect Claude Code once
-saer agent cursor        Connect Cursor once
-saer mcp PROJECT         Run the local agent server
-saer ci --base main      Check introduced drift in CI
-saer ci connect          Create this repository's CI runner key and store it as its secret
-saer fix                 Fix what has one certain repair, suggest the rest (free)
-saer cloud connect       Connect a local project once
-saer audit-url URL       Audit a live website's public CSS and HTML
-saer login               Sign in (installs the full engine)
-saer update              Update the launcher and engine
-saer whoami              Check account access
-saer logout              Revoke this personal sign-in
-
-${account.FREE_LINE}
-${account.SIGN_IN_ADDS}
-
-Guides and feedback: https://saer.app/docs
-
-Beta: Apple Silicon Mac, Node 18+. No Python or repository access needed.${NPM_MODE ? "\nInstalled with npm: update this launcher with npm install -g saer-cli@latest. saer update updates the engine." : ""}`;
-
 /** True without a personal sign-in and outside CI: the full package is not there because nobody has signed in yet
  * (a signed-in launcher with no package, or a CI job with a runner key, still gets the reinstall message). */
 const signedOut = () => process.env.SAER_CI_TOKEN === undefined && !account.readSession()?.token;
@@ -217,13 +191,13 @@ const signedOut = () => process.env.SAER_CI_TOKEN === undefined && !account.read
  * code 2 (installer/workflow.cjs) and never asks anything.
  */
 const SIGN_IN_COMMANDS = new Set(["mcp", "init", "summary", "scan-folder", "wrong", "audit-url", "import-url", "import-design",
-  "baseline", "exceptions", "policy", "proposals", "preview", "board", "start", "canvas", "create"]);
+  "baseline", "exceptions", "policy", "proposals", "preview", "board", "start", "canvas", "create", "health", "index", "lint-rules", "doctor"]);
 const LOGIN = " Run `saer login`.";
 const GATES = {
   scan: { reason: "Full reports and exports need premium access.", plain: free.FULL_NEEDS_ACCESS, code: 3 },
   mcp: { reason: "The agent server needs you to sign in first.", code: 3 },
-  init: { reason: "First-run setup needs you to sign in first.", plain: "First-run setup needs you to sign in first. Run `saer login`; `saer scan --free` works without an account.", code: 1 },
-  agent: { reason: "Agent tools need you to sign in first.", plain: "Agent tools need you to sign in first. Run `saer login`; `saer scan --free` works without an account.", code: 1 },
+  init: { reason: "First-run setup needs you to sign in first.", plain: "First-run setup needs you to sign in first. Run `saer login`; `saer scan` and `saer fix` work without an account.", code: 1 },
+  agent: { reason: "Agent tools need you to sign in first.", plain: "Agent tools need you to sign in first. Run `saer login`; `saer scan` and `saer fix` work without an account.", code: 1 },
   cloud: { reason: "Cloud history needs you to sign in first.", code: 1 },
 };
 
@@ -297,7 +271,6 @@ async function retry(args) {
  */
 async function runFix(args) {
   const fix = require("./fix.cjs");
-  if (args.includes("--help") || args.includes("-h")) return console.log(fix.HELP);
   const full = signedOut() ? null : installed();
   if (full) {
     const started = Date.now();
@@ -319,21 +292,46 @@ async function runFix(args) {
       engine = free.installedFree();
       if (!engine) throw new Error("The free engine could not be installed. Run saer update, then saer fix again.");
     } catch (error) {
-      if (!args.includes("--json")) throw error;
-      console.log(JSON.stringify({ status: "REFUSED", message: error.message, sourceWritten: false }));
-      process.exitCode = 1;
-      return;
+      return refuse(["fix", ...args], error.message);
     }
   }
   process.exitCode = await fix.main(engine, args, { free: true });
 }
 
+const supported = () => process.platform === "darwin" && process.arch === "arm64";
+
+/** A run that could not start: one plain message, exit 1, and under --json an object on stdout too. */
+function refuse(args, message) {
+  if (args.includes("--json")) console.log(JSON.stringify({ status: args[0] === "fix" ? "REFUSED" : "FAILED", message, ...(args[0] === "fix" ? { sourceWritten: false } : {}) }));
+  else console.error(`saer: ${message}`);
+  process.exitCode = 1;
+}
+
 async function main(args) {
-  if (!args.length) return require("./interactive.cjs").interactive(__filename, { hasFullEngine: () => Boolean(installed()) });
-  if (["--help", "-h"].includes(args[0])) {
-    console.log(HELP());
+  if (!args.length) return require("./interactive.cjs").interactive(__filename, { hasFullEngine: () => !signedOut() && Boolean(installed()) });
+  if (args[0] === "version" || args[0] === "-v" || args[0] === "-V") args = ["--version"];
+  const wantsHelp = args.slice(1).some((a) => ["--help", "-h"].includes(a));
+  if (["--help", "-h", "help"].includes(args[0])) {
+    console.log((args[1] && commands.helpFor(args[1])) || commands.HELP());
     return;
   }
+  // Help never runs the command it is about, and needs no account and no engine. Signed in, the full engine has longer pages.
+  if (wantsHelp && args[0] === "agent") return require("./agent.cjs").agent(["help"], { launcher: __filename, installed });
+  if (wantsHelp && !(args[0] === "ci" && args[1] === "connect")) {
+    const full = !signedOut() && !args.includes("--free") && installed();
+    const page = commands.helpFor(args[0]);
+    if (page && (!full || ["fix", "login", "install", "logout", "whoami", "update", "cloud"].includes(args[0]))) {
+      console.log(page);
+      return;
+    }
+  }
+  if (!commands.COMMANDS.includes(args[0]) && args[0] !== "--version" && !installed()) {
+    console.error(commands.unknown(args[0]));
+    process.exitCode = 2;
+    return;
+  }
+  // One plain sentence on a machine the engine does not run on, before any question or download. saer ci has its own exit code.
+  if ((["scan", "fix"].includes(args[0]) || SIGN_IN_COMMANDS.has(args[0])) && !supported()) return refuse(args, PLATFORM_MESSAGE);
   if (args[0] === "self-install") return selfInstall();
   if (args[0] === "agent" && !installed() && signedOut() && ["codex", "claude", "cursor", "connect", "check"].includes(args.slice(1).filter((a) => a !== "--shared")[0])) {
     return (await needsSignIn("agent", args)) ? retry(args) : undefined;
@@ -380,7 +378,11 @@ async function main(args) {
     }
     let preview = free.installedFree();
     if (!preview && !installed()) {
-      await installFree();
+      try {
+        await installFree({ progress: (line) => console.error(line), closing: false }); // stdout is kept for the result
+      } catch (error) {
+        return refuse(args, error.message);
+      }
       preview = free.installedFree();
     }
     if (preview) {
@@ -441,4 +443,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { noPromptReason, checkManifest, bytes: body, installed, privateDirectory, main, HELP, RUNNER };
+module.exports = { noPromptReason, checkManifest, bytes: body, installed, privateDirectory, main, HELP: commands.HELP, RUNNER };

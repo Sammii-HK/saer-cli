@@ -247,7 +247,7 @@ exit 0
     const plain = r.stdout.replace(/\x1b\[[0-9;?]*[A-Za-z]/g, "");
     assert.match(plain, /Improve\s+\/fix/, "the signed-out welcome offers it");
     assert.match(plain, /TEXT colour/, "the engine's own lines are shown");
-    assert.match(plain, /then \/free\./, "the next step is one a signed-out person has");
+    assert.match(plain, /then \/scan\./, "the next step is one a signed-out person has");
     const applied = w.calls().filter((a) => a.includes("--apply"));
     assert.deepEqual(applied.map((a) => a.includes("--restore")), [false, true], "nothing was applied when the answer was no");
     assert.deepEqual(w.css(), ["red", "red"]);
@@ -260,8 +260,9 @@ test("help, whoami and the gates say what is free and what signing in adds, with
   for (const what of [/which findings to act on first/, /component checks/, /agent tools/, /saer ci/]) assert.match(account.SIGN_IN_ADDS, what);
   await project({}, async (w) => {
     const help = await w.run(["--help"]);
-    assert.ok(help.stdout.includes(account.FREE_LINE) && help.stdout.includes(account.SIGN_IN_ADDS));
-    assert.match(help.stdout, /saer fix .*\(free\)/);
+    const [free, paid] = help.stdout.split("With an account");
+    assert.match(free, /Free, no account\n +saer scan.*\n +saer fix/);
+    for (const c of ["saer scan --full", "saer init", "saer agent", "saer ci --base"]) assert.ok(paid.includes(c) && !free.includes(c), c);
     assert.ok((await w.run(["whoami"])).stdout.includes(account.FREE_LINE));
     const ci = await w.run(["ci", "--base", "main"]);
     assert.equal(ci.code, 2, "saer ci still needs a sign-in");
@@ -270,5 +271,5 @@ test("help, whoami and the gates say what is free and what signing in adds, with
     for (const flag of ["--write", "--branch", "--restore", "--suggestions", "--matches", "--json", "--diff"]) assert.ok(fixHelp.stdout.includes(flag), flag);
   });
   const shipped = [path.join(pkgDir, "README.md"), path.resolve(pkgDir, "../../README.md"), DEV].map((f) => fs.readFileSync(f, "utf8")).join("\n");
-  assert.doesNotMatch(shipped, /colour preview|free preview|free trial|npx saer(?!-cli@latest)/i);
+  assert.doesNotMatch(shipped, /colour preview|free preview|free trial|npx saer(?!-cli@latest)|scan --free/i);
 });

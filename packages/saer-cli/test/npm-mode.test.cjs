@@ -37,7 +37,7 @@ test("--help in npm mode says how the launcher is updated and writes nothing", {
   try {
     const r = await w.run(["--help"]);
     assert.equal(r.code, 0);
-    assert.match(r.stdout, /Installed with npm: update this launcher with npm install -g saer-cli@latest/);
+    assert.match(r.stdout, /Installed with npm: update this launcher with\s+npm install -g saer-cli@latest/);
     assert.deepEqual(w.tree(), []);
     assert.deepEqual(w.server.requests, []);
   } finally { await w.close(); }

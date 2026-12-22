@@ -16,8 +16,7 @@ const { spawn } = require("child_process");
 const term = require("./term.cjs");
 
 const COMMANDS = {
-  "/scan": "Run a full scan · optional project folder",
-  "/free": "Run the free offline scan",
+  "/scan": "Scan this project · optional project folder",
   "/init": "First run: scan, connect agents, guard pull requests",
   "/overview": "See the system, coverage and top issues",
   "/tokens": "Explore tokens · /tokens colour brand",
@@ -28,7 +27,7 @@ const COMMANDS = {
   "/changes": "Check changed lines and review token changes",
   "/ci": "Run a CI check · /ci main",
   "/report": "Open your latest local report",
-  "/fix": "Preview the certain fixes and the suggestions, then approve",
+  "/fix": "Preview the certain fixes, then approve",
   "/undo": "Review and restore a fix backup · /undo BACKUP_ID",
   "/cloud": "Review scan summaries and project history",
   "/preview": "Prepare a local summary for review",
@@ -43,10 +42,9 @@ const COMMANDS = {
   "/help": "Browse commands",
   "/exit": "Back to your terminal",
 };
-const HELP = Object.entries(COMMANDS).map(([c, d]) => c.padEnd(15) + d).join("\n");
 /** The commands by what you are doing, for the welcome screen and /help. */
 const GROUPS = [
-  ["Discover", ["/scan", "/overview", "/free", "/init"]],
+  ["Discover", ["/scan", "/overview", "/init"]],
   ["Explore", ["/tokens", "/components", "/component"]],
   ["Build", ["/recommend"]],
   ["Verify", ["/check", "/changes", "/ci"]],
@@ -54,6 +52,14 @@ const GROUPS = [
   ["Project", ["/project", "/cloud", "/preview", "/agent"]],
   ["Account", ["/status", "/login", "/update"]],
   ["Help", ["/docs", "/feedback", "/bug", "/help", "/exit"]],
+];
+/** The same for someone who is not signed in: what works now first, then what an account adds. */
+const FREE_GROUPS = [
+  ["Discover", ["/scan", "/report"]],
+  ["Improve", ["/fix", "/undo"]],
+  ["Project", ["/project", "/update"]],
+  ["Help", ["/docs", "/feedback", "/bug", "/help", "/exit"]],
+  ["Account", ["/login", "/status", "/init", "/overview", "/tokens", "/components", "/component", "/recommend", "/check", "/changes", "/ci", "/cloud", "/preview", "/agent"]],
 ];
 /** One line per command, grouped: the group name in the left column, the command in lime, then what it does. */
 function commandRows(groups, short = false) {
@@ -71,15 +77,15 @@ const clean = (s) => String(s ?? "").replace(/\x1b\[[0-?]*[ -/]*[@-~]/g, "").rep
 const words = (s) => clean(s).replace(/([a-z])([A-Z])/g, "$1 $2").replace(/_/g, " ");
 const unquote = (s) => s.replace(/^(["'])([\s\S]*)\1$/, "$2");
 
-/** One typed line -> what to do: {args} (a launcher command), {tool, input}, {fix}, {url}, {report}, {project}, … */
-function commandFor(line) {
+/** One typed line -> what to do (`full`: the full engine is there, so /scan is the full scan): {args} (a launcher command), {tool, input}, {fix}, {url}, {report}, {project}, … */
+function commandFor(line, { full = true } = {}) {
   const m = line.trim().match(/^(\/\S+)(?:\s+([\s\S]*))?$/);
   if (!m) return { error: "Start with a slash command. Tab completes commands; /help shows the menu." };
   const [, cmd, rest = ""] = m;
   if (cmd === "/scan" || cmd === "/free") {
     const target = unquote(rest);
     return target.startsWith("-") ? { error: "Enter a project folder, not flags. For advanced options use saer scan --help in your shell." }
-      : { args: ["scan", ...(target ? [target] : []), cmd === "/free" ? "--free" : "--full"] };
+      : { args: ["scan", ...(target ? [target] : []), cmd === "/scan" && full ? "--full" : "--free"] };
   }
   if (cmd === "/project") return rest ? { project: unquote(rest) } : { error: "Use /project followed by a folder path. Your source files will not be changed." };
   if (cmd === "/ci") return rest ? { args: ["ci", "--base", rest] } : { error: "Choose the comparison branch or commit: /ci main. CI refreshes the full scan before checking changes." };
@@ -383,8 +389,9 @@ function openUrl(target) {
 }
 
 async function interactive(launcher, { hasFullEngine = () => true } = {}) {
-  if (!process.stdin.isTTY || !process.stdout.isTTY) {
-    console.log("Saer interactive mode needs a terminal.\n\n" + HELP);
+  const ci = String(process.env.CI ?? "").trim().toLowerCase();
+  if (!process.stdin.isTTY || !process.stdout.isTTY || !["", "0", "false"].includes(ci)) {
+    console.log(require("./commands.cjs").start());
     return;
   }
   const colour = !process.env.NO_COLOR && process.env.TERM !== "dumb";
@@ -408,7 +415,7 @@ async function interactive(launcher, { hasFullEngine = () => true } = {}) {
     const scanned = fs.existsSync(path.join(project, ".saer/system.json"));
     const full = hasFullEngine();
     const state = full ? (scanned ? `${p.lime("\u25CF")} Scanned \u00B7 start with ${p.lime("/overview")}` : `${p.lavender("\u25CB")} Not scanned yet \u00B7 run ${p.lime("/scan")}, or ${p.lime("/init")} for guided setup`)
-      : `${p.lavender("\u25CB")} Free scan \u00B7 run ${p.lime("/free")}, then ${p.lime("/report")}`;
+      : `${p.lavender("\u25CB")} ${fs.existsSync(path.join(project, ".saer/report.html")) ? `Scanned \u00B7 ${p.lime("/report")} opens it, ${p.lime("/fix")} previews fixes` : `Not scanned yet \u00B7 run ${p.lime("/scan")}`}`;
     console.log([
       "",
       `  ${require("./brand.cjs").wordmark(process.stdout)}  ${p.dim("your design system, understood")}`,
@@ -416,11 +423,11 @@ async function interactive(launcher, { hasFullEngine = () => true } = {}) {
       `  ${p.dim("Project".padEnd(10))}${p.bold(home())}`,
       `  ${p.dim("Scan".padEnd(10))}${state}`,
       "",
-      ...table(commandRows(full ? GROUPS.slice(0, 5).map(([g, c]) => [g, c.filter((x) => !["/free", "/init", "/ci", "/report"].includes(x))])
-        : [["Discover", ["/free", "/report"]], ["Improve", ["/fix", "/undo"]], ["Go deeper", ["/login", "/docs"]]], true)).map((r) => r.raw),
+      ...table(commandRows(full ? GROUPS.slice(0, 5).map(([g, c]) => [g, c.filter((x) => !["/init", "/ci", "/report"].includes(x))])
+        : [["Discover", ["/scan", "/report"]], ["Improve", ["/fix", "/undo"]], ["Go deeper", ["/login", "/docs"]]], true)).map((r) => r.raw),
       "",
-      p.dim(`  Tab completes \u00B7 \u2191 history \u00B7 ${"/help"} every command \u00B7 ${"/exit"} leave`),
-      p.dim("  Local analysis. No model credits. Your code stays on your Mac."),
+      p.dim(columns() < 72 ? "  Tab completes \u00B7 /help \u00B7 /exit" : `  Tab completes \u00B7 \u2191 history \u00B7 ${"/help"} every command \u00B7 ${"/exit"} leave`),
+      p.dim(`  ${full ? "Local analysis. No model credits." : "No account needed."} Your code stays on your Mac.`),
       "",
     ].join("\n"));
   }
@@ -447,14 +454,14 @@ async function interactive(launcher, { hasFullEngine = () => true } = {}) {
         throw error;
       }
       if (!line.trim()) continue;
-      const c = commandFor(line);
+      const c = commandFor(line, { full: hasFullEngine() });
       if (c.exit) break;
       if (c.error) {
         show("Let’s try that again", [c.error], "red");
         continue;
       }
       if (c.help) {
-        show("Every command", [...table(commandRows(GROUPS)), "", { text: "Tab completes a command. Add a folder, file or question after it where the example shows one.", kind: "hint" }]);
+        show("Every command", [...table(commandRows(hasFullEngine() ? GROUPS : FREE_GROUPS)), "", ...(hasFullEngine() ? [] : [{ text: "From /status down, commands need an account: /login.", kind: "hint" }]), { text: "Tab completes a command. Add a folder, file or question after it where the example shows one.", kind: "hint" }]);
         continue;
       }
       if (c.agentMenu) {
@@ -527,13 +534,13 @@ async function interactive(launcher, { hasFullEngine = () => true } = {}) {
               }
               if (Array.isArray(result.text)) console.log(fix.lines(result).join("\n") + "\n");
               else show(applied.status === 0 ? "Changes complete" : "Check the result before continuing", fix.lines(result));
-              if (applied.status === 0) console.log(grey(`Next: inspect your UI, run its build and tests, then ${hasFullEngine() ? "/changes" : "/free"}.`
+              if (applied.status === 0) console.log(grey(`Next: inspect your UI, run its build and tests, then ${hasFullEngine() ? "/changes" : "/scan"}.`
                 + (!c.fix.restore && /^[a-f0-9]{32}$/.test(result.backupId) ? ` To take these changes back: /undo ${result.backupId}` : "")));
             }
           }
         } else if (c.url || c.report) {
           const target = c.url || path.join(project, ".saer/report.html");
-          if (c.report && !fs.existsSync(target)) throw new Error("No report in this project yet. Run /free for the free scan, or /scan for full analysis.");
+          if (c.report && !fs.existsSync(target)) throw new Error("No report in this project yet. Run /scan first.");
           stopSpinner();
           const opened = await openUrl(target);
           show(opened ? "Opened for you" : "Open this page", [target]);
@@ -567,7 +574,7 @@ async function interactive(launcher, { hasFullEngine = () => true } = {}) {
             }
           }
           if (args[0] === "scan" && r.status === 0) {
-            console.log(term.paint(args.includes("--free") ? "  Next: /report to read it \u00B7 /fix to preview the free fixes" : "  Next: /overview \u00B7 /tokens colour \u00B7 /recommend your task \u00B7 /report", p, "hint") + "\n");
+            console.log(term.paint(args.includes("--free") ? "  Next: /report opens the report \u00B7 /fix previews the certain fixes" : "  Next: /overview \u00B7 /tokens colour \u00B7 /recommend your task \u00B7 /report", p, "hint") + "\n");
           }
         }
       } catch (error) {
@@ -584,4 +591,4 @@ async function interactive(launcher, { hasFullEngine = () => true } = {}) {
   console.log(grey("\nYour work stays here. Run saer whenever you want to return.\n"));
 }
 
-module.exports = { interactive, commandFor, HELP, COMMANDS, GROUPS, panel, formatResult, tokenReviewLines, callTool, run, paletteLines };
+module.exports = { interactive, commandFor, COMMANDS, GROUPS, panel, formatResult, tokenReviewLines, callTool, run, paletteLines };

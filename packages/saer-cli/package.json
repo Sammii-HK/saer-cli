@@ -47,7 +47,7 @@
     "check:changelog": "node scripts/check-changelog.mjs",
     "make:platform-packages": "node scripts/make-platform-packages.mjs",
     "prepublishOnly": "node scripts/check-changelog.mjs && node scripts/build.mjs && node scripts/build.mjs --verify-release && node scripts/make-platform-packages.mjs --verify-release --only darwin-arm64",
-    "test": "node --test test/npm-mode.test.cjs test/platform-layout.test.cjs test/changelog.test.cjs test/never-opens.test.cjs test/audit-platform.test.cjs test/free-fix.test.cjs"
+    "test": "node --test test/npm-mode.test.cjs test/platform-layout.test.cjs test/changelog.test.cjs test/never-opens.test.cjs test/audit-platform.test.cjs test/free-fix.test.cjs test/first-run.test.cjs"
   },
   "engines": {
     "node": ">=18"

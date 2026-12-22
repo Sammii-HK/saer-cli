@@ -567,7 +567,7 @@ No credentials are written to agent configuration. Cloud sync remains a separate
   if (!installed()) {
     // Same wording and exit code as the full engine gives without premium access; a signed-in launcher with no
     // package still hears that the engine is missing.
-    if (!require("../bin/account.js").readSession()?.token) throw new Error("Agent tools need you to sign in first. Run `saer login`; `saer scan --free` works without an account.");
+    if (!require("../bin/account.js").readSession()?.token) throw new Error("Agent tools need you to sign in first. Run `saer login`; `saer scan` and `saer fix` work without an account.");
     throw new Error("Run saer login to install the verified engine first.");
   }
   log("Checking the local Saer connection...");

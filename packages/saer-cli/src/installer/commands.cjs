@@ -1,0 +1,139 @@
+/**
+ * What `saer --help`, `saer <command> --help`, a mistyped command and `saer` without a terminal say. All of it works signed out,
+ * offline and with no engine installed, fits 60 columns, and runs nothing.
+ */
+"use strict";
+
+const { wordmark } = require("./brand.cjs");
+const { NPM_MODE, inNpxCache } = require("./mode.cjs");
+
+/** The command as this person has to type it: npx puts no `saer` on the PATH. */
+const typed = (file = __filename) => (NPM_MODE && inNpxCache(file) ? "npx saer-cli@latest" : "saer");
+
+/** What each command that needs an account does. The free ones have a page of their own below. */
+const ACCOUNT = {
+  init: "Set up a project: scan, connect agents, add a CI check.",
+  agent: "Connect a coding agent: claude, codex or cursor.",
+  mcp: "Run the agent server for a project folder.",
+  ci: "Check what a change adds: saer ci --base main.",
+  cloud: "Keep a history of scan summaries: saer cloud connect.",
+  "audit-url": "Audit a live website's public CSS and HTML.",
+  "scan-folder": "Scan every repository one level below a folder.",
+  baseline: "Record today's findings, so only new ones fail.",
+  exceptions: "List every standing exception and its reason.",
+  policy: "Show the policy your checks follow.",
+  proposals: "Review the components your agents propose.",
+  summary: "Print the latest full scan as JSON.",
+  wrong: "Record a finding as wrong. Nothing is sent.",
+  health: "Show the project's health score.",
+  index: "Print your components as one page for agents.",
+  "lint-rules": "Print suggested ESLint rules for your components.",
+  create: "Write a design system into a project.",
+  start: "Scan, add the preview route and open your library.",
+  preview: "Add the preview route to your project.",
+  board: "Photograph a journey's screens as artboards.",
+  canvas: "Open the design board.",
+  "import-url": "Make screens from a site's public pages.",
+  "import-design": "Make screens from a design export.",
+  doctor: "Check whether this machine can run the full engine.",
+};
+const UPKEEP = {
+  login: "Sign in, and install the full engine. Add --no-browser to\nget an address and a code to use on any device.",
+  install: "The same as saer login.",
+  logout: "Sign out of this machine.",
+  whoami: "Show who is signed in, and what they can use.",
+  update: "Get the latest engine.",
+};
+const FREE = ["scan", "fix"];
+const COMMANDS = [...FREE, ...Object.keys(ACCOUNT), ...Object.keys(UPKEEP), "help", "version", "self-install"];
+
+const HELP = () => `${wordmark()}  your design system, understood
+
+Free, no account
+  saer scan [folder]    Scan a project, write a report
+  saer fix [folder]     Preview the certain fixes
+  saer                  Open the workspace
+
+With an account
+  saer login            Sign in, get the full engine
+  saer scan --full      What to act on first, components
+  saer init             Scan, connect agents, add CI
+  saer agent claude     Connect claude, codex or cursor
+  saer ci --base main   Check what a change adds
+  saer ci connect       Give this repository its CI key
+  saer audit-url URL    Audit a live website
+  saer whoami, logout, update
+
+One command:  saer scan --help
+Every command:  https://saer.app/docs/cli
+Exit codes:  0 done, 1 failed, 2 incomplete, 3 no access
+Apple Silicon Mac, Node 18 or newer.${NPM_MODE ? "\nInstalled with npm: update this launcher with\n  npm install -g saer-cli@latest" : ""}`;
+
+const SCAN_HELP = `saer scan [folder] [--json] [--output FOLDER] [--open]
+
+Reads your code on this machine and lists what drifts from
+your design system, with static accessibility checks. Free:
+no account, no network. Your source is not changed.
+
+  folder            The project (default: this folder)
+  --json            Print the result as JSON on stdout.
+                    Progress goes to stderr
+  --output FOLDER   Where the report goes (default: .saer)
+  --name NAME       The name shown on the report
+  --open            Open the report when the scan ends.
+                    Nothing opens unless you ask
+  --full            The full scan. Needs saer login
+
+Writes .saer/report.html, report.md and summary.json.
+
+Exit codes
+  0  The scan finished, with or without findings
+  1  It could not scan. The message says why
+  2  It read too little to trust the numbers
+  3  --full needs an account
+
+Next: saer fix previews the certain fixes.`;
+
+/** `saer <command> --help` for the commands the launcher answers itself, or null. */
+function helpFor(command) {
+  if (command === "scan") return SCAN_HELP;
+  if (command === "fix") return require("./fix.cjs").HELP;
+  if (Object.hasOwn(ACCOUNT, command)) return `saer ${command}\n\n${ACCOUNT[command]}\n\nNeeds an account: saer login.\nDetails: https://saer.app/docs/cli`;
+  if (Object.hasOwn(UPKEEP, command)) return `saer ${command}\n\n${UPKEEP[command]}`;
+  return null;
+}
+
+/** How many single-letter slips (a wrong, missing, extra or swapped letter) lie between two words. */
+function slips(a, b) {
+  const d = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)]);
+  for (let j = 1; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++) {
+    for (let j = 1; j <= b.length; j++) {
+      d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+    }
+  }
+  return d[a.length][b.length];
+}
+
+/** The command nearest to a mistyped one, or null when none is close. */
+function nearest(word) {
+  const w = word.toLowerCase().replace(/^-+/, "");
+  const [best] = COMMANDS.filter((c) => c !== "self-install").map((c) => [slips(w, c), c]).sort((a, b) => a[0] - b[0]);
+  return best[0] <= (w.length <= 3 ? 1 : 2) ? best[1] : null;
+}
+
+function unknown(word, command = typed()) {
+  const shown = word.replace(/[\x00-\x1f\x7f-\x9f]/g, "").slice(0, 60);
+  const near = nearest(word);
+  return `saer: ${JSON.stringify(shown)} is not a Saer command.${near ? ` Did you mean ${command} ${near}?` : ""}\nSee every command: ${command} --help`;
+}
+
+/** `saer` where nobody can type back: the commands to run, and nothing else. */
+function start(command = typed()) {
+  const rows = [["scan", "Scan this project, write a report"], ["fix", "Preview the certain fixes"], ["--help", "Every command"]];
+  const width = command.length + 9;
+  return `${wordmark()}  your design system, understood\n\nStart in your project folder:\n\n${rows.map(([c, what]) => `  ${`${command} ${c}`.padEnd(width)}${what}`).join("\n")}\n\nNo account needed. Your code stays on your machine.`;
+}
+
+module.exports = { typed, COMMANDS, HELP, SCAN_HELP, helpFor, nearest, unknown, start };

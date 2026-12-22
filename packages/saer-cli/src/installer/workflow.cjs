@@ -15,6 +15,7 @@
 const { spawnSync } = require("child_process");
 const account = require("../bin/account.js");
 const usage = require("./usage.cjs");
+const { PLATFORM_MESSAGE } = require("./mode.cjs");
 
 const VALUE_FLAGS = new Set(["--base", "--format", "--sarif", "--markdown", "--config", "--fail-on", "--output", "--max-files", "--history"]);
 const UUID = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
@@ -62,9 +63,10 @@ function fail(args, message, { reason, bare } = {}) {
  * package's bin/saer.js) runs the check itself. */
 async function ci(launcher, args, { cwd = process.cwd(), packageLauncher } = {}) {
   if (args[0] === "connect") return connect(args.slice(1), { cwd });
+  if (process.platform !== "darwin" || process.arch !== "arm64") return fail(args, `Nothing was checked. ${PLATFORM_MESSAGE}`, { reason: "PLATFORM", bare: true });
   // Nobody is signed in (and this is not a CI job with a runner key): say that, not that files changed.
   if (!packageLauncher && process.env.SAER_CI_TOKEN === undefined && !account.readSession()?.token) {
-    return fail(args, "Saer CI needs you to sign in first. Nothing was checked. Run `saer login`.", { reason: "SIGN_IN_REQUIRED", bare: true });
+    return fail(args, "Nothing was checked, so this is not a pass. saer ci needs an account, and nobody is signed in here. On your own machine, run saer login. In a CI job, set SAER_CI_TOKEN: saer ci connect creates it.", { reason: "SIGN_IN_REQUIRED", bare: true });
   }
   if (!packageLauncher) return fail(args, "Saer is not installed or its files changed. Run saer login (or saer update with SAER_CI_TOKEN in CI) to install a verified package.");
   const { run } = require("./interactive.cjs");
