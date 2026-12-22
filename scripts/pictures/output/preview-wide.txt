@@ -88,5 +88,5 @@
         Writes these on a new branch as one commit.
         Your hooks run, and nothing is pushed.
 
-  Reviewed SHA: 78b3cb68c0e8... (all of it with --json)
+  Reviewed SHA: 969cf0946306... (all of it with --json)
 
