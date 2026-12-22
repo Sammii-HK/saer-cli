@@ -10,9 +10,8 @@ A free check for pull requests and commits that fails only on what is new.
 
 * `saer check` fails only when a change brings in a new design token or accessibility problem. Problems that were already there never fail it. It needs no account and no secret, and it is the same check signed in or out. `saer check --help` lists the options.
 * `saer init` adds the check to a project with no account: a script, and a baseline so that only new problems fail. `--github` adds a workflow and `--hook` a commit hook. It shows what it will write first and never replaces a file.
-
 * Ignore comments. `saer-ignore-next-line <rule>: <reason>` above a line, `saer-ignore` on it, or `saer-ignore-file` for a whole file. The scan, the check and the fixes all read them. A comment with no reason does nothing, and Saer says so. The report counts what was left out.
-* Controls a keyboard user cannot see: a button that appears only on hover, and stays invisible when someone tabs to it.
+* Controls a keyboard user cannot see: a button that appears only on hover, and stays invisible when someone tabs to it. The free scan and `saer check` both list it.
 * A free Claude Code plugin, `saer`. Claude checks its own interface changes and fixes what it just added. The plugin that connects the signed-in agent tools is now called `saer-tools`.
 
 ### Changed
