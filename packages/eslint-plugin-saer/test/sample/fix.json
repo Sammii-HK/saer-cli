@@ -1,0 +1,283 @@
+{
+ "counts": {
+  "edits": 12,
+  "files": 3,
+  "manualReviewItems": 3
+ },
+ "coverage": {
+  "hashOnlyInputs": 0,
+  "unreviewableStylesheets": 0,
+  "unsupportedSyntaxFiles": 0
+ },
+ "diff": "--- a/src/features/booking/BookingForm.tsx\n+++ b/src/features/booking/BookingForm.tsx\n@@ -1,17 +1,19 @@\n+import { useId } from \"react\";\n import { Button } from \"../../components/ui/Button\";\n import { Select } from \"../../components/ui/Select\";\n \n export function BookingForm({ full }: { full: boolean }) {\n+  const formId = useId();\n   return (\n-    <form className=\"grid gap-[1.25rem] rounded-[14px] bg-surface p-[1.5rem]\">\n+    <form className=\"grid gap-5 rounded-lg bg-surface p-6\">\n       <h2 className=\"text-lg font-semibold\">Book a place</h2>\n       <div className=\"grid gap-2\">\n-        <label className=\"text-sm\">Your name</label>\n-        <input name=\"name\" className=\"rounded-md border border-ink-muted px-3 py-2 outline-none\" />\n+        <label htmlFor={`${formId}-your-name`} className=\"text-sm\">Your name</label>\n+        <input id={`${formId}-your-name`} name=\"name\" className=\"rounded-md border border-ink-muted px-3 py-2 outline-none focus-visible:ring-2 focus-visible:ring-brand\" />\n       </div>\n       <div className=\"grid gap-2\">\n-        <label className=\"text-sm\">Email address</label>\n-        <input name=\"email\" type=\"email\" className=\"rounded-md border border-ink-muted px-3 py-2 focus-visible:ring-2 focus-visible:ring-brand\" />\n+        <label htmlFor={`${formId}-email-address`} className=\"text-sm\">Email address</label>\n+        <input id={`${formId}-email-address`} name=\"email\" type=\"email\" className=\"rounded-md border border-ink-muted px-3 py-2 focus-visible:ring-2 focus-visible:ring-brand\" />\n       </div>\n       <Select label=\"How many places?\" options={[\"1\", \"2\", \"3\"]} />\n       {full ? <p className=\"notice text-[#c0362c]\">This class is full.</p> : null}\n--- a/src/features/classes/ClassCard.tsx\n+++ b/src/features/classes/ClassCard.tsx\n@@ -1,6 +1,6 @@\n export function ClassCard({ title, photo, when }: { title: string; photo: string; when: string }) {\n   return (\n-    <article className=\"rounded-[14px] border border-line bg-surface p-6\">\n+    <article className=\"rounded-lg border border-line bg-surface p-6\">\n       <img src={photo} className=\"mb-4 w-full rounded-md\" />\n       <h2 className=\"text-lg font-semibold\">{title}</h2>\n       <p className=\"text-ink-muted\">{when}</p>\n--- a/src/styles/globals.css\n+++ b/src/styles/globals.css\n@@ -29,3 +29,15 @@\n     transform: none;\n   }\n }\n+\n+/* Less movement for people who ask their system for it. */\n+@media (prefers-reduced-motion: reduce) {\n+  *,\n+  *::before,\n+  *::after {\n+    animation-duration: 0.01ms !important;\n+    animation-iteration-count: 1 !important;\n+    transition-duration: 0.01ms !important;\n+    scroll-behavior: auto !important;\n+  }\n+}\n",
+ "edits": [
+  {
+   "after": "import { useId } from \"react\";\n",
+   "before": "",
+   "file": "src/features/booking/BookingForm.tsx",
+   "line": 1,
+   "property": "label"
+  },
+  {
+   "after": "\n  const formId = useId();",
+   "before": "",
+   "file": "src/features/booking/BookingForm.tsx",
+   "line": 4,
+   "property": "label"
+  },
+  {
+   "after": "gap-5",
+   "before": "gap-[1.25rem]",
+   "file": "src/features/booking/BookingForm.tsx",
+   "line": 6,
+   "property": "class"
+  },
+  {
+   "after": "rounded-lg",
+   "before": "rounded-[14px]",
+   "file": "src/features/booking/BookingForm.tsx",
+   "line": 6,
+   "property": "class"
+  },
+  {
+   "after": "p-6",
+   "before": "p-[1.5rem]",
+   "file": "src/features/booking/BookingForm.tsx",
+   "line": 6,
+   "property": "class"
+  },
+  {
+   "after": " htmlFor={`${formId}-your-name`}",
+   "before": "",
+   "file": "src/features/booking/BookingForm.tsx",
+   "line": 9,
+   "property": "label"
+  },
+  {
+   "after": " id={`${formId}-your-name`}",
+   "before": "",
+   "file": "src/features/booking/BookingForm.tsx",
+   "line": 10,
+   "property": "label"
+  },
+  {
+   "after": " focus-visible:ring-2 focus-visible:ring-brand",
+   "before": "",
+   "file": "src/features/booking/BookingForm.tsx",
+   "line": 10,
+   "property": "focus"
+  },
+  {
+   "after": " htmlFor={`${formId}-email-address`}",
+   "before": "",
+   "file": "src/features/booking/BookingForm.tsx",
+   "line": 13,
+   "property": "label"
+  },
+  {
+   "after": " id={`${formId}-email-address`}",
+   "before": "",
+   "file": "src/features/booking/BookingForm.tsx",
+   "line": 14,
+   "property": "label"
+  },
+  {
+   "after": "rounded-lg",
+   "before": "rounded-[14px]",
+   "file": "src/features/classes/ClassCard.tsx",
+   "line": 3,
+   "property": "class"
+  },
+  {
+   "after": "\n/* Less movement for people who ask their system for it. */\n@media (prefers-reduced-motion: reduce) {\n  *,\n  *::before,\n  *::after {\n    animation-duration: 0.01ms !important;\n    animation-iteration-count: 1 !important;\n    transition-duration: 0.01ms !important;\n    scroll-behavior: auto !important;\n  }\n}\n",
+   "before": "",
+   "file": "src/styles/globals.css",
+   "line": 32,
+   "property": "motion"
+  }
+ ],
+ "findings": {
+  "fixed": 7,
+  "listed": 10,
+  "possible": {
+   "fixed": 0,
+   "listed": 2,
+   "rules": [
+    {
+     "fixed": 0,
+     "label": "Colour written by hand",
+     "listed": 1,
+     "reasons": {
+      "A swap is ready. Add --matches to include it": 1
+     },
+     "rule": "colour.exact_drift",
+     "severity": "Medium"
+    },
+    {
+     "fixed": 0,
+     "label": "Colour close to a token",
+     "listed": 1,
+     "reasons": {
+      "Close to a token but not equal, so replacing it would change the look": 1
+     },
+     "rule": "colour.near_match_drift",
+     "severity": "Low"
+    }
+   ]
+  },
+  "read": 9,
+  "rules": [
+   {
+    "fixed": 0,
+    "label": "No accessible name",
+    "listed": 1,
+    "reasons": {
+     "Only a person knows what the control does": 1
+    },
+    "rule": "a11y.name_missing/icon_only",
+    "severity": "High"
+   },
+   {
+    "fixed": 2,
+    "label": "Label not tied to a field",
+    "listed": 2,
+    "reasons": {},
+    "rule": "a11y.name_missing/label_unassociated",
+    "severity": "High"
+   },
+   {
+    "fixed": 0,
+    "label": "Contrast below WCAG AA",
+    "listed": 1,
+    "reasons": {
+     "Colour is a design choice": 1
+    },
+    "rule": "a11y.contrast",
+    "severity": "High"
+   },
+   {
+    "fixed": 1,
+    "label": "No visible focus style",
+    "listed": 1,
+    "reasons": {},
+    "rule": "a11y.focus_not_visible",
+    "severity": "High"
+   },
+   {
+    "fixed": 0,
+    "label": "Image with no alt attribute",
+    "listed": 1,
+    "reasons": {
+     "Only a person can say what the picture shows": 1
+    },
+    "rule": "a11y.name_missing/img_alt",
+    "severity": "High"
+   },
+   {
+    "fixed": 1,
+    "label": "Radius written by hand",
+    "listed": 1,
+    "reasons": {},
+    "rule": "radius.exact_drift",
+    "severity": "Medium"
+   },
+   {
+    "fixed": 2,
+    "label": "Spacing written by hand",
+    "listed": 2,
+    "reasons": {},
+    "rule": "spacing.exact_drift",
+    "severity": "Medium"
+   },
+   {
+    "fixed": 1,
+    "label": "Motion with no reduced-motion fallback",
+    "listed": 1,
+    "reasons": {},
+    "rule": "a11y.motion_without_reduced_motion",
+    "severity": "Low"
+   }
+  ],
+  "unread": []
+ },
+ "manualReasons": {
+  "Ambiguous token, theme or conditional context requires manual review.": 1,
+  "inline no global CSS variable is exactly #5c4cd8; a class would change the style's precedence": 1,
+  "no colour in the project's Tailwind theme is exactly #a3a3ad": 1
+ },
+ "manualReview": [
+  {
+   "file": "src/styles/globals.css",
+   "line": 3,
+   "reason": "Ambiguous token, theme or conditional context requires manual review."
+  },
+  {
+   "file": "src/features/booking/Summary.tsx",
+   "line": 14,
+   "reason": "inline `color`: no global CSS variable is exactly #5c4cd8; a class would change the style's precedence"
+  },
+  {
+   "file": "src/features/booking/Summary.tsx",
+   "line": 16,
+   "reason": "`text-[#a3a3ad]`: no colour in the project's Tailwind theme is exactly #a3a3ad"
+  }
+ ],
+ "manualReviewMeaning": "Matched CSS contexts requiring judgement; not a report finding count.",
+ "manualReviewTruncated": false,
+ "matches": {
+  "counts": {
+   "edits": 1,
+   "files": 1
+  },
+  "diff": "--- a/src/features/booking/BookingForm.tsx\n+++ b/src/features/booking/BookingForm.tsx\n@@ -14,7 +14,7 @@\n         <input name=\"email\" type=\"email\" className=\"rounded-md border border-ink-muted px-3 py-2 focus-visible:ring-2 focus-visible:ring-brand\" />\n       </div>\n       <Select label=\"How many places?\" options={[\"1\", \"2\", \"3\"]} />\n-      {full ? <p className=\"notice text-[#c0362c]\">This class is full.</p> : null}\n+      {full ? <p className=\"notice text-danger\">This class is full.</p> : null}\n       <Button type=\"submit\">Book</Button>\n     </form>\n   );\n",
+  "edits": [
+   {
+    "after": "text-danger",
+    "before": "text-[#c0362c]",
+    "file": "src/features/booking/BookingForm.tsx",
+    "line": 17,
+    "property": "class"
+   }
+  ],
+  "flag": "--matches",
+  "included": false
+ },
+ "message": "Review the exact token-reuse edits before applying.",
+ "note": "Class names are replaced only by a named class this project's own Tailwind scale renders identically, and inline styles only by a global CSS variable holding exactly that value. A px value becomes a rem step only with --px-to-rem: the two are equal at the browser's default 16px text size, and the rem class grows when a reader enlarges browser text. Static evidence, not a visual guarantee: run your build and look at the result.",
+ "policy": "value-equals-token-v1",
+ "project": "/project",
+ "reportPolicyNote": "CSS stylesheet occurrences are excluded from the existing report exact-drift policy; report drift counts can remain unchanged after these edits.",
+ "reviewedSHA": "b78d02e2befa92496444612cc177826d067e0de9bb8fced92aad18a7c9393e79",
+ "scope": [],
+ "sourceWritten": false,
+ "status": "PREVIEW",
+ "suggestions": [
+  {
+   "diff": "--- a/src/features/booking/Summary.tsx\n+++ b/src/features/booking/Summary.tsx\n@@ -9 +9 @@\n-        <button onClick={onRemove} className=\"rounded-md p-3 focus-visible:ring-2 focus-visible:ring-brand\">\n+        <button aria-label=\"Delete\" onClick={onRemove} className=\"rounded-md p-3 focus-visible:ring-2 focus-visible:ring-brand\">\n",
+   "file": "src/features/booking/Summary.tsx",
+   "label": "No accessible name",
+   "line": 9,
+   "rule": "a11y.name_missing/icon_only",
+   "why": "The icon (<Trash2>) suggests \"Delete\". Check it says what the control does here."
+  },
+  {
+   "diff": null,
+   "file": "src/features/booking/Summary.tsx",
+   "label": "Contrast below WCAG AA",
+   "line": 16,
+   "rule": "a11y.contrast",
+   "why": "Colour is a design choice. Pick a text or background colour that reaches the ratio."
+  },
+  {
+   "diff": null,
+   "file": "src/features/classes/ClassCard.tsx",
+   "label": "Image with no alt attribute",
+   "line": 4,
+   "rule": "a11y.name_missing/img_alt",
+   "why": "Say what the picture shows. Saer cannot see it, and will not guess."
+  }
+ ],
+ "suggestionsTotal": 3,
+ "edition": "free",
+ "editionReason": "signed-out"
+}

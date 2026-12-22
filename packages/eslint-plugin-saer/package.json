@@ -1,0 +1,62 @@
+{
+  "name": "eslint-plugin-saer",
+  "version": "0.1.0-beta.0",
+  "description": "Shows Saer's design-system and accessibility findings in ESLint: in the editor, the lint command and CI.",
+  "keywords": [
+    "eslint",
+    "eslintplugin",
+    "eslint-plugin",
+    "design-system",
+    "design-tokens",
+    "accessibility",
+    "saer"
+  ],
+  "homepage": "https://saer.app",
+  "bugs": {
+    "url": "https://github.com/Sammii-HK/saer-cli/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Sammii-HK/saer-cli.git",
+    "directory": "packages/eslint-plugin-saer"
+  },
+  "license": "MIT",
+  "type": "commonjs",
+  "main": "lib/index.js",
+  "types": "lib/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./lib/index.d.ts",
+      "default": "./lib/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "bin": {
+    "saer-eslint": "bin/saer-eslint.js"
+  },
+  "files": [
+    "lib",
+    "bin",
+    "README.md",
+    "DESIGN.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "node --test test/plugin.test.js"
+  },
+  "engines": {
+    "node": ">=18.18"
+  },
+  "peerDependencies": {
+    "eslint": "^8.57.0 || ^9.0.0 || ^10.0.0",
+    "saer-cli": ">=0.2.0-beta.13 <1"
+  },
+  "devDependencies": {
+    "@eslint/css": "2.0.1",
+    "@typescript-eslint/parser": "8.77.0",
+    "eslint": "10.17.0",
+    "eslint-8": "npm:eslint@8.57.1",
+    "eslint-9": "npm:eslint@9.39.5",
+    "typescript": "^5.9.0"
+  }
+}
