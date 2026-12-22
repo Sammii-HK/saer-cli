@@ -12,9 +12,9 @@ A free check for pull requests and commits that fails only on what is new, and L
 * Linux, on x64 and arm64 with glibc 2.28 or newer: Ubuntu 20.04, Debian 10, RHEL 8 and later. Everything free works there with no account: `saer scan`, `saer fix`, `saer check`, `saer init` and `saer ci`. npm installs only the package for your machine.
 * A clear answer where Saer does not run. On Alpine it names an image to use instead, on an older Linux it says which glibc it found, and on Windows it points to WSL 2.
 * `saer init` adds the check to a project with no account: a script, and a baseline so that only new problems fail. `--github` adds a workflow and `--hook` a commit hook. It shows what it will write first and never replaces a file.
-
 * Ignore comments. `saer-ignore-next-line <rule>: <reason>` above a line, `saer-ignore` on it, or `saer-ignore-file` for a whole file. The scan, the check and the fixes all read them. A comment with no reason does nothing, and Saer says so. The report counts what was left out.
-* Controls a keyboard user cannot see: a button that appears only on hover, and stays invisible when someone tabs to it.
+* Controls a keyboard user cannot see: a button that appears only on hover, and stays invisible when someone tabs to it. The free scan and `saer check` both list it.
+* Fields with no name: an input, select or textarea with no label and no accessible name. Free too. A loose label beside its field is one finding, not two.
 * A free Claude Code plugin, `saer`. Claude checks its own interface changes and fixes what it just added. The plugin that connects the signed-in agent tools is now called `saer-tools`.
 
 ### Changed
