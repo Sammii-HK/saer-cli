@@ -1,32 +1,33 @@
 "use strict";
-// Joins the launcher's two answers, `saer scan --json` and `saer fix --json`, into one list of places for each file.
+// Joins the launcher's two answers, `saer check --all --json` and `saer fix --json`, into one list of places for each file.
 // It decides nothing about the code: a finding or an edit that cannot be tied to an exact place is left out and counted.
 
 const { applyHunks, lineStarts, parseDiff, placeEdits, smallestEdit } = require("./diff.js");
 
-const LEVELS = { High: "high", Medium: "medium", Low: "low" };
+/** The three lists `saer check` returns, and the ESLint rule that shows each. */
+const LISTS = { problems: "problem", warnings: "warning", possibleMatches: "possible" };
 
 const sentence = (text) => (/[.!?]$/.test(text) ? text : `${text}.`);
-const say = (finding) => [
-  sentence(finding.message || finding.label),
-  finding.fix ? sentence(finding.fix) : "",
-  finding.lowerConfidence ? "Lower confidence: look before you change it." : "",
-  `[${finding.rule}]`,
-].filter(Boolean).join(" ");
+const say = (finding) => [sentence(finding.message || finding.label), finding.fix ? sentence(finding.fix) : "", `[${finding.rule}]`].filter(Boolean).join(" ");
+const plain = ({ start, before, after }) => ({ start, before, after });
 
-/** The part of a line to underline: the line without its indent. */
-function lineRange(text, starts, line) {
+/** What to underline: the finding's value when its line holds it once, or else the line without its indent. */
+function placeOf(text, starts, finding) {
+  const { line, value } = finding;
   if (!Number.isInteger(line) || line < 1 || line > starts.length) return null;
-  const end = (starts[line] ?? text.length + 1) - 1;
-  const content = text.slice(starts[line - 1], end);
-  const start = starts[line - 1] + (content.length - content.trimStart().length);
-  return { start, end: Math.max(start, starts[line - 1] + content.trimEnd().length) };
+  const from = starts[line - 1];
+  const content = text.slice(from, (starts[line] ?? text.length + 1) - 1);
+  const wanted = typeof value === "string" ? value.replace(/^<([\w.-]+)>$/, "<$1") : "";
+  const at = wanted ? content.indexOf(wanted) : -1;
+  if (at !== -1 && content.indexOf(wanted, at + 1) === -1) return { start: from + at, end: from + at + wanted.length };
+  const start = from + (content.length - content.trimStart().length);
+  return { start, end: Math.max(start, from + content.trimEnd().length) };
 }
 
-/** The only place `value` is written in the file, or null when there is none or more than one. */
-function onlyPlace(text, value) {
-  const at = value ? text.indexOf(value) : -1;
-  return at === -1 || text.indexOf(value, at + 1) !== -1 ? null : { start: at, end: at + value.length };
+/** Does the text an edit writes use this token, as a whole name? */
+function uses(after, token) {
+  const at = token ? after.indexOf(token) : -1;
+  return at !== -1 && !/[\w-]/.test(after[at + token.length] || "") && !/\w/.test(after[at - 1] || "");
 }
 
 /** Edits to one file, as offsets, or [] if they do not reproduce the launcher's own diff exactly. */
@@ -38,130 +39,96 @@ function exactEdits(text, diffs, name, edits) {
   return (result !== null && placeEdits(text, result, mine)) || [];
 }
 
-function buildResults(scan, fix, texts) {
+function buildResults(check, fix, texts) {
   const files = {};
   const list = (name) => (files[name] = files[name] || { findings: [], units: [] });
-  const findings = scan.findings || [];
-  const possible = (scan.possibleMatches && scan.possibleMatches.matches) || [];
-  let unplaced = 0;
-  let more = 0; // places the scan counted and never located: said out loud, so the list is not taken for the whole
-
   const starts = new Map();
-  const startsOf = (name) => {
-    if (!starts.has(name)) starts.set(name, lineStarts(texts.get(name)));
-    return starts.get(name);
-  };
+  let unplaced = 0;
 
-  // 1. Each finding, on the line the scan gave.
-  const placed = new Map(); // finding -> its entry
-  const shown = new Map(); // finding -> how many places it has here
-  for (const finding of findings) {
-    const text = texts.get(finding.file);
-    const level = LEVELS[finding.severity];
-    const range = text !== undefined && level ? lineRange(text, startsOf(finding.file), finding.line) : null;
-    if (!range) {
-      unplaced++;
-      continue;
-    }
-    const entry = { level, rule: finding.rule, line: finding.line, ...range, text: say(finding) };
-    placed.set(finding, entry);
-    shown.set(finding, 1);
-    list(finding.file).findings.push(entry);
-  }
-
-  // 2. Saer's certain edits, tied to the finding each one settles.
-  const diffs = parseDiff(fix && fix.diff);
-  const names = new Set(((fix && fix.edits) || []).map((edit) => edit.file));
-  for (const name of names) {
-    const text = texts.get(name);
-    if (text === undefined) continue;
-    const edits = exactEdits(text, diffs, name, fix.edits);
-    const properties = new Set(edits.filter((edit) => edit.before === "").map((edit) => edit.property));
-
-    // A swap names the token it uses, and so does its finding.
-    for (const edit of edits.filter((one) => one.before !== "")) {
-      const same = findings.filter((finding) => placed.has(finding) && (finding.tokens || []).some((token) => edit.after === token || edit.after.endsWith(`:${token}`)));
-      const here = same.find((finding) => finding.file === name && finding.line === edit.line && placed.get(finding).unit === undefined);
-      const source = here || same.find((finding) => finding.file === name && finding.occurrences > 1) || same.find((finding) => finding.occurrences > 1);
-      if (!source) continue;
-      const target = list(name);
-      const unit = target.units.push({ edits: [plain(edit)] }) - 1;
-      const range = { start: edit.start, end: edit.start + edit.before.length };
-      if (here) Object.assign(placed.get(here), range, { unit });
-      // The scan gives one line for a value written several times. The edits say where the others are.
-      else {
-        const { level, rule } = placed.get(source);
-        const text = say({ ...source, message: `${source.label}: ${edit.before}`, fix: `Use ${edit.after}` });
-        target.findings.push({ level, rule, line: edit.line, ...range, text, unit });
-        shown.set(source, shown.get(source) + 1);
+  // 1. Each finding, on the line the check gave.
+  const placed = [];
+  for (const [key, level] of Object.entries(LISTS)) {
+    for (const finding of check[key] || []) {
+      const text = texts.get(finding.file);
+      if (text !== undefined && !starts.has(finding.file)) starts.set(finding.file, lineStarts(text));
+      const place = text === undefined ? null : placeOf(text, starts.get(finding.file), finding);
+      if (!place) {
+        unplaced++;
+        continue;
       }
+      const entry = { level, rule: finding.rule, line: finding.line, ...place, text: say(finding) };
+      list(finding.file).findings.push(entry);
+      placed.push({ finding, entry });
+    }
+  }
+  /** The findings an edit that swaps a value could settle: on its line, about the token it uses. */
+  const settledBy = (name, edit, possible) => placed.find(({ finding, entry }) => (entry.level === "possible") === possible && finding.file === name &&
+    finding.line <= edit.line && edit.line <= (finding.endLine || finding.line) && (finding.tokens || []).some((token) => uses(edit.after, token)));
+
+  // 2. Saer's certain edits, tied to the finding each one settles. An edit with no finding here is left out: ESLint would have
+  // no message to put it on, and a finding can be missing because somebody left it out on purpose.
+  const diffs = parseDiff(fix && fix.diff);
+  for (const name of new Set(((fix && fix.edits) || []).map((edit) => edit.file))) {
+    const text = texts.get(name);
+    if (text === undefined || !files[name]) continue;
+    const { units } = files[name];
+    const edits = exactEdits(text, diffs, name, fix.edits);
+
+    const swaps = new Map();
+    for (const edit of edits.filter((one) => one.before !== "")) {
+      const found = settledBy(name, edit, false);
+      if (found) swaps.set(found.entry, [...(swaps.get(found.entry) || []), plain(edit)]);
+    }
+    for (const [entry, own] of swaps) {
+      entry.unit = units.push({ edits: own }) - 1;
+      if (own.length === 1) Object.assign(entry, { start: own[0].start, end: own[0].start + own[0].before.length });
     }
 
     // Edits that only add text. When some of them are not on a finding's line (an import, an id) they only work together.
-    for (const property of properties) {
+    for (const property of new Set(edits.filter((edit) => edit.before === "").map((edit) => edit.property))) {
       const added = edits.filter((edit) => edit.before === "" && edit.property === property);
-      const about = findings.filter((finding) => finding.file === name && placed.has(finding) && !(finding.tokens || []).length && finding.rule.includes(property));
-      const on = (edit) => about.find((finding) => finding.line === edit.line);
+      const about = placed.filter(({ finding, entry }) => finding.file === name && entry.level !== "possible" && !(finding.tokens || []).length && finding.rule.includes(property));
+      const on = (edit) => about.find(({ finding }) => finding.line === edit.line);
       if (!about.length) continue;
-      const target = list(name);
       if (added.every(on)) {
-        for (const finding of new Set(added.map(on))) {
-          placed.get(finding).unit = target.units.push({ edits: added.filter((edit) => on(edit) === finding).map(plain) }) - 1;
-        }
+        for (const found of new Set(added.map(on))) found.entry.unit = units.push({ edits: added.filter((edit) => on(edit) === found).map(plain) }) - 1;
         continue;
       }
       const settled = added.some(on) ? new Set(added.map(on).filter(Boolean)) : about.length === 1 ? new Set(about) : new Set();
       if (!settled.size) continue;
-      const unit = target.units.push({ edits: added.map(plain) }) - 1;
-      for (const finding of settled) placed.get(finding).unit = unit;
+      const unit = units.push({ edits: added.map(plain) }) - 1;
+      for (const found of settled) found.entry.unit = unit;
     }
   }
 
   // 3. Edits a person has to agree to: offered as suggestions, never made by --fix.
   for (const suggestion of (fix && fix.suggestions) || []) {
     const text = texts.get(suggestion.file);
-    const finding = findings.find((one) => placed.has(one) && !placed.get(one).suggest && one.file === suggestion.file && one.line === suggestion.line && one.rule === suggestion.rule);
-    if (!finding || text === undefined || !suggestion.diff) continue;
+    const found = placed.find(({ finding, entry }) => !entry.suggest && finding.file === suggestion.file && finding.line === suggestion.line && finding.rule === suggestion.rule);
+    if (!found || text === undefined || !suggestion.diff) continue;
     const hunks = parseDiff(suggestion.diff).get(suggestion.file);
     const result = hunks && applyHunks(text, hunks);
-    if (typeof result === "string" && result !== text) placed.get(finding).suggest = { text: sentence(suggestion.why || "Use Saer's suggestion"), edits: [smallestEdit(text, result)] };
+    if (typeof result === "string" && result !== text) found.entry.suggest = { text: sentence(suggestion.why || "Use Saer's suggestion"), edits: [smallestEdit(text, result)] };
   }
 
-  // 4. Possible matches. The scan gives no line, so use Saer's own edit, or the value if the file holds it once.
+  // 4. Possible matches: Saer's own swap, also as a suggestion.
   const matches = (fix && fix.matches) || {};
   const matchDiffs = parseDiff(matches.diff);
-  const matchEdits = new Map();
   for (const name of new Set((matches.edits || []).map((edit) => edit.file))) {
-    if (texts.has(name)) matchEdits.set(name, exactEdits(texts.get(name), matchDiffs, name, matches.edits));
-  }
-  const matchLevels = new Map(((scan.possibleMatches && scan.possibleMatches.rules) || []).map((rule) => [rule.rule, rule.lowerConfidence]));
-  for (const match of possible) {
-    let found = 0;
-    const base = { level: "possible", rule: match.rule, text: say({ ...match, lowerConfidence: match.lowerConfidence ?? matchLevels.get(match.rule) }) };
-    if (match.match === "exact") {
-      for (const [name, edits] of matchEdits) {
-        if (name !== match.file && !(match.occurrences > 1)) continue;
-        for (const edit of edits.filter((one) => one.before.includes(match.value) && (match.tokens || []).some((token) => one.after.includes(token)))) {
-          list(name).findings.push({ ...base, start: edit.start, end: edit.start + edit.before.length, suggest: { text: `Replace ${edit.before} with ${edit.after}.`, edits: [plain(edit)] } });
-          found++;
-        }
-      }
+    if (!texts.has(name)) continue;
+    const swaps = new Map();
+    for (const edit of exactEdits(texts.get(name), matchDiffs, name, matches.edits)) {
+      const found = settledBy(name, edit, true);
+      if (found) swaps.set(found.entry, [...(swaps.get(found.entry) || []), edit]);
     }
-    const text = texts.get(match.file);
-    const range = !found && text !== undefined ? lineRange(text, startsOf(match.file), match.line) || onlyPlace(text, match.value) : null;
-    if (range) {
-      list(match.file).findings.push({ ...base, ...range });
-      found++;
+    for (const [entry, own] of swaps) {
+      entry.suggest = { text: `Replace ${[...new Set(own.map((edit) => `${edit.before} with ${edit.after}`))].join(" and ")}.`, edits: own.map(plain) };
+      if (own.length === 1) Object.assign(entry, { start: own[0].start, end: own[0].start + own[0].before.length });
     }
-    if (found) more += Math.max(0, (match.occurrences || 1) - found);
-    else unplaced++;
   }
 
   for (const file of Object.values(files)) file.findings.sort((a, b) => a.start - b.start || a.end - b.end);
-  for (const [finding, count] of shown) more += Math.max(0, (finding.occurrences || 1) - count);
-  return { files, unplaced, more };
+  return { files, unplaced };
 }
-
-const plain = ({ start, before, after }) => ({ start, before, after });
 
 module.exports = { buildResults };

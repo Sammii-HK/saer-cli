@@ -56,10 +56,10 @@ const read = (root, file) => fs.readFileSync(path.join(root, file), "utf8");
 const write = (root, file, text) => fs.writeFileSync(path.join(root, file), text);
 
 const EXPECTED = [
-  `${FORM}:6:27 saer/medium`, `${FORM}:6:41 saer/medium`, `${FORM}:6:67 saer/medium`, `${FORM}:9:9 saer/high`, `${FORM}:10:9 saer/high`, `${FORM}:13:9 saer/high`,
-  `${SUMMARY}:9:9 saer/high`, `${SUMMARY}:16:7 saer/high`, `${CARD}:3:25 saer/medium`, `${CARD}:4:7 saer/high`,
+  `${FORM}:6:27 saer/problem`, `${FORM}:6:41 saer/problem`, `${FORM}:6:67 saer/problem`, `${FORM}:9:9 saer/problem`, `${FORM}:10:9 saer/warning`, `${FORM}:13:9 saer/problem`,
+  `${SUMMARY}:9:9 saer/problem`, `${SUMMARY}:16:7 saer/warning`, `${CARD}:3:25 saer/problem`, `${CARD}:4:7 saer/warning`,
 ];
-const UNFIXED = [`${SUMMARY}:9:9 saer/high`, `${SUMMARY}:16:7 saer/high`, `${CARD}:4:7 saer/high`];
+const UNFIXED = [`${SUMMARY}:9:9 saer/problem`, `${SUMMARY}:16:7 saer/warning`, `${CARD}:4:7 saer/warning`];
 
 for (const version of [8, 9, 10]) {
   test(`ESLint ${version}: shows each finding in its place, and --fix makes exactly Saer's edits`, () => {
@@ -77,7 +77,7 @@ for (const version of [8, 9, 10]) {
 
   test(`ESLint ${version}: a changed file shows nothing, says so, and keeps its disable comments`, () => {
     const root = project();
-    const changed = read(root, SUMMARY).replace("        <button", "        {/* eslint-disable-next-line saer/high -- the icon is labelled by its row */}\n        <button");
+    const changed = read(root, SUMMARY).replace("        <button", "        {/* eslint-disable-next-line saer/problem -- the icon is labelled by its row */}\n        <button");
     write(root, SUMMARY, changed);
     const { places, stderr, all } = lint(root, { version, args: ["--fix", "--report-unused-disable-directives"] });
     assert.ok(!places.some((place) => place.startsWith(SUMMARY)), places.join("\n"));
@@ -91,7 +91,7 @@ test("ESLint 10 and 9 show and fix findings in CSS files", () => {
   for (const version of [9, 10]) {
     const root = project();
     const more = { WITH_CSS: "1" };
-    assert.ok(lint(root, { version, more }).places.includes(`${CSS}:19:3 saer/low`));
+    assert.ok(lint(root, { version, more }).places.includes(`${CSS}:19:3 saer/warning`));
     assert.ok(!lint(root, { version, more, args: ["--fix"] }).places.some((place) => place.startsWith(CSS)));
     assert.match(read(root, CSS), /prefers-reduced-motion/);
   }
@@ -101,18 +101,18 @@ test("no scan: the lint passes and says why, and strict fails once", () => {
   const root = project({ scan: false });
   const plain = lint(root);
   assert.deepEqual([plain.status, plain.places], [0, []]);
-  assert.match(plain.stderr, /no scan results here/);
+  assert.match(plain.stderr, /nothing from Saer is shown here, and that is not a clean result\. There is no scan yet/);
   const strict = lint(root, { more: { CONFIG: "strict" } });
   assert.equal(strict.status, 1);
   assert.deepEqual(strict.all.map((one) => one.ruleId), ["saer/current"]);
 });
 
-test("strict: high findings are errors, possible matches are shown with a suggestion, a changed file is an error", () => {
+test("strict: what fails saer check is an error, possible matches are shown with a suggestion, a changed file is an error", () => {
   const root = project();
   write(root, CARD, `${read(root, CARD)}\n`);
   const { status, all } = lint(root, { more: { CONFIG: "strict" } });
   assert.equal(status, 1);
-  assert.ok(all.filter((one) => one.ruleId === "saer/high").every((one) => one.severity === 2));
+  assert.ok(all.filter((one) => one.ruleId === "saer/problem").every((one) => one.severity === 2));
   assert.deepEqual(all.filter((one) => one.file === CARD).map((one) => one.ruleId), ["saer/current"]);
   assert.deepEqual(all.filter((one) => one.ruleId === "saer/possible-match").map((one) => [one.file, one.line, one.fix]), [[FORM, 17, undefined], [SUMMARY, 14, undefined]]);
 });
@@ -137,12 +137,12 @@ test("a possible match is offered as a suggestion only, with Saer's own edit", (
 });
 
 test("disabling works: by comment, by rule, and by Saer's own rule name", () => {
-  const root = project({ extra: `{ settings: { saer: { ignore: ["a11y.*"] } } }, { files: ["**/ClassCard.tsx"], rules: { "saer/medium": "off" } },` });
-  assert.deepEqual(lint(root).places, EXPECTED.filter((place) => place.startsWith(FORM) && place.endsWith("medium")));
+  const root = project({ extra: `{ settings: { saer: { ignore: ["a11y.*"] } } }, { files: ["**/ClassCard.tsx"], rules: { "saer/problem": "off" } },` });
+  assert.deepEqual(lint(root).places, EXPECTED.slice(0, 3));
   // A comment that was there when the project was scanned.
   const { hash, RESULTS } = require("../lib/results.js");
   const second = project();
-  const text = read(second, CARD).replace("    <article", "    // eslint-disable-next-line saer/medium\n    <article");
+  const text = read(second, CARD).replace("    <article", "    // eslint-disable-next-line saer/problem\n    <article");
   write(second, CARD, text);
   const results = JSON.parse(read(second, RESULTS));
   const entry = results.files[CARD];
@@ -150,7 +150,7 @@ test("disabling works: by comment, by rule, and by Saer's own rule name", () => 
   entry.sha256 = hash(text);
   for (const one of [...entry.findings, ...entry.units[0].edits]) { one.start += by; if (one.end) one.end += by; }
   write(second, RESULTS, JSON.stringify(results));
-  assert.deepEqual(lint(second).places.filter((place) => place.startsWith(CARD)), [`${CARD}:5:7 saer/high`]);
+  assert.deepEqual(lint(second).places.filter((place) => place.startsWith(CARD)), [`${CARD}:5:7 saer/warning`]);
 });
 
 test("fixes: false shows findings and never edits", () => {
@@ -172,7 +172,7 @@ test("Windows line endings and a byte order mark do not move a finding", () => {
   write(root, CARD, read(root, CARD).replace(/\n/g, "\r\n"));
   scanIn(root);
   const { places } = lint(root);
-  assert.ok(places.includes(`${SUMMARY}:16:7 saer/high`) && places.includes(`${CARD}:4:7 saer/high`));
+  assert.ok(places.includes(`${SUMMARY}:16:7 saer/warning`) && places.includes(`${CARD}:4:7 saer/warning`));
 });
 
 test("the scan command: free, uncounted, kept out of git", () => {
@@ -180,8 +180,8 @@ test("the scan command: free, uncounted, kept out of git", () => {
   const log = path.join(root, "calls.txt");
   scanIn(root, { SAMPLE_LOG: log });
   const calls = read(root, "calls.txt").trim().split("\n").map((line) => JSON.parse(line));
-  assert.deepEqual(calls.map((call) => call.args[0]), ["scan", "fix"]);
-  assert.ok(calls[0].args.includes("--free") && !calls[1].args.includes("--write"));
+  assert.deepEqual(calls.map((call) => call.args[0]), ["check", "fix"]);
+  assert.ok(calls[0].args.includes("--all") && !calls[1].args.includes("--write"));
   assert.ok(calls.every((call) => call.telemetry === "1"));
   assert.equal(read(root, ".saer/eslint/.gitignore"), "*\n");
 });
@@ -190,7 +190,7 @@ test("the scan command skips the scan when no file changed, and only then", () =
   const root = project({ scan: false });
   const folder = path.join(temporary, "node_modules/saer-cli");
   fs.mkdirSync(folder, { recursive: true });
-  write(folder, "package.json", JSON.stringify({ name: "saer-cli", version: "0.2.0-beta.13", bin: { saer: "saer.cjs" } }));
+  write(folder, "package.json", JSON.stringify({ name: "saer-cli", version: "0.2.0-beta.14", bin: { saer: "saer.cjs" } }));
   write(folder, "saer.cjs", `process.argv[1] = ${JSON.stringify(LAUNCHER)}; require(${JSON.stringify(LAUNCHER)});`);
   const log = path.join(temporary, "reuse.txt");
   const calls = (args) => {
@@ -206,18 +206,131 @@ test("the scan command skips the scan when no file changed, and only then", () =
   fs.rmSync(path.join(temporary, "node_modules"), { recursive: true });
 });
 
-test("the scan command refuses what it cannot trust, with exit 2 and a reason", () => {
-  const root = project({ scan: false });
-  for (const [sample, reason] of [["unsupported", /does not run on this system/], ["preview", /preview without a list of findings/]]) {
-    const { status, stderr } = scanIn(root, { SAMPLE: sample });
-    assert.equal(status, 2);
+test("when Saer cannot scan, one message says why, the lint still runs, and nothing looks clean", () => {
+  for (const [sample, reason, strictStatus] of [
+    ["unsupported", /does not run on this system yet/, 0], ["no-engine", /Connect to the internet.*did not leave optional packages out/, 1], ["crash", /something broke/, 1],
+    ["old", /too old for ESLint/, 1], ["newer", /newer than this plugin understands/, 1],
+  ]) {
+    const root = project({ scan: false });
+    const { status, stdout, stderr } = scanIn(root, { SAMPLE: sample });
+    assert.deepEqual([status, stdout, stderr.trim().split("\n").length], [0, "", 1], stderr);
     assert.match(stderr, reason);
+    assert.match(stderr, /not a clean result/);
+    assert.equal(scanIn(root, { SAMPLE: sample }, ["--required"]).status, 2);
+    const run = lint(root);
+    assert.deepEqual([run.status, run.places, run.stderr.trim().split("\n").length], [0, [], 1]);
+    assert.match(run.stderr, reason);
+    // strict asks for results, so it fails once, but not on a computer Saer does not support.
+    const strict = lint(root, { more: { CONFIG: "strict" } });
+    assert.deepEqual([strict.status, strict.all.length], [strictStatus, strictStatus], sample);
+    assert.match(strict.stderr, reason);
+    // The next good scan replaces the reason.
+    assert.equal(scanIn(root).status, 0);
+    assert.deepEqual(lint(root).places, EXPECTED);
+    // And a scan that fails later keeps the good results.
+    scanIn(root, { SAMPLE: sample });
+    assert.deepEqual(lint(root).places, EXPECTED);
   }
-  assert.ok(!fs.existsSync(path.join(root, ".saer/eslint/results.json")));
-  const optional = scanIn(root, { SAMPLE: "unsupported" }, ["--optional"]);
-  assert.equal(optional.status, 0);
-  assert.match(optional.stderr, /does not run on this system/);
+});
+
+test("saer-cli that is missing or too old is named, with the command that adds it", () => {
+  const { findLauncher, tooOld } = require("../lib/scan.js");
+  assert.deepEqual(["0.1.0", "0.2.0-beta.13", "0.2.0-beta.14", "0.2.0-beta.15", "0.2.0", "0.3.0-beta.1", "1.0.0"].map(tooOld), [true, true, false, false, false, false, false]);
+  const home = process.env.HOME;
+  const bin = process.env.SAER_BIN;
+  process.env.HOME = temporary;
+  delete process.env.SAER_BIN;
+  try {
+    let message = "";
+    try {
+      findLauncher(temporary);
+    } catch (error) {
+      message = error.message;
+    }
+    // This package's own development install may hold saer-cli, and then it is found.
+    assert.ok(!message || /not installed here.*npm install --save-dev saer-cli@latest/.test(message), message);
+  } finally {
+    process.env.HOME = home;
+    if (bin !== undefined) process.env.SAER_BIN = bin;
+  }
+});
+
+test("a mistyped command, option or folder is refused with exit 2", () => {
+  const root = project({ scan: false });
   assert.equal(scanIn(root, {}, ["--nope"]).status, 2);
+  const missing = spawnSync(process.execPath, [path.join(PACKAGE, "bin/eslint-plugin-saer.js"), "scan", "nowhere"], { cwd: root, encoding: "utf8", env: env() });
+  assert.equal(missing.status, 2);
+  assert.match(missing.stderr, /There is no folder nowhere/);
+});
+
+test("a project with no tokens is told what was not checked", () => {
+  const root = project({ scan: false });
+  const first = scanIn(root, { SAMPLE: "no-tokens" });
+  assert.equal(first.status, 0);
+  assert.match(first.stdout, /No design tokens for colours were found/);
+  assert.ok(!/No design tokens/.test(scanIn(root, { SAMPLE: "clean" }, ["--force"]).stdout), "a tidy project with tokens is not told that");
+});
+
+test("what the scan left out is said", () => {
+  const root = project({ scan: false });
+  const { stdout } = scanIn(root, { SAMPLE: "left-out" });
+  assert.match(stdout, /1 left out by a saer-ignore comment/);
+  assert.match(stdout, /1 saer-ignore comment with no reason, so not used: src\/App\.tsx:3/);
+  const noFix = project({ scan: false });
+  assert.match(scanIn(noFix, { SAMPLE: "no-fix" }).stdout, /could not plan its fixes/);
+  const { places, all } = lint(noFix);
+  const lines = (list) => list.map((place) => place.replace(/:\d+ /, " "));
+  assert.deepEqual(lines(places), lines(EXPECTED));
+  assert.ok(all.every((one) => !one.fix));
+});
+
+test("a package inside a repository: names from the top of the repository still find their files", () => {
+  const top = path.join(temporary, "mono");
+  const root = path.join(top, "apps/web");
+  fs.cpSync(project({ scan: false }), root, { recursive: true });
+  assert.equal(spawnSync("git", ["init", "-q"], { cwd: top }).status, 0);
+  const { stdout } = scanIn(root, { SAMPLE_PREFIX: "apps/web/" });
+  assert.match(stdout, /7 problems, 4 warnings and 2 possible matches/);
+  assert.ok(!/exact place/.test(stdout), stdout);
+  assert.deepEqual(lint(root).places, EXPECTED);
+});
+
+test("old results of one package do not hide newer results of the whole repository", () => {
+  const { RESULTS } = require("../lib/results.js");
+  const root = project();
+  const nested = path.join(root, "src/features");
+  const stale = JSON.parse(read(root, RESULTS));
+  stale.files = { "classes/ClassCard.tsx": { sha256: "0".repeat(64), mtimeMs: 1, size: 1, findings: [] } };
+  fs.mkdirSync(path.join(nested, path.dirname(RESULTS)), { recursive: true });
+  write(nested, RESULTS, JSON.stringify(stale));
+  assert.deepEqual(lint(root).places, EXPECTED);
+});
+
+test("a file outside every scan is counted, and the rest is still shown", () => {
+  const { RESULTS } = require("../lib/results.js");
+  const root = project();
+  fs.mkdirSync(path.join(root, "src/features", path.dirname(RESULTS)), { recursive: true });
+  const results = JSON.parse(read(root, RESULTS));
+  results.files = Object.fromEntries(Object.entries(results.files).filter(([name]) => name.startsWith("src/features/")).map(([name, entry]) => [name.slice("src/features/".length), entry]));
+  write(root, path.join("src/features", RESULTS), JSON.stringify(results));
+  fs.rmSync(path.join(root, ".saer"), { recursive: true });
+  const { places, stderr } = lint(root);
+  assert.deepEqual(places, EXPECTED);
+  assert.match(stderr, /^Saer: 6 of 9 files changed since the last scan or were not in it/);
+});
+
+test("ESLint in several threads says one thing once, and a cached run still says it", () => {
+  const root = project({ scan: false });
+  const lines = (args, more) => lint(root, { args, more }).stderr.split("\n").filter((line) => line.startsWith("Saer:"));
+  assert.equal(lines(["--concurrency", "2"]).length, 1);
+  assert.equal(lint(root, { args: ["--concurrency", "2"], more: { CONFIG: "strict" } }).all.length, 1);
+  for (let time = 0; time < 2; time++) assert.match(lines(["--cache"]).join(), /There is no scan yet/);
+  scanIn(root);
+  assert.deepEqual(lines(["--cache"]), []);
+  write(root, CARD, `${read(root, CARD)}\n`);
+  assert.match(lines(["--concurrency", "2"]).join(), /^Saer: 1 of 9 files changed/);
+  lines(["--cache"]);
+  assert.match(lines(["--cache"]).join(), /^Saer: 1 file in this project changed/);
 });
 
 test("the npm package called saer is never run", () => {
@@ -280,11 +393,11 @@ test("any subset of fixes is recognised exactly, and any other change is not", (
 });
 
 test("the package holds no Saer rule, message or value of its own", () => {
-  const scan = JSON.parse(read(SAMPLE, "scan.json"));
+  const check = JSON.parse(read(SAMPLE, "check.json"));
   const code = ["lib", "bin"].flatMap((folder) => fs.readdirSync(path.join(PACKAGE, folder)).map((file) => read(PACKAGE, `${folder}/${file}`))).join("\n");
-  for (const { rule, label, fix } of [...scan.rules, ...scan.findings]) {
+  for (const { rule, label, fix } of [...check.problems, ...check.warnings, ...check.possibleMatches]) {
     for (const secret of [rule, label, fix].filter(Boolean)) assert.ok(!code.includes(secret), secret);
   }
-  assert.ok(!/\b(?:a11y|contrast|colou?r|radius|spacing)\b/i.test(code), "the code names something Saer checks");
+  assert.ok(!/\b(?:a11y|contrast|radius|spacing)\b/i.test(code), "the code names something Saer checks");
   assert.deepEqual(require("../package.json").dependencies, undefined);
 });

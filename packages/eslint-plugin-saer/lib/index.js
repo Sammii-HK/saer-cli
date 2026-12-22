@@ -2,36 +2,70 @@
 // Shows the results of the last Saer scan as ESLint problems. It has no checks of its own: every message, severity, place
 // and edit below was returned by the Saer launcher and saved by the `eslint-plugin-saer scan` command.
 
-const fs = require("node:fs");
 const path = require("node:path");
-const { load, locate, mover, projectUnchanged, reconcile, resultsFor, toPosix } = require("./results.js");
+const { isMainThread, threadId } = require("node:worker_threads");
+const { countChanged, mover, projectUnchanged, reconcile, resultsFor, toPosix } = require("./results.js");
 const pkg = require("../package.json");
 
 const COMMAND = "npx eslint-plugin-saer scan";
+const DOCS = "https://github.com/Sammii-HK/saer-cli/tree/main/packages/eslint-plugin-saer#rules";
 
-// Said once, on stderr, when the run ends: silence would look like a clean result.
-const unseen = { none: new Set(), changed: new Set(), read: new Set(), quiet: false };
-process.once("exit", () => {
-  if (unseen.quiet) return;
-  if (unseen.none.size) {
-    process.stderr.write(`Saer: no scan results here, so nothing from Saer is shown. Run ${COMMAND}, then lint again.\n`);
-  } else if (unseen.changed.size) {
-    process.stderr.write(`Saer: ${unseen.changed.size} of ${unseen.read.size} files changed since the last scan or were not in it, so their findings are not shown. Run ${COMMAND}, then lint again.\n`);
-  }
-});
+// Said once, on stderr, when the run ends: silence would look like a clean result. ESLint can lint in several threads, which
+// share their environment and nothing else, so each thread leaves its count there and the main thread speaks for all of them.
+const unseen = { none: new Set(), changed: new Set(), read: new Set(), quiet: false, reason: "" };
+const NOTE = `SAER_ESLINT_${process.pid}_`;
+function remember() {
+  if (!isMainThread) process.env[`${NOTE}${threadId}`] = JSON.stringify([unseen.none.size, unseen.changed.size, unseen.read.size, unseen.quiet, unseen.reason]);
+}
+/** `eslint --cache` does not lint a file it knows, so nothing notices that the file has no current results. Look at them all instead. */
+function cachedRun() {
+  if (!process.argv.some((arg) => arg === "--cache" || arg.startsWith("--cache-"))) return "";
+  const [newest] = resultsFor(process.cwd());
+  if (!newest) return nothing("");
+  if (newest.unavailable) return nothing(newest.unavailable.message);
+  const changed = countChanged(newest);
+  return changed ? `Saer: ${changed} ${changed === 1 ? "file" : "files"} in this project changed since the last scan. Run ${COMMAND}, then lint again.\n` : "";
+}
+const nothing = (reason) => `Saer: nothing from Saer is shown here, and that is not a clean result. ${reason ? `The scan could not run: ${reason}` : `There is no scan yet. Run ${COMMAND}, then lint again.`}\n`;
+if (isMainThread) {
+  process.once("exit", () => {
+    let [none, changed, read, quiet, reason] = [unseen.none.size, unseen.changed.size, unseen.read.size, unseen.quiet, unseen.reason];
+    for (const key of Object.keys(process.env).filter((name) => name.startsWith(NOTE) && name !== FIRST)) {
+      const one = JSON.parse(process.env[key]);
+      none += one[0];
+      changed += one[1];
+      read += one[2];
+      quiet = quiet || one[3];
+      reason = reason || one[4];
+    }
+    if (quiet) return;
+    if (none && none === read) process.stderr.write(nothing(reason));
+    else if (none + changed) process.stderr.write(`Saer: ${none + changed} of ${read} files changed since the last scan or were not in it, so their findings are not shown. Run ${COMMAND}, then lint again.\n`);
+    else process.stderr.write(cachedRun());
+  });
+}
+const FIRST = `${NOTE}FIRST`;
 
-/** What Saer knows about the text ESLint is linting. Kept for the last text, because every rule asks the same question. */
+/**
+ * What Saer knows about the text ESLint is linting. Kept for the last text, because every rule asks the same question.
+ * `status` is "current", "changed" (scanned, but not this text) or "none" (no results at all, with the reason when a scan gave one).
+ */
 let last = {};
 function stateOf(filename, text) {
-  const results = resultsFor(filename);
-  if (last.filename === filename && last.text === text && last.results === results) return last.state;
-  let state = { status: "none" };
-  if (results) {
+  const all = resultsFor(path.dirname(filename));
+  if (last.filename === filename && last.text === text && last.newest === all[0] && last.count === all.length) return last.state;
+  let state = { status: "none", unavailable: all.length ? all[0].unavailable : null };
+  for (const results of all) {
+    if (results.unavailable) continue;
     const entry = results.files[toPosix(path.relative(results.root, filename))];
     const match = entry && entry.sha256 ? reconcile(text, entry) : null;
-    state = match ? { status: "current", results, entry, applied: match.applied, move: mover(entry, match.applied) } : { status: "changed" };
+    if (match) {
+      state = { status: "current", results, entry, applied: match.applied, move: mover(entry, match.applied) };
+      break;
+    }
+    state = { status: "changed" };
   }
-  last = { filename, text, results, state };
+  last = { filename, text, newest: all[0], count: all.length, state };
   return state;
 }
 
@@ -83,6 +117,8 @@ function whole(create) {
       unseen.quiet = settings.quiet === true;
       unseen.read.add(filename);
       if (state.status !== "current") unseen[state.status].add(filename);
+      if (state.unavailable) unseen.reason = state.unavailable.message;
+      remember();
       create({ context, sourceCode, settings, state, firstColumn, filename });
     };
     return { Program: run(0), StyleSheet: run(1) };
@@ -93,7 +129,7 @@ function findingRule(level, description) {
   return {
     meta: {
       type: "suggestion",
-      docs: { description, url: "https://saer.app/docs/findings" },
+      docs: { description, url: DOCS },
       fixable: "code",
       hasSuggestions: true,
       schema: [],
@@ -138,33 +174,34 @@ function findingRule(level, description) {
   };
 }
 
-let firstWithNoScan = null;
 const current = {
   meta: {
     type: "problem",
-    docs: { description: "Require current Saer results for every linted file", url: "https://saer.app/docs/findings" },
+    docs: { description: "Require current Saer results for every linted file", url: DOCS },
     schema: [],
     messages: {
       none: `There are no Saer results for this project. Run ${COMMAND}, then lint again. This is said once, not for every file.`,
+      unavailable: "There are no Saer results for this project, because the scan could not run: {{reason}} This is said once, not for every file.",
       changed: `This file changed since the last Saer scan or was not in it, so its findings are not shown. Run ${COMMAND}, then lint again.`,
     },
   },
   create: whole(({ context, state, firstColumn, filename }) => {
     if (state.status === "current") return;
+    // Saer does not run on this computer yet, and nobody can change that here. The note when the run ends says so.
+    if (state.unavailable && state.unavailable.code === "PLATFORM") return;
     if (state.status === "none") {
-      firstWithNoScan = firstWithNoScan || filename;
-      if (firstWithNoScan !== filename) return;
+      process.env[FIRST] = process.env[FIRST] || filename;
+      if (process.env[FIRST] !== filename) return;
     }
-    context.report({ loc: { line: 1, column: firstColumn }, messageId: state.status });
+    context.report({ loc: { line: 1, column: firstColumn }, messageId: state.unavailable ? "unavailable" : state.status, data: { reason: state.unavailable ? state.unavailable.message : "" } });
   }),
 };
 
 const plugin = {
   meta: { name: pkg.name, version: pkg.version, namespace: "saer" },
   rules: {
-    high: findingRule("high", "Show the findings Saer rates High"),
-    medium: findingRule("medium", "Show the findings Saer rates Medium"),
-    low: findingRule("low", "Show the findings Saer rates Low"),
+    problem: findingRule("problem", "Show what fails saer check"),
+    warning: findingRule("warning", "Show what saer check warns about"),
     "possible-match": findingRule("possible", "Show values that match a design token, where only a person knows if they mean the same"),
     current,
   },
@@ -173,19 +210,17 @@ const plugin = {
 
 // `eslint --cache` reuses a file's old problems until the file or the config changes. The results' id is part of the config,
 // so a new scan empties that cache.
-const file = locate(process.cwd());
-const results = file && fs.existsSync(file) ? load(file) : null;
-const base = { plugins: { saer: plugin }, settings: { saer: { results: results ? results.id : "none" } } };
+const base = { plugins: { saer: plugin }, settings: { saer: { results: resultsFor(process.cwd()).map((results) => results.id).join(" ") || "none" } } };
 Object.assign(plugin.configs, {
   recommended: {
     ...base,
     name: "saer/recommended",
-    rules: { "saer/high": "warn", "saer/medium": "warn", "saer/low": "warn" },
+    rules: { "saer/problem": "warn", "saer/warning": "warn" },
   },
   strict: {
     ...base,
     name: "saer/strict",
-    rules: { "saer/high": "error", "saer/medium": "warn", "saer/low": "warn", "saer/possible-match": "warn", "saer/current": "error" },
+    rules: { "saer/problem": "error", "saer/warning": "warn", "saer/possible-match": "warn", "saer/current": "error" },
   },
 });
 

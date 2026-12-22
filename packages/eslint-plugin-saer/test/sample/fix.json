@@ -98,6 +98,7 @@
  ],
  "findings": {
   "fixed": 7,
+  "ignored": 0,
   "listed": 10,
   "possible": {
    "fixed": 0,
@@ -245,10 +246,12 @@
  "message": "Review the exact token-reuse edits before applying.",
  "note": "Class names are replaced only by a named class this project's own Tailwind scale renders identically, and inline styles only by a global CSS variable holding exactly that value. A px value becomes a rem step only with --px-to-rem: the two are equal at the browser's default 16px text size, and the rem class grows when a reader enlarges browser text. Static evidence, not a visual guarantee: run your build and look at the result.",
  "policy": "value-equals-token-v1",
- "project": "/project",
+ "project": "/quillfold",
  "reportPolicyNote": "CSS stylesheet occurrences are excluded from the existing report exact-drift policy; report drift counts can remain unchanged after these edits.",
- "reviewedSHA": "b78d02e2befa92496444612cc177826d067e0de9bb8fced92aad18a7c9393e79",
- "scope": [],
+ "reviewedSHA": "b78ba689e124b75b80401e8e3c894d8c8a7eefb349abbc6fe4fa88555ec755dd",
+ "scope": [
+  "quillfold"
+ ],
  "sourceWritten": false,
  "status": "PREVIEW",
  "suggestions": [

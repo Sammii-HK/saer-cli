@@ -5,7 +5,7 @@ const crypto = require("node:crypto");
 const fs = require("node:fs");
 const path = require("node:path");
 
-const FORMAT = 1;
+const FORMAT = 2;
 const RESULTS = path.join(".saer", "eslint", "results.json");
 
 const stripBom = (text) => (text.charCodeAt(0) === 0xfeff ? text.slice(1) : text);
@@ -62,23 +62,20 @@ function mover(entry, applied) {
   };
 }
 
-/** Finds the nearest results file above `directory`. Checked at most once a second for each folder. */
+/** Every results file above `directory`, nearest first. Checked at most once a second for each folder. */
 const located = new Map();
 function locate(directory) {
   const now = Date.now();
   const known = located.get(directory);
-  if (known && now - known.at < 1000) return known.file;
-  let file = null;
+  if (known && now - known.at < 1000) return known.files;
+  const files = [];
   for (let folder = directory; ; folder = path.dirname(folder)) {
     const candidate = path.join(folder, RESULTS);
-    if (fs.existsSync(candidate)) {
-      file = candidate;
-      break;
-    }
+    if (fs.existsSync(candidate)) files.push(candidate);
     if (path.dirname(folder) === folder) break;
   }
-  located.set(directory, { at: now, file });
-  return file;
+  located.set(directory, { at: now, files });
+  return files;
 }
 
 /** Reads a results file, once for each version of it. Anything unreadable or from another format counts as no results. */
@@ -96,7 +93,7 @@ function load(file) {
   try {
     const data = JSON.parse(fs.readFileSync(file, "utf8"));
     if (data.format === FORMAT && data.files && typeof data.files === "object") {
-      results = { id: data.id, root: path.resolve(path.dirname(file), "..", ".."), files: data.files, checked: null };
+      results = { id: data.id, root: path.resolve(path.dirname(file), "..", ".."), files: data.files, unavailable: data.unavailable || null, mtimeMs: stat.mtimeMs, checked: null };
     }
   } catch {
     results = null;
@@ -105,9 +102,23 @@ function load(file) {
   return results;
 }
 
-function resultsFor(filename) {
-  const file = locate(path.dirname(filename));
-  return file ? load(file) : null;
+/**
+ * The results that could cover a folder, newest first. There can be more than one: in a monorepo somebody may scan one package
+ * today and the whole repository tomorrow, and the older results of the package must not hide the newer ones.
+ */
+const resultsFor = (directory) => locate(directory).map(load).filter(Boolean).sort((a, b) => b.mtimeMs - a.mtimeMs);
+
+/** How many scanned files are no longer as they were scanned, reading only those whose size or time differs. */
+function countChanged(results) {
+  return Object.entries(results.files).filter(([name, entry]) => {
+    try {
+      const file = path.join(results.root, name);
+      const stat = fs.statSync(file);
+      return !(stat.mtimeMs === entry.mtimeMs && stat.size === entry.size) && !(entry.sha256 && reconcile(stripBom(fs.readFileSync(file, "utf8")), entry));
+    } catch {
+      return true;
+    }
+  }).length;
 }
 
 /**
@@ -135,4 +146,4 @@ function projectUnchanged(results) {
   return same;
 }
 
-module.exports = { FORMAT, RESULTS, hash, load, locate, mover, projectUnchanged, reconcile, resultsFor, stripBom, toPosix };
+module.exports = { FORMAT, RESULTS, countChanged, hash, mover, projectUnchanged, reconcile, resultsFor, stripBom, toPosix };
