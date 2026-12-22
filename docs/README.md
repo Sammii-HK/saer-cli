@@ -4,7 +4,7 @@ Copies of the pages on https://saer.app/docs, made with the site's own plain-mar
 
 ## Start here
 
-- [Getting started](getting-started.md): install, the free preview, sign in
+- [Getting started](getting-started.md): install, the free scan, sign in
 - [Set up Saer with an AI agent](agent-setup.md): one prompt to give your agent
 - [Set up a project with saer init](init.md)
 - [Using Saer day to day](everyday-use.md)

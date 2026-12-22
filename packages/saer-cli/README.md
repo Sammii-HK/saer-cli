@@ -45,13 +45,14 @@ npm install -g saer-cli
 ## Try it
 
 ```sh
-npm install -g saer-cli     # puts `saer` on your PATH
-saer scan                   # the free preview: no account needed
-saer login                  # the full engine: full scan, agent tools, CI
-saer init                   # scan, connect agents, add a PR check
+npx saer-cli@latest scan    # free: a scan and a report, no sign-in
+npx saer-cli@latest fix     # free: preview the certain fixes, writes nothing
+npm install -g saer-cli     # or put `saer` on your PATH
+saer login                  # sign in: the full engine
+saer init                   # signed in: scan, connect agents, add a PR check
 ```
 
-The free preview needs no account. The full scan, agent tools and CI need a Saer account; what each plan includes is at [saer.app/pricing](https://saer.app/pricing). The pictures on this page show the full scan on the example app. The free preview is the colour check only, and plainer.
+`saer scan`, its report and `saer fix` are free with no sign-in, and your code stays on your machine. Signing in adds which findings to act on first, component checks, agent tools and `saer ci`; what each plan includes is at [saer.app/pricing](https://saer.app/pricing). The pictures on this page show the full scan on the example app.
 
 <p align="center">
   <img src="https://raw.githubusercontent.com/Sammii-HK/saer-cli/main/docs/assets/terminal-scan-dark.webp" alt="Terminal output of saer scan on the example app: two findings worth acting on, each with file, line, a plain sentence and a fix line, then the advisories kept back and the next commands." width="700">
@@ -68,6 +69,15 @@ Every finding names the file and line where it has one, says why, and gives the 
 <p align="center">
   <img src="https://raw.githubusercontent.com/Sammii-HK/saer-cli/main/docs/assets/npm-report-light-dark.png" alt="The Saer HTML report for the example app, in light and dark: the headline '2 findings worth acting on', a bar and three tiles for the Act, Advisory and Inventory tiers, and the next commands to run." width="760">
 </p>
+
+## Fix what is certain
+
+```sh
+npx saer-cli@latest fix                    # preview, writes nothing
+npx saer-cli@latest fix --write --branch   # one commit on a new branch, never pushed
+```
+
+`saer fix` ties labels to their fields, puts back focus rings, adds reduced-motion fallbacks and swaps a spacing or radius value for the token that equals it. `--matches` also swaps a colour that equals a token. Names, alt text and contrast are suggestions only (`--suggestions`). `--json` prints the result as data, and `--restore` puts a backup back. No sign-in and no network.
 
 ## Use it with your agent
 
@@ -116,19 +126,19 @@ macOS on Apple Silicon today, with Node 18 or newer. Linux is next and its build
 <details>
 <summary><b>What does installing it do?</b></summary>
 
-Nothing runs at install time: no postinstall script and no network call. It does not edit your shell profile; npm puts `saer` on your PATH. The free preview engine arrives with the install, in a package for your platform that npm picks for you (`@lunar-computing/saer-darwin-arm64` on an Apple Silicon Mac). If that package is not there, for example because optional packages are switched off, the first `saer scan` downloads the engine from saer.app instead, checks it against a signed manifest and a SHA-256, and keeps it in a private folder under `~/.local/share/saer`. `npm install -g saer-cli@latest` updates the launcher and `saer update` updates the engine.
+Nothing runs at install time: no postinstall script and no network call. It does not edit your shell profile; npm puts `saer` on your PATH. The free engine arrives with the install, in a package for your platform that npm picks for you (`@lunar-computing/saer-darwin-arm64` on an Apple Silicon Mac). If that package is not there, for example because optional packages are switched off, the first `saer scan` or `saer fix` downloads the engine from saer.app instead, checks it against a signed manifest and a SHA-256, and keeps it in a private folder under `~/.local/share/saer`. `npm install -g saer-cli@latest` updates the launcher and `saer update` updates the engine.
 </details>
 
 <details>
 <summary><b>Does it upload my code?</b></summary>
 
-No. Scans read local files and do not upload them. Free scans run offline once installed. Signed-in commands send only your sign-in and a random nonce to check access. The launcher can count anonymous free scans per day (no code, paths, names or identifiers) and says so once; set `SAER_NO_TELEMETRY=1` or `DO_NOT_TRACK=1` to turn that off. CI runs send nothing.
+No. Scans read local files and do not upload them. Free scans and `saer fix` run offline once installed. Signed-in commands send only your sign-in and a random nonce to check access. The launcher can count anonymous free scans per day (no code, paths, names or identifiers) and says so once; set `SAER_NO_TELEMETRY=1` or `DO_NOT_TRACK=1` to turn that off. CI runs send nothing.
 </details>
 
 <details>
 <summary><b>Is it free?</b></summary>
 
-The free preview needs no account. The full scan, agent tools and CI need a Saer account; what each plan includes is at [saer.app/pricing](https://saer.app/pricing).
+`saer scan`, its report and `saer fix` are free with no sign-in, and your code stays on your machine. Signing in adds which findings to act on first, component checks, agent tools and `saer ci`; what each plan includes is at [saer.app/pricing](https://saer.app/pricing).
 </details>
 
 <details>
@@ -137,11 +147,12 @@ The free preview needs no account. The full scan, agent tools and CI need a Saer
 Open under the MIT licence: this launcher package, the [GitHub Action](https://github.com/Sammii-HK/saer-cli/tree/main/action), the [documentation](https://github.com/Sammii-HK/saer-cli/tree/main/docs) and the instructions written into `AGENTS.md` or `CLAUDE.md`. Closed but free to use: the analysis engine, which comes in the per-platform packages. It is free to use under the Saer free-to-use licence, in the LICENSE file of each platform package (not MIT). Paid features are delivered after you sign in and are covered by the terms you accept then.
 </details>
 
-## What's new in 0.2.0-beta.12
+## What's new in 0.2.0-beta.13
 
-- The free scan reports fewer things that are not problems: image alt text, colour matches, contrast, focus styles, spacing matches and keyboard access were all tightened.
-- The free scan no longer lists contrast pairs held to the 3:1 non text ratio, which were often wrong.
-- `saer --version` shows the engine version (`0.2.0-free.10`) on its second line.
+- `saer fix` is free, with no sign-in. It previews first, and can be undone.
+- Large projects scan much faster.
+- The report groups the same problem into one entry, and lists possible colour matches apart.
+- Fewer false alarms on clicks, focus, contrast, names and copied-in libraries.
 - Every release's changes, newest first, are in [CHANGELOG.md](CHANGELOG.md). The same file is inside the installed package, at `node_modules/saer-cli/CHANGELOG.md`.
 
 ## Star, contribute, report

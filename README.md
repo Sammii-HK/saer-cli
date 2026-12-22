@@ -68,11 +68,14 @@ npm install -g saer-cli
 ## Try it
 
 ```sh
-npm install -g saer-cli     # no npm? curl -fsSL https://saer.app/install | sh
-saer scan                   # the free preview: no account, offline after the first download
-saer login                  # free to start; installs the full analysis engine
-saer init                   # scan, connect your agents, add a pull request check
+npx saer-cli@latest scan    # free: a scan and a report, no sign-in
+npx saer-cli@latest fix     # free: preview the certain fixes, writes nothing
+npm install -g saer-cli     # or put `saer` on your PATH. No npm? curl -fsSL https://saer.app/install | sh
+saer login                  # sign in: installs the full analysis engine
+saer init                   # signed in: scan, connect your agents, add a pull request check
 ```
+
+`saer scan`, its report and `saer fix` are free with no sign-in, and your code stays on your machine. Signing in adds which findings to act on first, component checks, agent tools and `saer ci`; what each plan includes is at [saer.app/pricing](https://saer.app/pricing).
 
 <p align="center">
   <picture>
@@ -104,6 +107,15 @@ Real findings from that example app:
   <br>
   <sub>Each finding in the report shows the line, the fix and a way to say it is wrong.</sub>
 </p>
+
+## Fix what is certain
+
+```sh
+npx saer-cli@latest fix                    # preview, writes nothing
+npx saer-cli@latest fix --write --branch   # one commit on a new branch, never pushed
+```
+
+`saer fix` ties labels to their fields, puts back focus rings, adds reduced-motion fallbacks and swaps a spacing or radius value for the token that equals it. `--matches` also swaps a colour that equals a token. Names, alt text and contrast are suggestions only (`--suggestions`). `--json` prints the result as data, and `--restore` puts a backup back. No sign-in and no network.
 
 ## Use it with your agent
 
@@ -159,13 +171,13 @@ macOS on Apple Silicon today, with Node 18 or newer. Linux is next and its build
 <details>
 <summary><b>Does it upload my code?</b></summary>
 
-No. Scans read local files and do not upload them. Free scans run offline once installed. Signed-in commands send only your sign-in and a random nonce to check access. The launcher can count anonymous free scans per day (no code, paths, names or identifiers) and says so once; set `SAER_NO_TELEMETRY=1` or `DO_NOT_TRACK=1` to turn that off. CI runs send nothing. More in [how Saer handles your code](docs/privacy-and-security.md).
+No. Scans read local files and do not upload them. Free scans and `saer fix` run offline once installed. Signed-in commands send only your sign-in and a random nonce to check access. The launcher can count anonymous free scans per day (no code, paths, names or identifiers) and says so once; set `SAER_NO_TELEMETRY=1` or `DO_NOT_TRACK=1` to turn that off. CI runs send nothing. More in [how Saer handles your code](docs/privacy-and-security.md).
 </details>
 
 <details>
 <summary><b>Is it free?</b></summary>
 
-The free preview needs no account. The full scan, agent tools and CI need a Saer account; what each plan includes is at [saer.app/pricing](https://saer.app/pricing).
+`saer scan`, its report and `saer fix` are free with no sign-in, and your code stays on your machine. Signing in adds which findings to act on first, component checks, agent tools and `saer ci`; what each plan includes is at [saer.app/pricing](https://saer.app/pricing).
 </details>
 
 <details>
@@ -173,7 +185,7 @@ The free preview needs no account. The full scan, agent tools and CI need a Saer
 
 Open here, under the MIT licence: the `saer` launcher and npm package ([`packages/saer-cli`](packages/saer-cli/)), the GitHub Action ([`action/`](action/)), the documentation ([`docs/`](docs/), copied from saer.app, which is the canonical copy), a shadcn-style component registry ([`registry/`](registry/)), the instructions written into `AGENTS.md` or `CLAUDE.md` ([`agent-rules/`](agent-rules/)) and the Claude Code plugin ([`plugins/saer`](plugins/saer/)).
 
-Closed: the analysis engine. It is downloaded after you sign in, checked against a signed manifest and a SHA-256 before it is installed, and kept in a private folder under `~/.local/share/saer`.
+Closed: the analysis engine. The free engine comes with the npm package. The full engine is downloaded after you sign in, checked against a signed manifest and a SHA-256 before it is installed, and kept in a private folder under `~/.local/share/saer`.
 </details>
 
 ## Star, contribute, report
