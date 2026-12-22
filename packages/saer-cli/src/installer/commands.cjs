@@ -92,8 +92,9 @@ Exit codes
   2  It read too little to trust the numbers
   3  --full needs an account
 
-Saer counts free scans once a day, with no code, names or
-paths. SAER_NO_TELEMETRY=1 turns that off.
+Saer may count a free scan once a day, with no code, names
+or paths. It tells you first. SAER_NO_TELEMETRY=1 turns
+that off.
 
 Next: saer fix previews the certain fixes.`;
 
