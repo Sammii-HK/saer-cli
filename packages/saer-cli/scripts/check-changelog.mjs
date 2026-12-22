@@ -3,7 +3,8 @@
 //
 //   node scripts/check-changelog.mjs            checks this package's CHANGELOG.md against its package.json
 //
-// Rules: one "## X.Y.Z" section per version, newest first; the section for package.json's version exists and is not
+// Rules: one "## X.Y.Z" section per version, newest first (the next version may sit on top as "## X.Y.Z (unreleased)", with no
+// date, until package.json reaches it: then the marker must go); the section for package.json's version exists and is not
 // an unedited draft; inside a section only the headings Added, Changed, Fixed and Known limits, in that order; no
 // em or en dashes and no spaced hyphens used as dashes; no prices or currency amounts; no web addresses or
 // repository names.
@@ -49,6 +50,7 @@ export function sections(text) {
 /** Every problem found, as strings. An empty list means the changelog passes. */
 export function checkChangelog(text, version) {
   const problems = [];
+  const marker = " (unreleased)";
   if (!SEMVER.test(version)) problems.push(`package.json version "${version}" is not semver`);
   if (!/^# Changelog\s*$/m.test(text)) problems.push('the file must start with the heading "# Changelog"');
   const list = sections(text);
@@ -56,7 +58,9 @@ export function checkChangelog(text, version) {
   const seen = new Set();
   list.forEach((s, i) => {
     if (!SEMVER.test(s.version)) { problems.push(`section "${s.title}" does not start with a version`); return; }
-    if (s.title !== s.version) problems.push(`section "${s.title}": the heading is the bare version, so "## ${s.version}"`);
+    const next = i === 0 && s.title === s.version + marker;
+    if (next && SEMVER.test(version) && cmp(s.version, version) <= 0) problems.push(`${s.version} is still marked unreleased; remove "${marker.trim()}" from its heading`);
+    if (s.title !== s.version && !next) problems.push(`section "${s.title}": the heading is the bare version, so "## ${s.version}"`);
     if (seen.has(s.version)) problems.push(`version ${s.version} has two sections`);
     seen.add(s.version);
     const prev = list[i - 1];
@@ -69,7 +73,8 @@ export function checkChangelog(text, version) {
     if (!heads.length) problems.push(`${s.version}: no Added, Changed, Fixed or Known limits headings`);
   });
   if (SEMVER.test(version) && !seen.has(version)) problems.push(`no "## ${version}" section for the version in package.json`);
-  if (SEMVER.test(version) && list[0] && list[0].version !== version && seen.has(version)) problems.push(`the newest section is ${list[0].version}, but package.json says ${version}`);
+  const newest = list[0]?.title.endsWith(marker) ? list[1] : list[0];
+  if (SEMVER.test(version) && newest && newest.version !== version && seen.has(version)) problems.push(`the newest section is ${newest.version}, but package.json says ${version}`);
   text.split("\n").forEach((line, i) => {
     const at = `line ${i + 1}`;
     if (/[–—]/.test(line)) problems.push(`${at}: an em or en dash; use a comma, colon or full stop`);

@@ -36,6 +36,16 @@ test("the check fails when the newest section is not the package version", async
   assert.ok(problems.some((p) => /newest section is/.test(p)), problems.join("\n"));
 });
 
+test("the next version may sit on top marked unreleased, and the marker must go once package.json reaches it", async () => {
+  const { checkChangelog } = await load();
+  const doc = (first) => `# Changelog\n\n## ${first}\n\n### Added\n\n* new\n\n## 1.0.0\n\n### Added\n\n* a thing\n`;
+  assert.deepEqual(checkChangelog(doc("1.1.0 (unreleased)"), "1.0.0"), []);
+  assert.ok(checkChangelog(doc("1.1.0 (unreleased)"), "1.1.0").some((p) => /still marked unreleased/.test(p)));
+  assert.deepEqual(checkChangelog(doc("1.1.0"), "1.1.0"), []);
+  assert.ok(checkChangelog(doc("1.1.0"), "1.0.0").some((p) => /newest section is 1\.1\.0/.test(p)), "unmarked, it is refused as before");
+  assert.ok(checkChangelog(doc("0.9.0 (unreleased)"), "1.0.0").length > 0, "an older version cannot be unreleased");
+});
+
 test("the check fails on a draft, wrong order, wrong headings and wording rules", async () => {
   const { checkChangelog } = await load();
   const doc = (body) => `# Changelog\n\n${body}`;

@@ -2,6 +2,42 @@
 
 What changed in each release of the Saer command line launcher, in plain language, newest first. The analysis engine has its own notes on saer.app.
 
+## 0.2.0-beta.13 (unreleased)
+
+Safe fixes are free with no account, large projects scan much faster, and the report groups the same problem into one entry.
+
+### Added
+
+* `saer fix` is free, with no account and no network. It previews first and writes nothing until you add `--write`. `--write --branch` puts the edits on a new branch as one commit and never pushes. `--restore` puts a backup back. In the workspace, `/fix` and `/undo` do the same with no account.
+* It repairs labels tied to no field, controls that lost their focus ring, animation with no reduced-motion fallback, and spacing or radius values that equal a token. Names, alt text and contrast are suggestions, and are never written.
+* Pressing Ctrl-C during `saer fix` never leaves a write half done. It stops before anything is written, or lets a write that has started finish.
+* Possible matches. A colour written by hand that equals a token, or comes close, has its own section, outside the count. `saer fix --matches` swaps the ones that will look the same.
+* A grouped report. The same problem in five places is one entry with five places, shown in your code, with the fix and a prompt to copy for your coding agent.
+
+### Changed
+
+* Faster. On our test project of 3,512 files a free scan took 66 seconds in the last version and takes 38 in this one, on the same Mac: over 40% faster, or 1.7 times as fast. A small one of 162 files went from 5.2 seconds to 4.0.
+* The speed work changed no findings on our 11 test projects.
+* A page with one very long line, such as a saved or minified one, no longer holds the scan up for minutes. A file too large to read is named.
+* Help and messages say what is free with no sign-in (`saer scan`, its report and `saer fix`) and what signing in adds.
+
+### Fixed
+
+* Fewer false alarms on clicks: a handler that only stops an event, a wrapper around a real link or button, and a backdrop that closes on click are no longer reported.
+* Fewer false alarms on focus: a focus style in your own utility or component class, on a slider thumb or on the group around a field now counts.
+* Fewer false alarms on contrast: icons are held to the 3:1 WCAG asks of them, not to the ratio for text.
+* Fewer false alarms on names: a label that wraps a field from another component now counts as its name.
+* A published library copied into your repository is skipped.
+* A project whose root font size changes with the screen used to get no accessibility findings at all. It does now.
+* For a value off your scale, Saer names a token only when one is close, and otherwise says none is.
+
+### Known limits
+
+* macOS with Apple Silicon only. On other systems the command installs and says plainly that the beta does not run there yet.
+* We have not measured again how often this version's findings are right.
+* An empty list is not a clean result. Saer checks for drift from your own design system. It is not a full audit.
+* The full scan, agent tools and `saer ci` still need you to sign in.
+
 ## 0.2.0-beta.12
 
 The free scan reports fewer things that are not problems. It still runs offline from the installed package, with no login.
