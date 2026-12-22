@@ -152,7 +152,7 @@ Every release is in the [changelog](packages/saer-cli/CHANGELOG.md).
 <details>
 <summary><b>Where does it run?</b></summary>
 
-Saer needs a Mac with Apple Silicon, and Node 18 or newer. Releases are tested on macOS 26, and the previous one was also run on macOS 15; older versions are untested. Linux is next. On any other system the package installs, and says that it does not run there yet.
+Saer needs a Mac with Apple Silicon, and Node 18 or newer. Releases are tested on macOS 26 and macOS 15; older versions are untested. Linux is next. On any other system the package installs, and says that it does not run there yet.
 </details>
 
 <details>
