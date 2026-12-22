@@ -88,6 +88,8 @@ That is the default list you get after signing in, on an earlier engine, judged 
 - The report groups the same problem into one entry, and keeps possible colour matches apart.
 - Fewer false alarms on clicks, focus, contrast and names.
 
+Every release is in the [changelog](https://github.com/Sammii-HK/saer-cli/blob/main/packages/saer-cli/CHANGELOG.md).
+
 ## FAQ
 
 <details>
