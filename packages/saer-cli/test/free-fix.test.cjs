@@ -258,16 +258,14 @@ exit 0
 });
 
 test("help, whoami and the gates say what is free and what signing in adds, with no trial or preview wording", { skip, timeout: 60000 }, async () => {
-  assert.match(account.FREE_LINE, /no sign-in: saer scan, its report and saer fix/);
+  assert.match(account.FREE_LINE, /no sign-in: saer scan, its report, saer check and saer fix/);
   for (const what of [/which findings to act on first/, /component checks/, /agent tools/, /saer ci/]) assert.match(account.SIGN_IN_ADDS, what);
   await project({}, async (w) => {
     const help = await w.run(["--help"]);
     const [free, paid] = help.stdout.split("With an account");
-    assert.match(free, /Free, no account\n +saer scan.*\n +saer fix/);
-    for (const c of ["saer scan --full", "saer init", "saer agent", "saer ci --base"]) assert.ok(paid.includes(c) && !free.includes(c), c);
+    assert.match(free, /Free, no account\n +saer scan.*\n +saer fix.*\n +saer check.*\n +saer init/);
+    for (const c of ["saer scan --full", "saer agent", "saer ci --base"]) assert.ok(paid.includes(c) && !free.includes(c), c);
     assert.ok((await w.run(["whoami"])).stdout.includes(account.FREE_LINE));
-    const ci = await w.run(["ci", "--base", "main"]);
-    assert.equal(ci.code, 2, "saer ci still needs a sign-in");
     const fixHelp = await w.run(["fix", "--help"]);
     assert.match(fixHelp.stdout, /Free, with no sign-in, and it\nworks offline/);
     for (const flag of ["--write", "--branch", "--restore", "--suggestions", "--matches", "--json", "--diff"]) assert.ok(fixHelp.stdout.includes(flag), flag);

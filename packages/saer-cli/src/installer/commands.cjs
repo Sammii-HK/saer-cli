@@ -26,10 +26,8 @@ const engineEnv = (args = [], env = process.env) => ({
 
 /** What each command that needs an account does. The free ones have a page of their own below. */
 const ACCOUNT = {
-  init: "Set up a project: scan, connect agents, add a CI check.",
   agent: "Connect a coding agent: claude, codex or cursor.",
   mcp: "Run the agent server for a project folder.",
-  ci: "Check what a change adds: saer ci --base main.",
   cloud: "Keep a history of scan summaries: saer cloud connect.",
   "audit-url": "Audit a live website's public CSS and HTML.",
   "scan-folder": "Scan every repository one level below a folder.",
@@ -58,7 +56,8 @@ const UPKEEP = {
   whoami: "Show who is signed in, and what they can use.",
   update: "Get the latest engine.",
 };
-const FREE = ["scan", "fix", "telemetry"];
+/** `init` and `ci` are the free check for someone signed out, and do more with an account (check.cjs). */
+const FREE = ["scan", "check", "fix", "init", "ci", "telemetry"];
 const COMMANDS = [...FREE, ...Object.keys(ACCOUNT), ...Object.keys(UPKEEP), "help", "version", "self-install"];
 
 const NAMED = new RegExp(`(?<![\\w@./-])saer (?=(?:${COMMANDS.join("|")})\\b)`, "g");
@@ -73,15 +72,16 @@ const HELP = () => `${wordmark()}  your design system, understood
 Free, no account
   saer scan [folder]    Scan a project, write a report
   saer fix [folder]     Preview the certain fixes
+  saer check            Fail only on new problems
+  saer init             Add that check to a project
   saer                  Open the workspace
   saer telemetry        See or stop the anonymous counts
 
 With an account
   saer login            Sign in, get the full engine
   saer scan --full      What to act on first, components
-  saer init             Scan, connect agents, add CI
   saer agent claude     Connect claude, codex or cursor
-  saer ci --base main   Check what a change adds
+  saer ci --base main   Check a change by team policy
   saer ci connect       Give this repository its CI key
   saer audit-url URL    Audit a live website
   saer whoami, logout, update
@@ -124,6 +124,7 @@ Next: saer fix previews the certain fixes.`;
 function helpFor(command) {
   if (command === "scan") return SCAN_HELP;
   if (command === "fix") return require("./fix.cjs").HELP;
+  if (["check", "init", "ci"].includes(command)) return require("./check.cjs").HELP[command];
   if (command === "telemetry") return require("./telemetry.cjs").HELP;
   if (Object.hasOwn(ACCOUNT, command)) return `saer ${command}\n\n${ACCOUNT[command]}\n\nNeeds an account: saer login.\nDetails: https://saer.app/docs/cli`;
   if (Object.hasOwn(UPKEEP, command)) return `saer ${command}\n\n${UPKEEP[command]}`;

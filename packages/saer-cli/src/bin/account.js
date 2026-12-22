@@ -29,10 +29,10 @@ const ACCESS_PUBLIC_KEY = "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAJZDKruJpZ
 const RUNNER_KEY = /^saer_run_[A-Za-z0-9_-]{43}$/;
 const SESSION_TOKEN = /^[A-Za-z0-9._~-]{16,4096}$/;
 // What needs no account, and what signing in adds: one wording for the launcher, the installer and `saer whoami`.
-const FREE_LINE = "Free with no sign-in: saer scan, its report and saer fix.";
+const FREE_LINE = "Free with no sign-in: saer scan, its report, saer check and saer fix.";
 /** What a grant holds, in the words of the site. An id this launcher does not know is left out. */
 const HOLDS = [["scan.full", "full scans"], ["report.export", "their reports"], ["agents.local", "agent tools"], ["agents.local", "CI checks"], ["agents.local", "cloud history"], ["registry.team", "the Team features"]];
-const SIGN_IN_ADDS = "Signing in (saer login) adds which findings to act on first, component checks, agent tools and saer ci.";
+const SIGN_IN_ADDS = "Signing in (saer login) adds which findings to act on first, component checks, agent tools and your team's policy in saer ci.";
 const FREE_PLAN_LINE = "Free plan: full local scans and reports. Agent tools, CI and cloud history need Pro: saer.app/billing";
 /** Why the account service refused a status check, in words a first-time user can act on. */
 const REFUSAL_REASONS = {
@@ -236,13 +236,13 @@ async function logout({ log = console.log } = {}) {
 async function status({ log = console.log } = {}) {
   const current = readSession();
   if (!current) {
-    log(say(`Not signed in.\n\n${FREE_LINE}\nSigning in adds which findings to act on first, component\nchecks, agent tools and CI checks:\n\n  saer login`));
+    log(say(`Not signed in.\n\n${FREE_LINE}\nSigning in adds which findings to act on first, component\nchecks, agent tools and your team's policy in CI:\n\n  saer login`));
     return;
   }
   const r = await call("/api/access/authorize", {}, current.token);
   if (!r.ok) throw new Error(REFUSAL_REASONS[r.data.error] || `Premium access is unavailable (${r.data.error || "unknown"}). Run saer login or visit saer.app/beta.`);
   if (r.data.plan === "free") {
-    log(`Signed in, on the Free plan.\n\nYou have full scans and their reports. Agent tools, CI checks\nand cloud history need Pro: https://saer.app/billing`);
+    log(`Signed in, on the Free plan.\n\nYou have full scans and their reports, and saer check. Agent\ntools, saer ci and cloud history need Pro: https://saer.app/billing`);
     return;
   }
   const held = HOLDS.filter(([id]) => (r.data.features || []).includes(id)).map(([, words]) => words);

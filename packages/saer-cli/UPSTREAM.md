@@ -19,6 +19,8 @@
 
 7. The first run (`src/installer/commands.cjs`): help, help for one command, an unknown command, and `saer` with no terminal. `scripts/build.mjs` puts the Node version check in front of the bundle.
 
+8. The free check (`src/installer/check.cjs`): `saer check` for everyone, and `saer ci` and `saer init` for someone signed out, run on the free engine, `0.2.0-free.13` or later (`ENGINE_FROM` in `bundled.cjs`; `--verify-release` refuses to ship an older one).
+
 Everything that checks something is unchanged: the signed manifests (`SAERFREE1`, `SAERPKG1`, `SAERA1`), the SHA-256 and size checks, the ranged download, the archive unpacker's limits, the private engine folder, and sign-in. The anonymous counts keep their names and opt-outs. In this package they also cover npx, `saer fix`, the first use of a week and a return, and wait until the notice was shown in a terminal; `saer telemetry` shows them and turns them off.
 
 ## The build

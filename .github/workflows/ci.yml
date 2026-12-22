@@ -27,4 +27,6 @@ jobs:
           npm test
           node --test test/npm-install.test.cjs
       - name: Action tests
-        run: bash action/test/test.sh
+        run: |
+          node --test action/test/action.test.cjs
+          bash action/team/test/test.sh

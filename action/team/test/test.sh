@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Tests the Saer design guard action's own logic without GitHub and without calling saer.app.
 #
-#   action/test/test.sh            static checks, then run.sh against a throwaway git repository
-#   action/test/test.sh --act      also run the example workflow through `act` in host mode (needs act, Apple Silicon)
+#   action/team/test/test.sh            static checks, then run.sh against a throwaway git repository
+#   action/team/test/test.sh --act      also run the example workflow through `act` in host mode (needs act, Apple Silicon)
 #
 # `saer` here is a stand-in script that records how it was called and exits with the code the test chose. So this tests
 # the action (the refusals, the arguments, the outputs, the summary, that the token is never printed), not what Saer's
@@ -21,7 +21,7 @@ check() { if eval "$2"; then ok "$1"; else bad "$1"; fi; }
 
 # ---- static checks -------------------------------------------------------------------------------------------
 if python3 -c 'import yaml' 2>/dev/null; then
-  python3 - "$action/action.yml" "$action/examples/saer.yml" "$action/../.github/workflows/saer.yml" <<'PY' && ok "action.yml, the example and the repository workflow parse as YAML" || bad "YAML"
+  python3 - "$action/action.yml" "$action/examples/saer.yml" "$action/../../.github/workflows/saer.yml" <<'PY' && ok "action.yml, the example and the repository workflow parse as YAML" || bad "YAML"
 import sys, yaml
 for f in sys.argv[1:]:
     yaml.safe_load(open(f))
@@ -34,13 +34,13 @@ PY
 else
   echo "SKIP YAML parse: PyYAML is not installed (pip3 install pyyaml)"
 fi
-workflows="$action/../.github/workflows"
-check "every external action is pinned to a full commit SHA" "! grep -hE '^[[:space:]]*(-[[:space:]]*)?uses:' '$action/action.yml' '$workflows'/*.yml | grep -v '\./' | grep -v 'Sammii-HK/saer-cli/action@' | grep -vE '@[0-9a-f]{40}( |\$)'"
+workflows="$action/../../.github/workflows"
+check "every external action is pinned to a full commit SHA" "! grep -hE '^[[:space:]]*(-[[:space:]]*)?uses:' '$action/action.yml' '$workflows'/*.yml | grep -v '\./' | grep -v 'Sammii-HK/saer-cli/action' | grep -vE '@[0-9a-f]{40}( |\$)'"
 check "no pull_request_target in the action, the example or the workflows" "! grep -q pull_request_target '$action/action.yml' '$action/run.sh' '$action/examples/saer.yml' '$workflows'/*.yml"
 check "the token is only ever mapped to SAER_CI_TOKEN" "[ \"\$(grep -c 'inputs.token' '$action/action.yml')\" = 1 ] && grep -q 'SAER_CI_TOKEN: \${{ inputs.token }}' '$action/action.yml'"
 check "the script never echoes the token" "! grep -nE 'echo[^#]*SAER_CI_TOKEN|printf[^#]*SAER_CI_TOKEN|set -x' '$action/run.sh'"
 check "bash syntax of run.sh" "bash -n '$action/run.sh'"
-check "the repository's own workflow uses the action on macos-15" "grep -q 'uses: ./action' '$workflows/saer.yml' && grep -q 'runs-on: macos-15' '$workflows/saer.yml'"
+check "the repository's own workflow uses the action on macos-15" "grep -q 'uses: ./action/team' '$workflows/saer.yml' && grep -q 'runs-on: macos-15' '$workflows/saer.yml'"
 
 # ---- a throwaway repository: a base commit on main and a pull-request branch --------------------------------------
 repo="$work/repo"; mkdir -p "$repo"

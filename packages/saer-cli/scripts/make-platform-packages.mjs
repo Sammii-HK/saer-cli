@@ -27,6 +27,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import bundled from "../src/installer/bundled.cjs";
 
 const pkgDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // The engine's licence comes from this tracked file, never from the tarball (an older build carries an older text).
@@ -34,6 +35,7 @@ export const ENGINE_LICENCE = path.join(pkgDir, "legal", "ENGINE-LICENCE.txt");
 const BANNED_LICENCE_WORDS = [/beta period/i, /confidential/i, /\bDRAFT\b/];
 const THIRD_PARTY_HEADER = "The Saer engine in this package is free to use under the Saer free-to-use licence in the LICENSE file. It is not MIT. The launcher package saer-cli is MIT.\nThe notices below are for the third party software the engine includes.\n\n";
 const SCOPE = "@lunar-computing";
+const { compareFree, ENGINE_FROM } = bundled;
 export const PLATFORMS = [
   { key: "darwin-arm64", os: "darwin", cpu: "arm64", label: "macOS on Apple Silicon" },
   { key: "linux-arm64", os: "linux", cpu: "arm64", libc: ["glibc"], label: "Linux on arm64 (glibc)" },
@@ -223,6 +225,7 @@ export function verifyRelease(out, shimPkg = shim(), only = null) {
     if (pkg.name !== name) problems.push(`${file} is named ${pkg.name}, expected ${name}`);
     if (pkg.version !== shimPkg.version) problems.push(`${name} is ${pkg.version}, saer-cli is ${shimPkg.version}`);
     if (pkg.saerBuilt !== true || pkg.private) problems.push(`${name} is an unbuilt template: its build has not landed`);
+    else if (compareFree(pkg.saerEngineVersion, ENGINE_FROM) < 0) problems.push(`${name} holds engine ${pkg.saerEngineVersion}, and this launcher needs ${ENGINE_FROM} or later for saer check`);
     if (pkg.saerPlaceholder === true) problems.push(`${name} holds a stand in engine, not a release build`);
   }
   return problems;

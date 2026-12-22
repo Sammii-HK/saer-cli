@@ -2,6 +2,21 @@
 
 What changed in each release of the Saer command line launcher, in plain language, newest first. The analysis engine has its own notes on saer.app.
 
+## 0.2.0-beta.14 (unreleased)
+
+A free check for pull requests and commits that fails only on what is new.
+
+### Added
+
+* `saer check` fails only when a change brings in a new design token or accessibility problem. Problems that were already there never fail it. It needs no account and no secret, and it is the same check signed in or out. `saer check --help` lists the options.
+* `saer init` adds the check to a project with no account: a script, and a baseline so that only new problems fail. `--github` adds a workflow and `--hook` a commit hook. It shows what it will write first and never replaces a file.
+
+### Changed
+
+* `saer ci` with no account runs the free check. With an account, or in a job where `SAER_CI_TOKEN` is set, it is the team check as before, and never falls back to the free one.
+* `saer init` with no account no longer asks you to sign in. With an account it is the full setup, as before.
+* For `saer check`, and for `saer init` and `saer ci` with no account, exit code 2 means it could not run: no engine, another kind of computer, a failed download or an engine that stopped. In GitHub Actions the check also says so on the pull request.
+
 ## 0.2.0-beta.13
 
 Released 22 December 2026. Safe fixes are free with no account, scans take about a third less time, and the report groups the same problem into one entry.

@@ -1,96 +1,108 @@
-# Saer design guard: runs `saer ci` on a pull request and writes the result to the job summary.
-# Needs a macOS Apple Silicon runner today (macos-15). See README.md.
-name: Saer design guard
-description: Check a pull request against your design system with saer ci. Fails on new token drift and hand-built UI where a component exists; writes the result to the job summary.
+# The free Saer check as a GitHub Action: no account, no secret, no network use by the check itself.
+# It only reads the code. The one thing that can write is the optional pull request comment, which is off unless you ask for it.
+name: Saer check
+description: Fails a pull request only when it brings in a new design token or accessibility problem. Free, with no account.
 author: Saer
 branding:
-  icon: shield
-  color: green
+  icon: check-circle
+  color: purple
 
 inputs:
-  token:
-    description: A Saer CI runner key, from a repository secret. It is passed to the Saer commands as SAER_CI_TOKEN and is never printed.
-    required: true
-  base:
-    description: The branch or commit to compare with. Defaults to the pull request's base commit. A comparison needs an explicit base, and the checkout needs full history (fetch-depth 0).
-    required: false
-    default: ""
   path:
-    description: The project folder to check, relative to the workspace.
-    required: false
+    description: The project folder to check, relative to the repository.
     default: "."
-  strict:
-    description: Set to "true" to fail on review findings too (saer ci --strict).
-    required: false
-    default: "false"
+  base:
+    description: The branch or commit to compare with. By default the commit the pull request is merged into, which a checkout with fetch-depth 2 holds.
+    default: ""
+  baseline:
+    description: The baseline file, if it is not saer.check-baseline.json in the project folder.
+    default: ""
   config:
-    description: A policy file other than saer.config.json at the repository root.
-    required: false
+    description: A settings file other than saer.config.json.
     default: ""
-  install:
-    description: 'Set to "false" to use a Saer that is already installed (see saer-path) instead of installing it. Then the action does not run saer login.'
-    required: false
-    default: "true"
-  saer-path:
-    description: The saer executable to run. Defaults to $HOME/.local/bin/saer, where the installer puts it.
-    required: false
+  fail-on:
+    description: "The lowest severity that fails: high, medium, low or never. By default medium, or what saer.config.json says."
     default: ""
-  upload-report:
-    description: 'Set to "false" to skip uploading the full findings list (file paths, lines and messages) as a workflow artifact in your own repository.'
-    required: false
-    default: "true"
-
-  report-to-app:
-    description: 'Set to "true" to send the findings to the Saer GitHub App, which posts the check and suggested changes on the pull request. The job needs `permissions: id-token: write`. Nothing is sent when this is "false".'
-    required: false
+  comment:
+    description: "true keeps one comment on the pull request up to date. The job then needs `pull-requests: write`. Never used for a pull request from a fork."
     default: "false"
+  report:
+    description: "true keeps the full HTML report of the project with the run, as an artifact. false reads less of a large project, so it is quicker."
+    default: "true"
+  version:
+    description: The version of saer-cli to run.
+    default: latest
+  saer-path:
+    description: A saer command that is already on the runner, to use instead of installing one.
+    default: ""
+  github-token:
+    description: The token for the comment. The job's own token is right for almost everyone.
+    default: ${{ github.token }}
+  token:
+    description: Not used here. The Action at v0.1.0 took a Saer runner key as token; that one is now action/team. Passing it stops this check, so a Team check is never quietly swapped for the free one.
+    default: unset
 
 outputs:
-  app-skipped:
-    description: 'Set to repo_limit when the Saer GitHub App skipped this repository because the free repository limit is reached. The job does not fail for it.'
-    value: ${{ steps.check.outputs.app-skipped }}
+  status:
+    description: passed, failed or could_not_run.
+    value: ${{ steps.check.outputs.status }}
   exit-code:
-    description: "saer ci's exit code. 0 passed, 1 a finding fails the check, 2 the check could not complete, which is never a clean result."
+    description: "0 passed, 1 new problems, 2 the check could not run, which is never a pass."
     value: ${{ steps.check.outputs.exit-code }}
-  report-dir:
-    description: A folder holding findings.md and findings.sarif for this run.
-    value: ${{ steps.check.outputs.report-dir }}
+  new-problems:
+    description: How many new problems fail the check. Empty when it could not run.
+    value: ${{ steps.check.outputs.new-problems }}
+  sarif:
+    description: The path of the SARIF file of this run, for code scanning. Empty when it could not run.
+    value: ${{ steps.check.outputs.sarif }}
 
 runs:
   using: composite
   steps:
-    - id: check
-      name: Check introduced drift
+    - id: setup
       shell: bash
       env:
-        SAER_CI_TOKEN: ${{ inputs.token }}
-        SAER_ACTION_BASE: ${{ inputs.base || github.event.pull_request.base.sha }}
-        SAER_ACTION_PATH: ${{ inputs.path }}
-        SAER_ACTION_STRICT: ${{ inputs.strict }}
-        SAER_ACTION_CONFIG: ${{ inputs.config }}
-        SAER_ACTION_INSTALL: ${{ inputs.install }}
-        SAER_ACTION_SAER: ${{ inputs.saer-path }}
-        SAER_ACTION_EVENT: ${{ github.event_name }}
-        SAER_ACTION_HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
-        SAER_ACTION_REPO: ${{ github.repository }}
-        SAER_ACTION_REPORT_TO_APP: ${{ inputs.report-to-app }}
-        SAER_ACTION_PR_NUMBER: ${{ github.event.pull_request.number }}
-        SAER_ACTION_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        SAER_ACTION_REPO_ID: ${{ github.repository_id }}
-        SAER_ACTION_ACTOR: ${{ github.actor }}
-      run: bash "${{ github.action_path }}/run.sh"
-    # GitHub annotates only the first few findings and the summary lists the first 50: keep the full list.
-    - id: report
-      name: Upload the full findings list
-      if: always() && inputs.upload-report == 'true' && steps.check.outputs.report-dir != ''
-      uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        SAER_VERSION: ${{ inputs.version }}
+        SAER_PATH: ${{ inputs.saer-path }}
+      run: bash "$GITHUB_ACTION_PATH/setup.sh"
+    - name: Keep the Saer download between runs
+      if: steps.setup.outputs.version != ''
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      continue-on-error: true
       with:
-        name: saer-findings
-        path: ${{ steps.check.outputs.report-dir }}
-        if-no-files-found: ignore
-    - name: Link the findings in the job summary
-      if: always() && steps.report.outputs.artifact-url != ''
+        path: ${{ steps.setup.outputs.cache }}
+        key: saer-cli-${{ runner.os }}-${{ runner.arch }}-${{ steps.setup.outputs.version }}
+    - id: check
+      name: Check for new problems
       shell: bash
       env:
-        SAER_REPORT_URL: ${{ steps.report.outputs.artifact-url }}
-      run: echo "[Full list of Saer findings, with file and line]($SAER_REPORT_URL)" >> "$GITHUB_STEP_SUMMARY"
+        SAER_VERSION: ${{ steps.setup.outputs.version }}
+        SAER_CACHE: ${{ steps.setup.outputs.cache }}
+        SAER_PATH: ${{ inputs.saer-path }}
+        SAER_PROJECT: ${{ inputs.path }}
+        SAER_BASE: ${{ inputs.base }}
+        SAER_BASELINE: ${{ inputs.baseline }}
+        SAER_CONFIG: ${{ inputs.config }}
+        SAER_FAIL_ON: ${{ inputs.fail-on }}
+        SAER_REPORT: ${{ inputs.report }}
+        SAER_TEAM_TOKEN: ${{ inputs.token != 'unset' }} # only whether it was passed, never its value
+      run: bash "$GITHUB_ACTION_PATH/run.sh"
+    - name: Keep the full report
+      if: always() && inputs.report == 'true' && steps.check.outputs.report-dir != ''
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      continue-on-error: true
+      with:
+        name: saer-report-${{ github.job }}-${{ strategy.job-index }}
+        path: ${{ steps.check.outputs.report-dir }}
+        overwrite: true
+        if-no-files-found: ignore
+    # A fork's token cannot write, and a comment from one is never tried. This never changes the result of the check.
+    - name: Update the pull request comment
+      if: always() && inputs.comment == 'true' && steps.check.outputs.comment-file != '' && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+      shell: bash
+      env:
+        SAER_TOKEN: ${{ inputs.github-token }}
+        SAER_COMMENT_FILE: ${{ steps.check.outputs.comment-file }}
+        SAER_STATUS: ${{ steps.check.outputs.status }}
+        SAER_PULL: ${{ github.event.pull_request.number }}
+      run: node "$GITHUB_ACTION_PATH/comment.cjs"

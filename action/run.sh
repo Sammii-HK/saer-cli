@@ -1,97 +1,65 @@
 #!/usr/bin/env bash
-# The logic of the Saer design guard action. Reads its settings from SAER_ACTION_* variables so the action and the
-# local tests (test/test.sh) run the same code. Never prints the token. Exit code: saer ci's (0, 1 or 2), or 2 when
-# the check could not be started: that is never a clean result.
+# Runs `saer check` and passes its answer on: 0 passed, 1 new problems, 2 could not run. The check writes the annotations and the job summary.
+# A run that ends without the check's own result file did not check anything, whatever its exit code, and is reported as could not run.
 set -uo pipefail
+out="${GITHUB_OUTPUT:-/dev/null}"
+work="$(mktemp -d "${RUNNER_TEMP:-/tmp}/saer-check.XXXXXX")"
+comment="$work/comment.md"
 
-summary="${GITHUB_STEP_SUMMARY:-/dev/null}"
-output="${GITHUB_OUTPUT:-/dev/null}"
-
-# Could not complete: say so in the job summary and the log, set the outputs, exit 2.
 cannot() {
-  echo "::error title=Saer could not run::$1"
-  {
-    echo "### Saer: could not complete"
-    echo
-    echo "$1"
-    echo
-    echo "Nothing was checked. This is not a clean result."
-  } >>"$summary"
-  echo "exit-code=2" >>"$output"
+  printf '## Saer could not check this\n\n> [!WARNING]\n> **%s**\n>\n> Nothing was judged, so this is not a pass.\n' "$1" >"$work/said.md"
+  if ! grep -qs '^## Saer could not check this' "${GITHUB_STEP_SUMMARY:-/dev/null}"; then   # saer may have said why already, in the same place
+    echo "::error title=Saer could not check this::$1"
+    cat "$work/said.md" >>"${GITHUB_STEP_SUMMARY:-/dev/null}"
+  fi
+  { echo "<!-- saer-check ${SAER_KEY} -->"; cat "$work/said.md"; } >"$comment"
+  { echo "status=could_not_run"; echo "exit-code=2"; echo "comment-file=$comment"; } >>"$out"
   exit 2
 }
 
-uname_s="${SAER_ACTION_UNAME_S:-$(uname -s)}"
-uname_m="${SAER_ACTION_UNAME_M:-$(uname -m)}"
-install="${SAER_ACTION_INSTALL:-true}"
+project="${SAER_PROJECT:-.}"
+SAER_KEY="$(printf '%s' "$project" | tr -c 'A-Za-z0-9._/-' '-' | cut -c1-80)"
+[ "$project" = "." ] && SAER_KEY=main
+[ "${SAER_TEAM_TOKEN:-false}" = "true" ] && cannot "This is the free check, and it takes no token. For the Team check with SAER_CI_TOKEN use Sammii-HK/saer-cli/action/team. For the free one take the token line out."
 
-# Saer's protected build runs on macOS on Apple Silicon only. Say so instead of failing inside the installer.
-if [ "$uname_s" != "Darwin" ] || [ "$uname_m" != "arm64" ]; then
-  cannot "Saer needs a macOS runner on Apple Silicon (for example macos-15). This runner is $uname_s $uname_m. Linux, Intel Macs and Windows are not supported yet."
+if [ -n "${SAER_PATH:-}" ]; then
+  command -v "$SAER_PATH" >/dev/null 2>&1 || cannot "There is no saer command at the saer-path this workflow gives."
+  saer=("$SAER_PATH")
+else
+  machine="${SAER_TEST_MACHINE:-$(uname -s) $(uname -m)}"
+  [ "$machine" = "Darwin arm64" ] || cannot "Saer runs on Apple silicon today, and this runner is $machine. Use runs-on: macos-15."
+  command -v npx >/dev/null 2>&1 || cannot "This runner has no Node.js. Add actions/setup-node before this step."
+  [ -n "${SAER_VERSION:-}" ] || cannot "Saer could not be found on npm. Check the version input, and that the runner can reach registry.npmjs.org."
+  export npm_config_cache="${SAER_CACHE}" npm_config_registry="https://registry.npmjs.org"
+  saer=(npx --yes --prefer-offline "saer-cli@${SAER_VERSION}")
 fi
 
-# A fork's pull request must not run with the key: refuse before anything uses it.
-if [ "${SAER_ACTION_EVENT:-}" = "pull_request" ] && [ -n "${SAER_ACTION_HEAD_REPO:-}" ] && [ "${SAER_ACTION_HEAD_REPO}" != "${SAER_ACTION_REPO:-}" ]; then
-  cannot "This pull request comes from a fork (${SAER_ACTION_HEAD_REPO}). Fork jobs are refused before the key is used. A maintainer can check a reviewed branch."
-fi
+args=(check "$project" --sarif "$work/saer.sarif" --comment "$comment")
+[ -n "${SAER_BASE:-}" ] && args+=("--base=${SAER_BASE}")
+[ -n "${SAER_BASELINE:-}" ] && args+=("--baseline=${SAER_BASELINE}")
+[ -n "${SAER_CONFIG:-}" ] && args+=("--config=${SAER_CONFIG}")
+[ -n "${SAER_FAIL_ON:-}" ] && args+=("--fail-on=${SAER_FAIL_ON}")
+[ "${SAER_REPORT:-true}" = "true" ] && args+=("--report=$work/report")
+case "$project" in -*) cannot "The path input is not a folder." ;; esac
 
-if [ -z "${SAER_CI_TOKEN:-}" ] && [ "${SAER_ACTION_ACTOR:-}" = "dependabot[bot]" ]; then
-  cannot "No CI runner key was passed. Dependabot pull requests get their own secrets: add SAER_CI_TOKEN under Dependabot secrets in the repository settings too."
-fi
-[ -n "${SAER_CI_TOKEN:-}" ] || cannot "No CI runner key was passed. Create one with saer ci connect, store it as a repository secret, and pass it as the token input."
-[ -n "${SAER_ACTION_BASE:-}" ] || cannot "No base to compare with. Pass the base input, or run the action on a pull_request event so the base commit is known."
-if ! git -C "${SAER_ACTION_PATH:-.}" rev-parse --verify --quiet "${SAER_ACTION_BASE}^{commit}" >/dev/null 2>&1; then
-  cannot "The base ${SAER_ACTION_BASE} is not in this checkout. Check out with fetch-depth: 0 so the history is there."
-fi
-
-saer="${SAER_ACTION_SAER:-$HOME/.local/bin/saer}"
-if [ "$install" = "true" ]; then
-  if [ ! -x "$saer" ]; then
-    # The same installer the documentation shows. It verifies its own checksum before it runs anything.
-    curl -fsSL https://saer.app/install | sh || cannot "The Saer installer did not complete. Nothing was checked."
-  fi
-  "$saer" login || cannot "saer login with the runner key failed. Check that the key is valid, has not expired and has not been revoked."
-fi
-[ -x "$saer" ] || command -v "$saer" >/dev/null 2>&1 || cannot "No saer executable at $saer. Install Saer first, or leave install as true."
-
-report_dir="${RUNNER_TEMP:-${TMPDIR:-/tmp}}/saer-report"
-mkdir -p "$report_dir"
-
-args=(ci --base "$SAER_ACTION_BASE" --github --markdown "$report_dir/findings.md" --sarif "$report_dir/findings.sarif")
-[ "${SAER_ACTION_STRICT:-false}" = "true" ] && args+=(--strict)
-[ -n "${SAER_ACTION_CONFIG:-}" ] && args+=(--config "$SAER_ACTION_CONFIG")
-# Sending findings to the Saer GitHub App is opt in. Only then is saer asked for the review file, and only if this
-# version of saer has the flag: an older one runs exactly as before.
-report_app="${SAER_ACTION_REPORT_TO_APP:-false}"
-review_file=""
-if [ "$report_app" = "true" ] && "$saer" ci --help 2>&1 | grep -q -- '--review-json'; then
-  review_file="$report_dir/review.json"
-  args+=(--review-json "$review_file")
-fi
-args+=("${SAER_ACTION_PATH:-.}")
-
-# saer ci --github writes the annotations and the job summary itself.
-"$saer" "${args[@]}"
+"${saer[@]}" "${args[@]}"
 code=$?
-
-echo "exit-code=$code" >>"$output"
-echo "report-dir=$report_dir" >>"$output"
-if [ "$report_app" = "true" ]; then
-  # Never changes the result, except that a repository over the App's free limit is skipped, not failed.
-  SAER_ACTION_EXIT_CODE="$code" SAER_ACTION_REVIEW_FILE="$review_file" node "$(dirname "$0")/report.mjs"
-  if [ "$?" = "10" ]; then
-    echo "app-skipped=repo_limit" >>"$output"
-    {
-      echo
-      echo "Saer was skipped for this repository: the repository limit is reached. This pull request was not gated."
-    } >>"$summary"
-    exit 0
+[ -s "$work/saer.sarif" ] || cannot "Saer stopped before it could check anything (exit code $code). The log of this step says why."
+case "$code" in
+  0) status=passed ;;
+  1) status=failed ;;
+  *) status=could_not_run; code=2 ;;
+esac
+{
+  echo "status=$status"
+  echo "exit-code=$code"
+  echo "comment-file=$comment"
+  if [ "$status" != could_not_run ]; then
+    echo "sarif=$work/saer.sarif"
+    echo "new-problems=$(node -e '
+      const r = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).runs[0].results;
+      console.log(r.filter((x) => x.baselineState === "new" && x.level === "error").length)' "$work/saer.sarif")"
   fi
-fi
-if [ "$code" -ge 2 ]; then
-  {
-    echo
-    echo "Saer could not complete the check (exit $code). This is not a clean result."
-  } >>"$summary"
-fi
+  [ -d "$work/report" ] && echo "report-dir=$work/report"
+} >>"$out"
 exit "$code"

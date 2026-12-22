@@ -35,10 +35,10 @@ if (a[0] === "--version") { console.log(${JSON.stringify(FULL_VERSION)}); proces
 console.log("FULL " + a.join(" "));
 `;
 
-function packages({ freeFiles = {}, fullStub = FULL_STUB } = {}) {
+function packages({ freeFiles = {}, fullStub = FULL_STUB, freeVersion = FREE_VERSION } = {}) {
   return {
     freeTgz: tgz({
-      "package.json": [JSON.stringify({ name: "saer-free", version: FREE_VERSION, saerEdition: "free" }), 0o644],
+      "package.json": [JSON.stringify({ name: "saer-free", version: freeVersion, saerEdition: "free" }), 0o644],
       "bin/saer-free.cjs": [FREE_STUB, 0o644],
       "engine-bin/saer-free": ["#!/bin/sh\nexit 0\n# stand-in\n", 0o755],
       ...freeFiles,
@@ -51,13 +51,13 @@ function packages({ freeFiles = {}, fullStub = FULL_STUB } = {}) {
   };
 }
 
-async function world({ launcher, tamper, node = process.execPath, freeFiles, fullStub } = {}) {
+async function world({ launcher, tamper, node = process.execPath, freeFiles, fullStub, freeVersion = FREE_VERSION } = {}) {
   const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "saer-npm-test-")));
   const home = path.join(dir, "home");
   const proj = path.join(dir, "proj");
   fs.mkdirSync(home);
   fs.mkdirSync(proj);
-  const server = await standIn.start({ ...packages({ freeFiles, fullStub }), freeVersion: FREE_VERSION, fullVersion: FULL_VERSION, sessions: [SESSION], tamper });
+  const server = await standIn.start({ ...packages({ freeFiles, fullStub, freeVersion }), freeVersion, fullVersion: FULL_VERSION, sessions: [SESSION], tamper });
   const env = (extra = {}) => ({
     HOME: home, PATH: `${path.dirname(node)}:/usr/bin:/bin`, SHELL: "/bin/zsh", TMPDIR: dir, LANG: "en_GB.UTF-8",
     SAER_DEV_AUTH_URL: server.url, SAER_DEV_ACCESS_PUBLIC_KEY: server.publicKeyPem, ...extra,

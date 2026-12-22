@@ -160,39 +160,33 @@ test("no terminal: nothing asks a question or waits, whatever the command", { sk
   });
 });
 
-test("saer ci signed out says that nothing was checked, and why, in text and in JSON; exit 2", { skip }, async () => {
-  await fresh({}, async (w) => {
-    const r = await w.run(["ci", "--base", "main"]);
-    assert.equal(r.code, 2);
-    assert.match(r.stderr, /^Nothing was checked, so this is not a pass\. saer ci needs an account, and nobody is signed in here\./);
-    const json = JSON.parse((await w.run(["ci", "--json"])).stdout);
-    assert.deepEqual([json.status, json.reason, json.ci.exitCode], ["CI_FAILED", "SIGN_IN_REQUIRED", 2]);
-  });
-});
-
 test("Linux, an Intel Mac and Windows: one sentence for every command that needs the engine, before any question or download", { skip, timeout: 90000 }, async () => {
   const SENTENCE = "Saer's beta runs on macOS with Apple Silicon today. Linux and other platforms are coming.";
   for (const platform of ["linux/x64", "darwin/x64", "win32/x64"]) {
     await fresh({}, async (w) => {
       const run = (args) => w.run(args, { nodeArgs: ["--require", path.join(__dirname, "support/fake-platform.cjs")], extra: { SAER_TEST_PLATFORM: platform } });
-      for (const args of [["scan"], ["fix"], ["init"], ["mcp", "."], ["login"]]) {
+      for (const args of [["scan"], ["fix"], ["mcp", "."], ["login"]]) {
         const r = await run(args);
         assert.deepEqual([r.code, r.stdout, r.stderr.trim()], [1, "", "saer: " + SENTENCE], `${platform} ${args.join(" ")}`);
       }
       assert.equal(JSON.parse((await run(["scan", "--json"])).stdout).message, SENTENCE);
-      const ci = await run(["ci", "--base", "main"]);
-      assert.deepEqual([ci.code, ci.stderr.trim()], [2, "Nothing was checked. " + SENTENCE], platform);
+      for (const args of [["check"], ["ci", "--base", "main"]]) {
+        const r = await run(args);
+        assert.deepEqual([r.code, r.stderr.trim()], [2, `Saer could not check this: ${SENTENCE}\nNothing was checked, so this is not a pass.`], platform);
+      }
+      const init = await run(["init"]);
+      assert.deepEqual([init.code, init.stderr.trim()], [2, `saer: ${SENTENCE} Nothing was written.`], platform);
       assert.equal((await run(["--help"])).code, 0);
       assert.deepEqual(w.server.requests, []);
     });
   }
 });
 
-test("Node older than 18: one sentence with the version found, exit 1, and 2 from saer ci", { skip }, async () => {
+test("Node older than 18: one sentence with the version found, exit 1, and 2 from saer check and saer ci", { skip }, async () => {
   await fresh({}, async (w) => {
     const old = path.join(w.dir, "old-node.cjs");
     fs.writeFileSync(old, 'Object.defineProperty(process.versions, "node", { value: "16.20.2" });\n');
-    for (const [args, code] of [[["scan"], 1], [[], 1], [["ci"], 2]]) {
+    for (const [args, code] of [[["scan"], 1], [[], 1], [["ci"], 2], [["check"], 2]]) {
       const r = await w.run(args, { nodeArgs: ["--require", old] });
       assert.equal(r.code, code);
       assert.equal(r.stdout, "");

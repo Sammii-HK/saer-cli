@@ -20,6 +20,8 @@ const PLATFORMS = {
   "linux-arm64": `${SCOPE}/saer-linux-arm64`,
   "linux-x64": `${SCOPE}/saer-linux-x64`,
 };
+/** The first free engine with `saer check`, and with `saer ci` and `saer init` for someone signed out. A release never ships an older one beside this launcher. */
+const ENGINE_FROM = "0.2.0-free.13";
 const ENTRY = "bin/saer-free.cjs";
 const ENGINE = "engine-bin/saer-free";
 
@@ -66,4 +68,4 @@ function compareFree(a, b) {
   return 0;
 }
 
-module.exports = { bundledFree, compareFree, PLATFORMS, SCOPE };
+module.exports = { bundledFree, compareFree, ENGINE_FROM, PLATFORMS, SCOPE };

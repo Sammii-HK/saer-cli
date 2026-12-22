@@ -20,9 +20,17 @@ function failure(message, base) {
   };
 }
 
-function emitFailure(message, base) {
-  const out = failure(message, base);
-  for (const line of out.annotations) console.log(line);
+/** The same for the free `saer check`, in its own words. The Action looks for this heading, so it does not say it twice. */
+function checkFailure(message) {
+  return {
+    annotations: ["::error title=Saer could not check this::" + data(message)],
+    summary: ["## Saer could not check this", "", "> [!WARNING]", `> **${md(message)}**`, ">", "> Nothing was judged, so this is not a pass.", ""].join("\n"),
+  };
+}
+
+/** `print` is stderr where stdout holds a result: GitHub reads its commands from both. */
+function emit(out, print = console.log) {
+  for (const line of out.annotations) print(line);
   const file = process.env.GITHUB_STEP_SUMMARY;
   if (file) {
     const st = fs.lstatSync(file);
@@ -31,4 +39,6 @@ function emitFailure(message, base) {
   }
 }
 
-module.exports = { failure, emitFailure, escapeData: data, escapeMarkdown: md };
+const emitFailure = (message, base) => emit(failure(message, base));
+
+module.exports = { failure, emitFailure, checkFailure, emit, escapeData: data, escapeMarkdown: md };
