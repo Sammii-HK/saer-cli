@@ -28,7 +28,7 @@ Add `.saer/` to your ignore file if you do not want scans committed. Point agent
 4. If nothing fits, `saer_propose_component` rather than hand-building a one-off.
 5. After writing, call `saer_check_changes` once before finishing. Fix the DRIFT findings on your own lines and look at the REVIEW ones.
 
-CLEAN means no design-system findings on the changed lines. It does not compile, type-check or test the code. UNPARSED means Saer could not read a changed file, and NOT_CHECKED means it checked nothing: neither is a pass.
+CLEAN means no design-system findings on the changed lines, a reuse and consistency signal, not a type, test or review result. It does not compile, type-check or test the code. UNPARSED means Saer could not read a changed file, and NOT_CHECKED means it checked nothing: neither is a pass.
 
 ## The MCP tools
 
@@ -43,7 +43,7 @@ With a design-system package named in `saer.config.json`, `saer_components`, `sa
 ## Run the check headless in CI
 
 - Sign-in is interactive once on a person's machine. A CI job uses a runner key in `SAER_CI_TOKEN`, created with `saer ci connect` or in your [cloud project](https://saer.app/cloud).
-- `saer ci --base origin/<target> --format json` gives the verdict. Exit codes: 0 passes, 1 fails, 2 could not complete.
+- `saer ci --base origin/<target> --format json` gives the verdict. Exit codes: 0 passes, 1 fails, 2 could not complete. A pass is a reuse and consistency signal, not a type, test or review result.
 - `--files` limits the check to named files. `--no-scan` reuses a scan you made earlier in the job and exits 2 if it is out of date. `--max-files` and `--allow-empty` control very large and docs-only changes.
 - `--sarif` and `--format github` add code-scanning and pull-request annotations. See [CI checks](https://saer.app/docs/ci).
 
@@ -53,4 +53,4 @@ The beta runs on Apple Silicon Macs with Node 18 or newer, including the CI runn
 
 Each finding names its fix: the token to use, or the component and its import. An agent applies that itself.
 
-`saer fix` applies only exact, reviewed edits: plain CSS, and in TSX a Tailwind arbitrary value or an inline style value that an existing class or global variable renders identically. It always previews first and keeps a backup ([command reference](https://saer.app/docs/cli)).
+`saer fix` makes the safe repairs: labels, focus rings, reduced-motion fallbacks, and spacing and radius values that equal a token. It previews first, needs no sign-in and keeps a backup ([command reference](https://saer.app/docs/cli)). Names, alt text and contrast are left to you or your agent.

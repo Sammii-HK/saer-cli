@@ -5,9 +5,9 @@ Updated: 2026-10-29
 
 **Short answer.** Check which Saer command you ran and whether your CLI is signed in. A browser sign-in alone does not connect the CLI. Use the full scan command when you want the complete beta output, and send feedback if a problem remains.
 
-## I only see a free preview
+## I only see a free scan
 
-A free preview is deliberately limited. Beta access includes full local scans, reports, the design-system reference and all 23 MCP tools. Check your CLI account, then request a full scan:
+The free scan lists findings unfiltered. It does not say which to act on first and does not check components. Signing in adds both; the 23 MCP tools need Pro or Team. Check your CLI account, then request a full scan:
 
 Check access and require a full scan:
 

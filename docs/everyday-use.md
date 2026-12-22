@@ -19,7 +19,7 @@ Run `/scan`, then `/overview` for coverage and next steps. Explore `/tokens colo
 
 Use `/check src/App.tsx` for a file or `/changes` for changed lines, then `/report` for the complete HTML report. Interactive scans keep you in the terminal; `/report` opens the browser when you choose. `/ci main` runs a full comparison against a local base branch. Read [CI checks](https://saer.app/docs/ci) before wiring it into a workflow.
 
-`/status` checks access, `/docs` opens this guide, `/feedback` shares an idea and `/bug` reports a problem. `/help` lists commands and `/exit` returns to your shell. `/scan` never silently falls back to the free preview. `/free` is the explicit offline preview.
+`/status` checks access, `/docs` opens this guide, `/feedback` shares an idea and `/bug` reports a problem. `/help` lists commands and `/exit` returns to your shell. `/scan` never silently falls back to the free scan. `/free` is the explicit offline preview.
 
 Feedback commands open a browser form; you review and send the message yourself. They do not upload reports, code or logs. Run `saer update` to refresh the signed launcher and engine together. Your sign-in and project connections are preserved.
 
@@ -27,7 +27,7 @@ Feedback commands open a browser form; you review and send the message yourself.
 
 The full scan, `/overview`, local reference and agent overview share evidence-led next actions. Follow the relevant finding or review the local proposal linked from `/report`. Existing systems get an adoption plan; projects with no established token declarations can get a review-only foundation starter. Proposed choices, observed colours and unknown evidence stay distinct.
 
-For supported same-file CSS colour-token reuse, use `/fix` or `/fix path/to/styles.css`. Saer previews the diff and asks before applying exactly that plan, then refreshes the local scan. Keep the backup ID; `/undo BACKUP_ID` previews the reverse diff and asks before restoring. See [reviewed fixes](https://saer.app/docs/fixes) for scope, recovery and command-line approval.
+For the safe repairs, run `npx saer-cli@latest fix` in your project folder. It previews labels, focus rings, reduced-motion fallbacks and exact spacing and radius tokens, and writes only when you add `--write`. See [safe fixes](https://saer.app/docs/fixes) for scope and undo.
 
 Ask your connected agent to adapt only approved choices, then run project tests and Saer's changed-line checks. No export, cloud upload or repeated connection is required. A later scan does not count unadopted suggestions as part of your system, and your edits or review notes are preserved.
 
@@ -41,7 +41,7 @@ Run another full scan:
 $ ~/.local/bin/saer scan --full
 ```
 
-In an interactive terminal the report opens in your browser; without a terminal, in CI or with `SAER_NO_OPEN` set, it does not, and Saer prints where it is. Each scan refreshes the output in `.saer/`; save a copy outside that folder before scanning if you want to keep an earlier report. `--full` refuses to run without premium access rather than producing a free preview.
+In an interactive terminal the report opens in your browser; without a terminal, in CI or with `SAER_NO_OPEN` set, it does not, and Saer prints where it is. Each scan refreshes the output in `.saer/`; save a copy outside that folder before scanning if you want to keep an earlier report. `--full` refuses to run without premium access rather than producing a free scan.
 
 ## Investigate a finding
 

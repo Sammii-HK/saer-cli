@@ -31,7 +31,7 @@ const SESSION_TOKEN = /^[A-Za-z0-9._~-]{16,4096}$/;
 // What needs no account, and what signing in adds: one wording for the launcher, the installer and `saer whoami`.
 const FREE_LINE = "Free with no sign-in: saer scan, its report and saer fix.";
 /** What a grant holds, in the words of the site. An id this launcher does not know is left out. */
-const HOLDS = [["scan.full", "full scans"], ["report.export", "their reports"], ["agents.local", "agent tools, CI checks and cloud history"], ["registry.team", "the Team features"]];
+const HOLDS = [["scan.full", "full scans"], ["report.export", "their reports"], ["agents.local", "agent tools"], ["agents.local", "CI checks"], ["agents.local", "cloud history"], ["registry.team", "the Team features"]];
 const SIGN_IN_ADDS = "Signing in (saer login) adds which findings to act on first, component checks, agent tools and saer ci.";
 const FREE_PLAN_LINE = "Free plan: full local scans and reports. Agent tools, CI and cloud history need Pro: saer.app/billing";
 /** Why the account service refused a status check, in words a first-time user can act on. */

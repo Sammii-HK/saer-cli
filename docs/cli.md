@@ -13,7 +13,7 @@ Scan the current folder or a path:
 $ saer scan [path]
 ```
 
-- `--full` requires premium access and never falls back to the free preview: run `saer login` first, or it exits 3 with `Full reports and exports need premium access`. `--free` is the offline colour preview, with no account.
+- `--full` requires premium access and never falls back to the free scan: run `saer login` first, or it exits 3 with `Full reports and exports need premium access`. If you are signed in, add `--free` to run the free scan.
 - `--design-system-package <name>` reads that installed package for this scan only and writes nothing. Repeat it for more than one package ([installed packages](https://saer.app/docs/stacks)).
 - `--json` prints a machine-readable summary instead of the report text. `--output <dir>` changes where the scan lives (default `.saer`). `--no-open` does not open the HTML report. Without it, the report opens only in an interactive terminal: not when output is not a terminal, when `CI` is set to anything but empty, `0` or `false`, or when `SAER_NO_OPEN` is set. Saer then prints one line saying where the report is.
 - `--advisories` also lists the advisory tier. `--all-tiers` lists every tier, inventory included. `--all-findings` lists every finding in the default list instead of grouping repeats ([tiers](https://saer.app/docs/findings)).
@@ -33,7 +33,7 @@ $ saer scan-folder <dir>
 Repositories are scanned one at a time. The result is one line each, a total and a summary file (`summary.json` and `summary.md`), written to `<dir>/.saer-folder` unless you pass `--out`, never inside a repository.
 
 - `--only <name>` scans just the named repository (repeatable). `--timeout <seconds>` limits each repository (default 600): a slow one is a line in the table, not the end of the run.
-- `--json` prints the summary as JSON. `--advisories` or `--all-tiers` count and show more tiers. `--free` or `--full` pass through to each scan.
+- `--json` prints the summary as JSON. `--advisories` or `--all-tiers` count and show more tiers. `--full` passes through to each scan.
 - Exit codes: 0 all scanned, 1 a repository needs a choice (or none found), 2 a timeout or failed scan, 3 access.
 
 ## Set up a project and connect agents
@@ -63,19 +63,25 @@ $ saer ci --history 50
 - With a design-system package named, hand-built UI and raw colours against it are listed as items to review, with the import line, in text, `--json`, `--markdown` and `--github` output. They never block unless `guard.blockPackageAdvisories` is `true` and the rule is set to `block` in the policy file.
 - `saer ci connect` creates this repository's CI runner key and stores it as its secret (needs the `gh` CLI).
 
-Exit codes: 0 passes, 1 fails, 2 could not complete. Exit 2 is never a clean result. See [CI checks](https://saer.app/docs/ci) for the policy file, exceptions and the GitHub workflow.
+Exit codes: 0 passes, 1 fails, 2 could not complete. Exit 2 is never a clean result, and a pass means no new drift in the diff: a reuse and consistency signal, not a type, test or review result. See [CI checks](https://saer.app/docs/ci) for the policy file, exceptions and the GitHub workflow.
 
 ## Preview and apply fixes
 
-Preview exact value-to-token edits:
+Preview the safe repairs, and write them when you ask:
 
 ```
-$ saer fix [project] [--file path] [--changed [--base REF]] [--px-to-rem] [--json]
+$ saer fix [project] [--file path] [--changed [--base REF]] [--matches] [--write [--branch [NAME]]]
 ```
 
-`saer fix` never changes source by default. With no scope it covers same-file plain CSS. With `--file` or `--changed` it also covers TSX: a Tailwind arbitrary value becomes a named class only when your own scale renders it identically, and an inline style value becomes `var(--token)` only when a global CSS variable holds exactly that value. Anything else is left alone, with the reason.
+Free, with no sign-in, and it works offline. `saer fix` writes nothing by default. It previews labels tied to their fields, focus rings, reduced-motion fallbacks, and spacing and radius values that equal a token. Names, alt text and contrast are suggestions: `--suggestions` shows them all, and no flag writes them.
 
-Apply the reviewed preview with `--apply --reviewed SHA256`. Undo with `--restore BACKUP_ID`, then apply that reviewed undo the same way. Run your build and tests afterwards. See [reviewed fixes](https://saer.app/docs/fixes).
+- `--write` applies the repairs. It needs a clean git tree, or `--allow-dirty`. `--write --branch` puts them on a new branch as one commit, runs your hooks and never pushes.
+- `--matches` also swaps hand-written colours for a token of exactly the same value. A colour that is only close is never written.
+- `--file` and `--changed` narrow the scope. `--diff` prints whole diffs, and `--json` prints the plan for a script.
+- `--px-to-rem` also allows a px class value to become a rem step, which follows the reader's text size.
+- `--restore BACKUP_ID` previews an undo; add `--apply --reviewed SHA256` with the SHA it prints to apply it.
+
+Run your build and tests afterwards. See [safe fixes](https://saer.app/docs/fixes).
 
 ## Record decisions
 

@@ -37,9 +37,9 @@ The id is printed beside each finding in `report.md`. The record goes to `.saer/
 
 - Vendored libraries, minified bundles and generated code are skipped by default. The scan says how many. `--include-vendored` judges them.
 - A repository root with several applications scans one and tells you the others exist. `--all` scans every one.
-- Angular projects are read as stylesheets only, and the scan says so. Component templates in Astro, Svelte, Vue and similar are read as places components are used.
+- Angular components are read for their stylesheets, inline styles and templates loaded with `templateUrl`; findings from Angular Sass and inline styles are advisory only. Component templates in Astro, Svelte, Vue and similar are read as places components are used.
 - A scan or `saer ci` that checked nothing is never reported clean: `saer ci` exits 2 with the reason, or 0 when you pass `--allow-empty`.
-- Components in an installed package are read only when you name the package. A package read in part, or one Saer cannot read (Yarn Plug'n'Play, no type declarations), says so ([stacks](https://saer.app/docs/stacks)).
+- Components in an installed package are read only when you name the package. A package read in part, or one Saer cannot read, says so and why ([stacks](https://saer.app/docs/stacks)).
 
 ## How accurate is it
 
@@ -51,4 +51,4 @@ On 70 public repositories we never tuned on, picked by a rule written before any
 - Findings about installed packages were judged separately, on an earlier engine: 82 of 91 true, 6 low value and 3 false. That set covers four real apps that use Mantine, Chakra and HeroUI, so it shows the reading is mostly right, not that every package reads well.
 - The figures are for the engine as scanned one version before this release. Two default-list changes made since (the focus-ring rule moved to advisory, and icon-only components without a name moved into the default list) are not measured.
 - Saer reads a package from `node_modules` only. It is a beta for Apple Silicon Macs with Node 18 or newer, and `saer scan --full` needs `saer login` first.
-- Some false findings come from patterns not yet fixed, for example a component reached through a directory `index.ts` re-export. Mark one with `saer wrong`.
+- Some false findings come from patterns not yet fixed, for example a component reached through a directory `index.ts` re-export. Mark one with `saer wrong`. Each set has its own method, intervals and limits on the [accuracy page](https://saer.app/accuracy).

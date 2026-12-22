@@ -34,7 +34,7 @@ You can explicitly retry with saer cloud sync. This is recovery, not a step requ
 
 Only the fixed approved summary fields are sent. Source code, paths, component names, token values and full reports are excluded and refused by the summary API. Unknown counts stay unknown. A future expansion of the field policy requires another review.
 
-Run saer cloud disconnect to stop local automatic sync. For CI, revoke the runner key to stop its future access and create a key without automatic history if you only want local job results. Keys are hashed and project-scoped. Beta keys expire within 30 days or the trial. When paid plans open, paid connections will survive renewals while every operation still checks current access. They cannot read history or manage accounts. They are bearer credentials, so keep them out of untrusted fork jobs.
+Run saer cloud disconnect to stop local automatic sync. For CI, revoke the runner key to stop its future access and create a key without automatic history if you only want local job results. Keys are hashed and project-scoped. A key made while your access is included expires within 30 days or when that access ends. On a paid plan a key stays valid while the plan is active and survives renewals, and every operation still checks current access. They cannot read history or manage accounts. They are bearer credentials, so keep them out of untrusted fork jobs.
 
 ## Read history in context
 

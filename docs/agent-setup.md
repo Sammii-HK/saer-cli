@@ -15,7 +15,7 @@ Stop and ask me when the page says a person must act. Do not push, merge or
 change repository secrets. When you finish, send the report the page asks for.
 ```
 
-You do three things yourself: sign up at [saer.app/beta](https://saer.app/beta) (access is free while you try it), approve the sign-in code on any device with a browser, and decide whether the pull-request check goes into the repository. Everything else the agent does. If the project uses a private design-system package, install it the way your team already does (for example your AWS CodeArtifact login, then `npm install`) before the agent starts: Saer reads the installed copy and never logs in to a registry.
+You do three things yourself: sign up at [saer.app/beta](https://saer.app/beta) (the free scan needs no account; the agent tools need [Pro or Team](https://saer.app/pricing)), approve the sign-in code on any device with a browser, and decide whether the pull-request check goes into the repository. Everything else the agent does. If the project uses a private design-system package, install it the way your team already does (for example your AWS CodeArtifact login, then `npm install`) before the agent starts: Saer reads the installed copy and never logs in to a registry.
 
 Before you start: an Apple Silicon Mac with Node 18 or newer. The beta does not run on Intel Macs, Linux or Windows yet, including CI runners. Saer reads your code locally with no model and uploads nothing ([privacy](https://saer.app/docs/privacy-and-security)).
 
@@ -37,12 +37,16 @@ Expect `Darwin arm64`, Node 18 or newer, and a repository path. If the platform 
 
 ## Step 2: install
 
-Install and check:
+Run without installing, or add it to a project:
 
 ```
+$ npx saer-cli@latest scan
+# or add it to a project:
+$ npm i -D saer-cli
+$ npx saer-cli@latest scan
+$ npx saer-cli@latest doctor
+# older curl installer:
 $ curl -fsSL https://saer.app/install | sh
-$ ~/.local/bin/saer --version
-$ ~/.local/bin/saer doctor
 ```
 
 Expect a version line and `Looks good`. The first run sets up a local environment and takes 10 to 20 seconds. If `saer` is not found in a new shell, use `~/.local/bin/saer` or ask the person to open a new terminal tab. If `doctor` names a problem, report it as written.
@@ -58,7 +62,7 @@ $ saer login --no-browser
 
 Do this before step 4. On a machine that is not signed in, `saer scan --full` stops with `Full reports and exports need premium access` and exit code 3, and writes no report. If `whoami` exits 1 with a message containing `sign_in_required`, you are not signed in. Run `saer login --no-browser` in the background with its output redirected to a file. It uses a device code and needs no browser on the machine: it prints two lines, `Open <address>` and `Check that the page shows this terminal's code: <CODE>`, then keeps waiting for up to ten minutes. Read the file for both. STOP: give the person the address and the code exactly as printed, and tell them to open the address on any device (a phone is fine), check the code matches, and approve. Only the account owner, signed in, can approve it. Do not stop the command while you wait. When the output says `Signed in`, run `saer whoami` to confirm.
 
-The person needs a beta account first, at [saer.app/beta](https://saer.app/beta). Access is free while you try it. Do not try to approve the code, read their email or use their credentials: Saer is built so that only the account owner can approve a sign-in.
+The person needs an account first, at [saer.app/beta](https://saer.app/beta). The agent tools need Pro or Team; the free scan needs no account and does not include them ([pricing](https://saer.app/pricing)). Do not try to approve the code, read their email or use their credentials: Saer is built so that only the account owner can approve a sign-in.
 
 A beta account has one connected CLI sign-in at a time. If the command says the beta already has a connected CLI, the person disconnects the other one at [saer.app/beta](https://saer.app/beta) and you run `saer login --no-browser` again. A CI job does not use this sign-in: it uses its own runner key (step 10).
 
@@ -72,7 +76,7 @@ $ saer scan --full --no-open
 
 Always pass `--no-open`. Newer builds already skip opening `report.html` when there is no terminal, when `CI` is set or when `SAER_NO_OPEN` is set, but older builds open a browser and the flag works on every build. Expect a summary and the paths of `report.md`, `system.json` and `reference.md` under `.saer/`. At a repository root with several applications, Saer scans one and names the others: run `saer scan --all` or scan the application folder you were asked about. The run time is the last line. Add `.saer/` to `.gitignore` unless the person wants scans committed, and tell them you did.
 
-If the project takes its components from an installed design-system package, the scan prints a line such as `Is @acme/ui your design system?` with the exact `saer.config.json` lines to use. To read the package for one run, pass its name: `saer scan --full --no-open --design-system-package @acme/ui` (repeat the flag for more than one package). To keep it for every scan and for CI, `saer init --design-system-package @acme/ui` writes `{ "designSystem": { "packages": ["@acme/ui"] } }` into `saer.config.json`: ask the person before you add that file to the repository. The package must already be in `node_modules`. If the scan says Yarn Plug'n'Play is not supported, nothing was read from the package: say so ([stacks](https://saer.app/docs/stacks)).
+If the project takes its components from an installed design-system package, the scan prints a line such as `Is @acme/ui your design system?` with the exact `saer.config.json` lines to use. To read the package for one run, pass its name: `saer scan --full --no-open --design-system-package @acme/ui` (repeat the flag for more than one package). To keep it for every scan and for CI, `saer init --design-system-package @acme/ui` writes `{ "designSystem": { "packages": ["@acme/ui"] } }` into `saer.config.json`: ask the person before you add that file to the repository. The package must already be installed. In a Yarn Plug'n'Play project Saer finds it through the `.pnp.cjs` map. If the scan says it could not read the package, nothing was read from it: say so ([stacks](https://saer.app/docs/stacks)).
 
 ## Step 5: read the result
 
@@ -148,7 +152,7 @@ A new pull request then runs `saer ci` against the target branch. Details, the p
 
 ## What only a person decides
 
-- Getting beta access and approving the sign-in code.
+- Signing up, choosing a plan and approving the sign-in code.
 - Whether the pull-request check, the workflow file and the `SAER_CI_TOKEN` secret go into the repository.
 - Whether `AGENTS.md` or `CLAUDE.md` changes, whether `.mcp.json` is committed with `--shared`, whether `saer.config.json` (which names the design-system package) is committed, and whether scan output is committed.
 - Accepting an existing finding as an exception, which needs a reason in the policy file ([CI checks](https://saer.app/docs/ci)).

@@ -27,7 +27,7 @@ Coverage limits and unknowns stay visible, as in the report. Open `.saer/report.
 
 1. Connect your coding agents. Saer lists Claude Code, Cursor and Codex, marks the ones it finds on your machine, and connects the ones you choose. To check, change or remove one connection later, use `saer agent` ([agent setup](https://saer.app/docs/agents)).
 2. Add the Saer section to your agent instructions: three lines in `AGENTS.md`, or `CLAUDE.md` if that is the file you have, telling the agent to ask Saer before building UI and to check its changes before finishing.
-3. Add the pull-request check: a GitHub workflow that runs `saer ci` on every pull request, and a `saer.config.json` with the default policy. Raw values equal to a token and hand-built UI where your component exists block; set a rule to `warn` to change that. The workflow needs a CI runner key stored as a repository secret: see [CI checks](https://saer.app/docs/ci).
+3. Add the pull-request check: a GitHub workflow that runs `saer ci` on every pull request, and a `saer.config.json` with the default policy. Raw values equal to a token block; the policy it writes starts hand-built UI where your component exists as `warn`, so set it to `block` when you trust it. The workflow needs a CI runner key stored as a repository secret: see [CI checks](https://saer.app/docs/ci).
 
 Each step is a separate question. A file that is already there is kept and says so. Running `saer init` again updates the Saer section in place rather than adding a second one.
 

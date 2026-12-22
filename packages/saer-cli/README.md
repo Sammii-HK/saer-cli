@@ -117,13 +117,11 @@ Saer is a focused checker, not a full audit: it misses things, and an empty repo
 
 macOS on Apple Silicon today, with Node 18 or newer. Linux is next and its build is in progress. On any other system the package installs, and `saer` says plainly that the beta does not run there yet.
 </details>
-
 <details>
 <summary><b>What does installing it do?</b></summary>
 
 Nothing runs at install time: no postinstall script and no network call. It does not edit your shell profile; npm puts `saer` on your PATH. The free engine arrives with the install, in a package for your platform that npm picks for you (`@lunar-computing/saer-darwin-arm64` on an Apple Silicon Mac). If that package is not there, for example because optional packages are switched off, the first `saer scan` or `saer fix` downloads the engine from saer.app instead, checks it against a signed manifest and a SHA-256, and keeps it in a private folder under `~/.local/share/saer`. `npm install -g saer-cli@latest` updates the launcher and `saer update` updates the engine.
 </details>
-
 <details>
 <summary><b>Does it upload my code?</b></summary>
 
@@ -140,14 +138,12 @@ Open under the MIT licence: this launcher package, the [GitHub Action](https://g
 
 - `saer fix` is free, with no sign-in. It previews first, and can be undone.
 - `npx saer-cli@latest scan` is the one command to start with. A mistyped command names the nearest one, and help fits one screen.
-- Scans are faster: a project of 3,512 files went from 64 seconds to 40, and one of 162 files from 4.6 to 3.2.
-- The report groups the same problem into one entry, and lists possible colour matches apart.
-- Every next step can be copied, also when you use npx, and the counts in the report add up.
+- Scans take about a third less time: 37% less on a project of 3,512 files, 30% less on one of 162.
+- The report groups the same problem into one entry, and lists possible colour matches apart. Every next step can be copied, also when you use npx.
 - Fewer false alarms on clicks, focus, contrast, names and copied-in libraries.
-- Every release's changes, newest first, are in [CHANGELOG.md](CHANGELOG.md). The same file is inside the installed package, at `node_modules/saer-cli/CHANGELOG.md`.
+- Every release's changes, newest first, are in [CHANGELOG.md](https://github.com/Sammii-HK/saer-cli/blob/main/packages/saer-cli/CHANGELOG.md). The same file is inside the installed package, at `node_modules/saer-cli/CHANGELOG.md`.
 
 ## Star, contribute, report
 
 **Star the repo.** If Saer is useful to you, [a star on GitHub](https://github.com/Sammii-HK/saer-cli) helps other people find it. That is all it is for: nothing is offered in return.
-
 Contributions to the open parts are welcome: see [CONTRIBUTING.md](https://github.com/Sammii-HK/saer-cli/blob/main/CONTRIBUTING.md). To report a security problem, see [SECURITY.md](https://github.com/Sammii-HK/saer-cli/blob/main/SECURITY.md). To build the launcher from source, see [`packages/saer-cli`](https://github.com/Sammii-HK/saer-cli/tree/main/packages/saer-cli). Licence: MIT for this launcher. The analysis engine in the platform packages is free to use under the Saer free-to-use licence, not MIT.

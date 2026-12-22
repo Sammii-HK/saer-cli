@@ -113,6 +113,8 @@ This release replaces the colour only free preview with a wide free scan, and th
 
 ## 0.2.0-beta.10
 
+This version was prepared but never published on npm. What it lists arrived with 0.2.0-beta.11.
+
 This release moves the free preview engine into the install itself and brings the launcher level with the beta 10 engine.
 
 ### Added

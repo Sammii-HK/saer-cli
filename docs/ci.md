@@ -25,7 +25,7 @@ Machine-readable CI result:
 $ saer ci --base main --json
 ```
 
-- Exit 0: no changed source lines, or no blocking findings. Review findings stay visible as advisory results.
+- Exit 0: no changed source lines, or no blocking findings. Review findings stay visible as advisory results. A pass is a reuse and consistency signal, not a type, test or review result.
 - Exit 1: a blocking finding (by default, a raw value equal to a token or a variant the component does not declare), or any finding under `--strict`.
 - Exit 2: the check could not complete, including missing access, missing base, unavailable analysis, a configuration error such as an allow entry without a reason, parse failures or unexamined files. Do not treat this as a clean result.
 
@@ -128,7 +128,7 @@ This advisory appears in the normal CI result and GitHub summary, in saer_check_
 
 Use an Apple Silicon Mac runner with Node 18 or newer and git. The template uses GitHub’s standard macos-15 Apple Silicon runner for public or private repositories. Runner use can consume included minutes or incur GitHub charges. Review your GitHub usage and spending settings before enabling a workflow. Earlier macos-14 templates need updating: [GitHub retires that image on 2 November 2026](https://github.com/actions/runner-images/issues/13518). Linux and Intel runners are not supported by this build.
 
-Create a CI runner key in [your cloud project](https://saer.app/cloud), then store it as the SAER_CI_TOKEN GitHub repository secret. Review the workflow once before enabling it. Normal trusted same-repository pull requests then run automatically, with no owner approval for every job. Keys are shown once, stored as hashes and can be revoked. Beta keys expire within 30 days or the trial. When paid plans open, paid connections will survive renewals while every operation still checks current access. They permit full analysis and uploads to their own cloud project, but cannot read cloud history or manage accounts. They are bearer credentials, not bound to GitHub workload identity; never expose them to untrusted branches or fork jobs.
+Create a CI runner key in [your cloud project](https://saer.app/cloud), then store it as the SAER_CI_TOKEN GitHub repository secret. Review the workflow once before enabling it. Normal trusted same-repository pull requests then run automatically, with no owner approval for every job. Keys are shown once, stored as hashes and can be revoked. A key made while your access is included expires within 30 days or when that access ends. On a paid plan a key stays valid while the plan is active and survives renewals, and every operation still checks current access. They permit full analysis and uploads to their own cloud project, but cannot read cloud history or manage accounts. They are bearer credentials, not bound to GitHub workload identity; never expose them to untrusted branches or fork jobs.
 
 `saer init` offers to add the workflow and a `saer.config.json` for you ([saer init](https://saer.app/docs/init)). To do it by hand, download the [reviewable GitHub workflow](https://saer.app/install/saer-github.yml) and review it before copying into .github/workflows/saer.yml. It uses pinned actions, checks out the PR head with an explicit base, disables persisted checkout credentials, installs the protected engine without browser sign-in, and runs saer ci --github. It does not install project dependencies, execute project scripts, upload reports or post PR comments.
 
@@ -136,7 +136,7 @@ If you enabled automatic summary history when creating the CI key, each full sca
 
 The template refuses fork jobs instead of silently reporting a clean check. Use a repository whose workflow authors and write-access contributors you trust with this scoped key. Keep workflow changes under review and use CODEOWNERS where appropriate. The template does not use pull_request_target. An organisation can add its own environment approval policy, but it is not required by the normal Saer flow. Once verified in your repository, make Saer drift gate a required status check in your branch rules. Keep an explicit exception/review policy for cases that need human judgement.
 
-Revoke a runner key in [your cloud project](https://saer.app/cloud). Trial expiry and revocation fail premium checks instead of falling back to a free preview. Manage your separate interactive installation on [your beta page](https://saer.app/beta).
+Revoke a runner key in [your cloud project](https://saer.app/cloud). Trial expiry and revocation fail premium checks instead of falling back to a free scan. Manage your separate interactive installation on [your beta page](https://saer.app/beta).
 
 ## Use the same loop with your agent
 

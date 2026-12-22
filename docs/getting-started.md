@@ -3,39 +3,49 @@
 Source: https://saer.app/docs/getting-started
 Updated: 2026-11-18
 
-**Short answer.** Install Saer once, then run `saer scan --free` in your project with no account. The preview shows up to five exact colour-drift findings and stays offline after installation. For complete analysis, accept the beta terms at /beta and run `saer login`, then `saer init` in your project: it scans, shows the system it found and offers to connect your coding agents and pull-request check.
+**Short answer.** Run `npx saer-cli@latest scan` in your project with no account and no login, online or offline. The free scan checks names and keyboard access, contrast and focus, alt text and motion, and spacing, radius and type written by hand, and lists every finding by severity. Colours that equal a token, or come close, are listed apart as possible matches. `npx saer-cli@latest fix` previews the safe repairs, also with no account. To see which findings to act on first, and for component and CI checks, accept the beta terms at /beta and run `saer login`, then `saer init` in your project: it scans, shows the system it found and offers to connect your coding agents and pull-request check.
 
 ## 1. Check the requirements
 
-- A Mac with Apple Silicon (M1 or later). Intel Macs, Linux and Windows are not in the beta yet.
+- A Mac with Apple Silicon (M1 or later). Intel Macs are not supported. Linux and Windows are coming, with no dates promised.
 - Node 18 or newer.
-- No Python installation or repository access. Installation and updates need internet once to download verified software. Free scans then work offline; premium use needs internet for account checks.
+- No Python installation or repository access. The free scan needs the internet only to fetch the package from npm; the engine is bundled, so scanning itself works offline. Signing in and the features behind it need internet for account checks.
 
-## 2. Install and try it free
+## 2. Run the free scan
 
-Install the launcher and the separate free engine. No account, key or beta agreement is required for the limited free preview. Open a new Terminal tab if the installer asks you to, then run the scan from your project folder.
+The launcher is MIT licensed, and the engine ships in a separate platform package that is free to use. No account, key or beta agreement is required, and nothing opens a browser unless you ask. Run the scan from your project folder.
 
-Install Saer:
+Run the free scan:
 
 ```
+$ npx saer-cli@latest scan
+# or add it to the project:
+$ npm i -D saer-cli
+$ npx saer-cli@latest scan
+# older curl installer:
 $ curl -fsSL https://saer.app/install | sh
 ```
 
-In Terminal, open the folder containing your project. Run this from that folder:
+The scan runs on your machine and never uploads code. Saer sends anonymous counts of use, never code, and tells you before the first one. You can turn them off. To turn them off, run saer telemetry off, or set SAER_NO_TELEMETRY=1 (DO_NOT_TRACK=1 works too). See [how Saer handles your code](https://saer.app/docs/privacy-and-security#anonymous-counts).
 
-Run a free scan in your project:
+Without an account, `saer scan` runs the free scan and prints the findings in Terminal, grouped by kind with the highest severity first, uncapped and unfiltered. It writes summary.json, report.md and a designed report.html inside .saer. It checks names and keyboard access, contrast and focus, alt text and motion, flags spacing, radius and type written by hand where a token holds the value, and flags values off the scale where one is declared. Colours that equal a token, or come close, are possible matches: they have their own section and are not in the count. Use `saer` and `/free`, then `/report` if you prefer the interactive workspace.
+
+## Fix the safe ones
+
+Still with no account: preview the repairs Saer can make without guessing, then write them on a new branch. Each is a small edit such as tying a label to its field or using the token that holds the value. Names, alt text and contrast are listed for you to decide.
+
+Preview the safe fixes, then write them on a new branch:
 
 ```
-$ saer scan
+$ npx saer-cli@latest fix
+$ npx saer-cli@latest fix --write --branch
 ```
 
-The launcher sends anonymous daily counts of installs and free scans, with no code, paths, names or identifiers, and says so once the first time. Set `SAER_NO_TELEMETRY=1` (or `DO_NOT_TRACK=1`) to turn them off. See [how Saer handles your code](https://saer.app/docs/privacy-and-security#anonymous-counts).
-
-Without an account, `saer scan` runs the free preview (`saer scan --free` does the same thing explicitly) and prints the top findings in Terminal. The free preview writes summary.json, report.md and a designed report.html inside .saer. It shows up to five exact colour replacements, source context and coverage limits. It does not provide the full system model, reference, component analysis, agent tools or CI access. Use `saer` and `/free`, then `/report` if you prefer the interactive workspace.
+See [safe fixes](https://saer.app/docs/fixes) for what is covered, and how to undo.
 
 ## 3. Sign in
 
-Run `saer login`, or [sign in on saer.app](https://saer.app/beta), and accept the terms. Access is free while you try it, including the agent tools, with no card. Full local scans and reports stay free; agent tools, CI and cloud history need Pro once your free access ends. Run `saer login` before `saer scan --full`: without it the full scan stops with "Full reports and exports need premium access" (exit code 3). On a machine with no browser, `saer login --no-browser` prints an address and a device code to approve on another device. Saer verifies and downloads the separate protected engine automatically; there is no ZIP or repository invitation.
+Run `saer login`, or [sign in on saer.app](https://saer.app/beta), and accept the terms. Signing in adds which findings to act on first, component checks, CI checks, the GitHub App and team features. Checkout is closed for now, so nothing is charged. See [plans](https://saer.app/pricing). Run `saer login` before `saer scan --full`: without it the full scan stops with "Full reports and exports need premium access" (exit code 3). On a machine with no browser, `saer login --no-browser` prints an address and a device code to approve on another device. Saer verifies and downloads the separate protected engine automatically; there is no ZIP or repository invitation.
 
 Connect once and run full analysis:
 
@@ -44,7 +54,7 @@ $ saer login
 $ saer scan --full
 ```
 
-Full beta includes every implemented local analysis domain, detailed reports, reference.md, all 23 coding-agent tools and optional CI/cloud history. Run another scan after signing in; an existing free report does not expand automatically.
+Signing in adds which findings to act on first, component checks and CI checks, with detailed reports and reference.md. Pro and Team add all 23 coding-agent tools and cloud history. Run another scan after signing in; an existing free report does not change automatically.
 
 - `saer scan ./apps/web` scans a path; in a monorepo Saer finds the workspace root and the relevant packages.
 - `--output <dir>` writes the report somewhere other than `.saer`.

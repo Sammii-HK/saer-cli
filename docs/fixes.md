@@ -1,74 +1,75 @@
-# Preview, apply and undo CSS fixes
+# Safe fixes: preview, write and undo
 
 Source: https://saer.app/docs/fixes
-Updated: 2026-10-31
+Updated: 2026-12-28
 
-**Short answer.** Use `/fix` in the workspace to preview supported CSS edits and confirm before applying. The command-line equivalent is `saer fix`, which previews by default. Applying requires the exact reviewed SHA. Saer then rescans; you still run your own build, tests and visual checks.
+**Short answer.** Run `npx saer-cli@latest fix` to preview the repairs Saer can make without guessing. Nothing is written until you add `--write`. It needs no account, works offline, and every write can be undone.
 
-## What this can change
+## What it repairs, and what it leaves to you
 
-This fixes a narrow case: a plain CSS colour literal that exactly matches one unambiguous token declared in `:root` in the same file. Review the proposed replacement and its context before approval. No semantic role, brand intention or theme mapping is guessed.
+- Labels: a loose label is tied to the field beside it.
+- Focus: a control that hides its outline gets the focus ring your project already uses. If your project has no ring in regular use, Saer leaves it alone and says so.
+- Motion: animation with no reduced-motion fallback gets one.
+- Spacing and radius: a value that equals a token is swapped for that token.
 
-TSX, JavaScript, Tailwind classes/configuration, SCSS, CSS modules, themed or ambiguous contexts, components and refactors are outside automatic-fix scope. Unsupported-file coverage is not a finding count. No supported edits does not mean the project is clean.
+Names for icon buttons, alt text and contrast need a person. Saer lists them, sometimes with a ready diff, and no flag writes them.
 
-These CSS opportunities are separate from the existing report's exact-drift policy, which excludes stylesheet occurrences from that count. Report drift counts can stay unchanged after a successful edit. Use the preview, source diff and fresh scan together.
+It writes `.css`, `.scss`, `.less`, `.tsx`, `.jsx`, `.ts` and `.js` files. Vue, Svelte, Astro, HTML and other files are listed for you to edit.
 
-## Preview without changing anything
+## Preview
 
-Run this from the project folder, or put a project path after fix. Preview reads selected local source without writing source, reports or backups, and does not upload the preview.
-
-Preview supported CSS edits in this project:
-
-```
-$ saer fix
-```
-
-Limit the preview to one project-relative CSS file:
+Preview the safe repairs in this project:
 
 ```
-$ saer fix --file path/to/styles.css
+$ npx saer-cli@latest fix
 ```
 
-Replace path/to/styles.css with your file. Read the complete diff, supported-edit count and manual-review or coverage notes. The output prints a Reviewed SHA binding that exact plan to the current project, source and selection rules.
-
-## Approve that exact plan
-
-Apply the reviewed single-file preview:
+Limit it to one file, or to what your branch changed:
 
 ```
-$ saer fix --file path/to/styles.css --apply --reviewed REVIEWED_SHA256
+$ npx saer-cli@latest fix --file src/App.tsx
+$ npx saer-cli@latest fix --changed --base main
 ```
 
-Replace REVIEWED_SHA256 with the SHA from that preview, and keep the same project and file selection. Without --apply, nothing is applied. A changed plan, source or selection rule requires another preview; the old SHA cannot approve a different change.
+The preview groups the edits by file, says how many of the scan's findings they settle, and lists what needs you. `--diff` prints every edit in full and `--suggestions` prints every suggestion.
 
-In the interactive workspace, `/fix` and `/fix path/to/styles.css` show the preview and ask Apply exactly these changes? before applying. Declining leaves source unchanged. Do not edit the project while an apply is running: Saer refuses detected changes, but this is not a filesystem-wide transaction against concurrent editors.
+## Write the edits
 
-## Check the result
-
-Apply preserves a local backup, writes only the approved CSS edits and runs a fresh full scan. A large project can take a few minutes. Check both the write result and post-write scan status, then inspect the diff and UI, run your normal build and tests, and use `/changes` before finishing. Saer never executes project scripts or installs dependencies.
-
-If source was written but the scan failed or access expired, the output says that validation is incomplete. An interrupted command may also have written source. Inspect the source and retained backups before retrying; do not assume an error means nothing changed.
-
-## Preview and approve undo
-
-Preview the reverse diff for a local backup:
+Write them on a new branch, as one commit:
 
 ```
-$ saer fix --restore BACKUP_ID
+$ npx saer-cli@latest fix --write --branch
 ```
 
-Approve the exact reverse preview:
+Your commit hooks run, and nothing is pushed. Use `--write` alone to edit the files on the branch you are on. Both need a clean git tree, so the change is easy to read; `--allow-dirty` skips that check.
+
+Saer then says how many findings were there before and how many are left. Look at the diff, run your build and tests, and check the pages that changed.
+
+## Possible matches
+
+A colour written by hand that equals a token looks the same today, but only you know whether it means the same thing. Saer leaves those out unless you ask.
+
+Include colours that equal a token in the preview:
 
 ```
-$ saer fix --restore BACKUP_ID --apply --reviewed REVERSE_REVIEWED_SHA256
+$ npx saer-cli@latest fix --matches
 ```
 
-Use the backup ID printed after apply and the new SHA from the reverse preview. `/undo BACKUP_ID` offers the same preview and confirmation inside the workspace. Undo restores only supported edits from a backup belonging to this project; it refuses to overwrite later user changes.
+Add `--write` to apply them. A colour that is close to a token but not equal is never written, because that would change the look.
 
-Backups live in `.saer/fix-backups/BACKUP_ID/`, with original/applied bytes, a manifest and RECOVERY.txt. Keep them until you have reviewed the result, and keep `.saer/` out of commits. Owned undo and the recovery files remain available offline after premium access expires. A fresh premium rescan may then be unavailable, so do not treat restored source as freshly analysed. RECOVERY.txt explains manual recovery if the command cannot run.
+## Undo
 
-## Keep the existing privacy and agent workflow
+If you used `--branch`, revert the one commit or delete the branch. Otherwise use the backup ID that was printed when the edits were written.
 
-Preview sends no source or diff to Saer. Explicit apply writes selected CSS, local backups and refreshed reports. Approved cloud summaries can sync after a fresh successful post-write scan only if you already enabled sync for that project; this command does not grant consent or add summary fields. A cloud outage does not cancel an applied source edit.
+Preview the undo, then apply exactly that preview:
 
-No MCP tool edits your source: they read, check, and save proposals and designs on your machine. Agents can propose edits through their usual reviewed workflow, then rescan and check changes. [Agent setup](https://saer.app/docs/agents), [cloud controls](https://saer.app/docs/cloud) and [privacy](https://saer.app/docs/privacy-and-security) explain those boundaries.
+```
+$ npx saer-cli@latest fix --restore BACKUP_ID
+$ npx saer-cli@latest fix --restore BACKUP_ID --apply --reviewed REVIEWED_SHA256
+```
+
+Backups are in `.saer/fix-backups/BACKUP_ID/`. An undo never overwrites edits you made later. Keep `.saer/` out of commits.
+
+## Privacy
+
+Fixes run on your machine. No source, diff or report is sent, and Saer never runs your project's scripts or installs its packages. See [how Saer handles your code](https://saer.app/docs/privacy-and-security).
