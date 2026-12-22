@@ -1,0 +1,67 @@
+saer▌  Saer free scan
+
+  10 findings in 4 files
+  6 high, 3 medium, 1 low, from 9 source
+  files read
+  src/features/booking/BookingForm.tsx alone
+  holds 6
+
+  Fix first
+
+  High    Label not tied to a field
+          2 places in 1 file
+          src/features/.../BookingForm.tsx:9
+          <label className="text-sm">Y...
+          fix  Tie it to its field with for
+               and id, or wrap the field in
+               it.
+
+  High    No accessible name  1 place
+          src/features/booking/Summary.tsx:9
+          <button onClick={onRemove} c...
+          fix  Add aria-label, or a visually
+               hidden text child.
+
+  High    Contrast below WCAG AA (lower
+          confidence)
+          1 colour pair, 1 place
+          src/features/boo.../Summary.tsx:16
+          ...assName="bg-surface text-sm ...
+          2.50:1, and WCAG AA asks for 4.5:1
+          fix  Use a darker text colour or a
+               lighter background until the
+               ratio passes.
+
+  Then
+    Image with no alt attribute (lower
+      confidence)
+      High  1
+    No visible focus style (lower
+      confidence)
+      High  1
+    Spacing written by hand
+      Medium  2
+    Radius written by hand
+      Medium  1
+    Motion with no reduced-motion fallback
+      Low  1
+
+  Possible matches  not in the count above
+    2 colours, 2 places in 2 files
+    #c0362c  equals    danger  1 place
+    #5c4cd8  close to  brand   1 place
+    The value matches one of your tokens, or
+    comes close, but only you know whether
+    it means the same thing.
+
+  Not proof of complete consistency or
+  accessibility: the report says what was
+  not checked.
+
+  Next  npx saer-cli@latest fix
+        free: previews the repairs Saer can
+        prove and writes nothing
+  Then  open .saer/report.html
+        the unfiltered list, with every
+        finding in its code and prompts for
+        your coding agent

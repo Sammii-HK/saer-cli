@@ -1,0 +1,46 @@
+
+  saer▌ fix  written
+  quillfold
+
+  2 labels tied to their fields, 1
+  reduced-motion fallback, 1 focus ring
+  restored, 4 values replaced by their
+  tokens, 1 colour swapped for a token of
+  the same value
+    in 3 files
+  Findings in your scan: 10 before, 3 now
+  Settled 1 of the 2 possible matches your
+  scan shows
+  Check the swapped colours: they look the
+  same today, but only you know whether each
+  means the same thing as its token.
+
+  src/features/boo.../BookingForm.tsx  +8 -6
+  src/features/classes/ClassCard.tsx  +1 -1
+  src/styles/globals.css  +12 -0
+
+  Branch
+    saer/fix-20261222-150028
+    commit deae410ed6
+  Undo    git revert deae410ed6
+
+  ── Needs a person  3 ─────────────────────
+
+  1  No accessible name
+     Only a person knows what the control
+     does
+  1  Contrast below WCAG AA
+     Colour is a design choice
+  1  Image with no alt attribute
+     Only a person can say what the picture
+     shows
+
+  ── Possible matches left for you  1 ──────
+
+  1  Colour close to a token
+     Close to a token but not equal, so
+     replacing it would change the look
+
+  Run your build and tests, and look at the
+  pages that changed.
+

@@ -1,0 +1,65 @@
+diff --git a/src/features/booking/BookingForm.tsx b/src/features/booking/BookingForm.tsx
+index fc814b9..507648d 100644
+--- a/src/features/booking/BookingForm.tsx
++++ b/src/features/booking/BookingForm.tsx
+@@ -1,20 +1,22 @@
++import { useId } from "react";
+ import { Button } from "../../components/ui/Button";
+ import { Select } from "../../components/ui/Select";
+ 
+ export function BookingForm({ full }: { full: boolean }) {
++  const formId = useId();
+   return (
+-    <form className="grid gap-[1.25rem] rounded-[14px] bg-surface p-[1.5rem]">
++    <form className="grid gap-5 rounded-lg bg-surface p-6">
+       <h2 className="text-lg font-semibold">Book a place</h2>
+       <div className="grid gap-2">
+-        <label className="text-sm">Your name</label>
+-        <input name="name" className="rounded-md border border-ink-muted px-3 py-2 outline-none" />
++        <label htmlFor={`${formId}-your-name`} className="text-sm">Your name</label>
++        <input id={`${formId}-your-name`} name="name" className="rounded-md border border-ink-muted px-3 py-2 outline-none focus-visible:ring-2 focus-visible:ring-brand" />
+       </div>
+       <div className="grid gap-2">
+-        <label className="text-sm">Email address</label>
+-        <input name="email" type="email" className="rounded-md border border-ink-muted px-3 py-2 focus-visible:ring-2 focus-visible:ring-brand" />
++        <label htmlFor={`${formId}-email-address`} className="text-sm">Email address</label>
++        <input id={`${formId}-email-address`} name="email" type="email" className="rounded-md border border-ink-muted px-3 py-2 focus-visible:ring-2 focus-visible:ring-brand" />
+       </div>
+       <Select label="How many places?" options={["1", "2", "3"]} />
+-      {full ? <p className="notice text-[#c0362c]">This class is full.</p> : null}
++      {full ? <p className="notice text-danger">This class is full.</p> : null}
+       <Button type="submit">Book</Button>
+     </form>
+   );
+diff --git a/src/features/classes/ClassCard.tsx b/src/features/classes/ClassCard.tsx
+index a5c2f01..f95ba41 100644
+--- a/src/features/classes/ClassCard.tsx
++++ b/src/features/classes/ClassCard.tsx
+@@ -1,6 +1,6 @@
+ export function ClassCard({ title, photo, when }: { title: string; photo: string; when: string }) {
+   return (
+-    <article className="rounded-[14px] border border-line bg-surface p-6">
++    <article className="rounded-lg border border-line bg-surface p-6">
+       <img src={photo} className="mb-4 w-full rounded-md" />
+       <h2 className="text-lg font-semibold">{title}</h2>
+       <p className="text-ink-muted">{when}</p>
+diff --git a/src/styles/globals.css b/src/styles/globals.css
+index dcdd112..5e5e75f 100644
+--- a/src/styles/globals.css
++++ b/src/styles/globals.css
+@@ -29,3 +29,15 @@
+     transform: none;
+   }
+ }
++
++/* Less movement for people who ask their system for it. */
++@media (prefers-reduced-motion: reduce) {
++  *,
++  *::before,
++  *::after {
++    animation-duration: 0.01ms !important;
++    animation-iteration-count: 1 !important;
++    transition-duration: 0.01ms !important;
++    scroll-behavior: auto !important;
++  }
++}

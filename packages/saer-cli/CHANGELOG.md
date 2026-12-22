@@ -35,7 +35,7 @@ Released 22 December 2026. Safe fixes are free with no account, scans take about
 * Faster. On our test project of 3,512 files a free scan took 64 seconds in the last version and takes 40 in this one, on the same Mac: 37% less time. A small one of 162 files went from 4.6 seconds to 3.2, which is 30% less. Each is the middle one of five runs.
 * The speed work changed no findings on our 11 test projects.
 * A page with one very long line, such as a saved or minified one, no longer holds the scan up for minutes. A file too large to read is named.
-* The engine in the platform package is `0.2.0-free.11`. `saer --version` prints it on the second line.
+* The engine in the platform package is `0.2.0-free.12`. `saer --version` prints it on the second line.
 * `saer scan` is the one command to start with. With no account it runs the free scan, so there is no option to remember.
 * `saer scan` and `saer fix` never stop at a sign-in. Signed out, or once a sign-in or access has ended, they run the free edition and one line says why. If access could not be checked, for example offline, the line says that instead. With `--json`, `edition` says which one ran.
 * The anonymous counts now include people who use npx, and `saer fix`. Saer counts the first use on a computer, the first use of each day and week, a return in a later week, and the first fix applied. It sends only the name of the count: no code, paths, names, findings or ID. It says so in the terminal before it sends anything, never counts CI runs or containers, and remembers what it counted in a private file on your computer.

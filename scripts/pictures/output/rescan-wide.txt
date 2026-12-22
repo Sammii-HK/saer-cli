@@ -1,0 +1,45 @@
+saer▌  Saer free scan
+
+  3 findings in 2 files
+  3 high, from 9 source files read
+
+  Fix first
+
+  High    No accessible name  1 place
+          src/features/booking/Summary.tsx:9
+          <button onClick={onRemove} className="...
+          fix  Add aria-label, or a visually hidden
+               text child.
+
+  High    Contrast below WCAG AA (lower confidence)
+          1 colour pair, 1 place
+          src/features/booking/Summary.tsx:16
+          ... className="bg-surface text-sm text-[#...
+          2.50:1, and WCAG AA asks for 4.5:1
+          fix  Use a darker text colour or a lighter
+               background until the ratio passes.
+
+  High    Image with no alt attribute (lower
+          confidence)
+          1 place
+          src/features/classes/ClassCard.tsx:4
+          <img src={photo} className="mb-4 w-ful...
+          fix  Add alt text that says what the image
+               shows, or alt="" if it is decoration.
+
+  Possible matches  not in the count above
+    1 colour, 1 place in 1 file
+    #5c4cd8  close to  brand  1 place
+    The value matches one of your tokens, or comes
+    close, but only you know whether it means the same
+    thing.
+
+  Not proof of complete consistency or accessibility:
+  the report says what was not checked.
+
+  Next  npx saer-cli@latest fix
+        free: previews the repairs Saer can prove and
+        writes nothing
+  Then  open .saer/report.html
+        the unfiltered list, with every finding in its
+        code and prompts for your coding agent

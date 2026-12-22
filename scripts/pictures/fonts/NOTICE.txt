@@ -1,0 +1,3 @@
+Jost-400.woff and Jost-500.woff: Jost, SIL Open Font License 1.1 (OFL-Jost.txt).
+../glyphs.json: outlines of the printable ASCII characters of Meslo LG L Regular and Bold (Apache License 2.0,
+https://github.com/andreberg/Meslo-Font) and of Jost Medium (SIL Open Font License 1.1).

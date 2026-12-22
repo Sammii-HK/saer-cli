@@ -41,7 +41,7 @@ You need:
 
 1. **An Apple Silicon Mac runner.** Use `macos-15`.
 2. **Full history.** Check out with `fetch-depth: 0`. The check compares with the pull request's base commit, which has to be in the checkout.
-3. **A CI runner key** in the `SAER_CI_TOKEN` repository secret. `saer ci connect` creates one from your machine and stores it with the GitHub CLI without showing it. Keys need current Saer access (free while you try it, terms to be confirmed) and can be revoked in your cloud project.
+3. **A CI runner key** in the `SAER_CI_TOKEN` repository secret. `saer ci connect` creates one from your machine and stores it with the GitHub CLI without showing it. Pull-request checks with your team's policy are part of [Pro and Team](https://saer.app/pricing). You can revoke a key in your cloud project.
 4. **Node 18 or newer** on the runner (`actions/setup-node`).
 
 This repository uses the action on its own pull requests: see [`.github/workflows/saer.yml`](../../.github/workflows/saer.yml).

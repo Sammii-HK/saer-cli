@@ -1,29 +1,11 @@
 <p align="center">
-  <a href="https://saer.app"><img src="https://raw.githubusercontent.com/Sammii-HK/saer-cli/main/docs/assets/npm-banner.png" alt="Saer" width="720"></a>
+  <a href="https://saer.app"><img src="https://raw.githubusercontent.com/Sammii-HK/saer-cli/main/docs/assets/npm-logo.png" alt="Saer" width="162"></a>
 </p>
 
-<h3 align="center">Catch design-system drift in AI-written code.</h3>
+<h1 align="center">Catch design-system drift in AI-written code. Then&nbsp;fix&nbsp;it.</h1>
 
 <p align="center">
-  Saer works out the tokens and components your code really uses, then checks what AI coding agents write against them, in the agent loop and on pull requests.
-</p>
-
-<p align="center">
-  <a href="https://www.npmjs.com/package/saer-cli"><img alt="npm version" src="https://img.shields.io/npm/v/saer-cli?style=flat-square&color=CCF676&labelColor=121416"></a>
-  <a href="https://github.com/Sammii-HK/saer-cli/blob/main/LICENSE"><img alt="MIT licence" src="https://img.shields.io/npm/l/saer-cli?style=flat-square&color=CCF676&labelColor=121416"></a>
-  <a href="https://github.com/Sammii-HK/saer-cli"><img alt="GitHub stars" src="https://img.shields.io/github/stars/Sammii-HK/saer-cli?style=flat-square&color=CCF676&labelColor=121416"></a>
-  <a href="https://github.com/Sammii-HK/saer-cli/blob/main/action/README.md"><img alt="GitHub Action v0.1.0" src="https://img.shields.io/badge/GitHub_Action-v0.1.0-CCF676?style=flat-square&labelColor=121416&logo=githubactions&logoColor=white"></a>
-  <img alt="macOS Apple Silicon today, Linux next" src="https://img.shields.io/badge/macOS-Apple_Silicon_today-CCF676?style=flat-square&labelColor=121416&logo=apple&logoColor=white">
-</p>
-
-<p align="center">
-  <a href="#try-it">Try it</a> &nbsp;|&nbsp;
-  <a href="#what-it-finds">What it finds</a> &nbsp;|&nbsp;
-  <a href="#use-it-with-your-agent">Agents</a> &nbsp;|&nbsp;
-  <a href="#in-pull-requests">Pull requests</a> &nbsp;|&nbsp;
-  <a href="#how-accurate-is-it">Accuracy</a> &nbsp;|&nbsp;
-  <a href="#faq">FAQ</a> &nbsp;|&nbsp;
-  <a href="https://saer.app/docs">Docs</a>
+  Saer finds hard-coded colours, spacing and accessibility slips in your front end, and fixes the certain ones.
 </p>
 
 ```sh
@@ -31,119 +13,115 @@ npx saer-cli@latest scan
 ```
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/Sammii-HK/saer-cli/main/docs/assets/saer-demo.gif" alt="An animated terminal. saer scan reports 2 findings worth acting on in a made-up example app, each with its file and line and a fix. saer ci then fails a pull request with 16 blocking findings, each with the rule and the exact fix." width="713">
-  <br>
-  <sub>Real <code>saer scan</code> and <code>saer ci</code> output on a made-up example app, with the idle waits cut. Nothing is uploaded.</sub>
+  Free, with no account, on Macs with Apple Silicon. Your code is never uploaded.<br>
+  <a href="https://saer.app/docs">Docs</a> &nbsp;|&nbsp;
+  <a href="https://saer.app/example-report">Example report</a> &nbsp;|&nbsp;
+  <a href="#faq">What it sends</a> &nbsp;|&nbsp;
+  <a href="https://github.com/Sammii-HK/saer-cli/blob/main/packages/saer-cli/CHANGELOG.md">Changelog</a>
 </p>
 
-## What it does
+<p align="center">
+  <img src="https://raw.githubusercontent.com/Sammii-HK/saer-cli/main/docs/assets/npm-scan.png" alt="Step 1, scan, on a made-up booking app: 10 findings in 4 files, such as a label not tied to a field and spacing written by hand, plus 2 possible colour matches." width="318">
+  <img src="https://raw.githubusercontent.com/Sammii-HK/saer-cli/main/docs/assets/npm-fix.png" alt="Step 2, fix: 10 findings before, 3 now, on a new branch, with the command that undoes it. Step 3, read the diff: spacing, a corner and a red written by hand become the app's own tokens." width="318">
+  <br>
+  <sub>Real output on Quillfold, a made-up app, shortened. <code>--matches</code> includes colours, and <code>fix</code> alone only previews.</sub>
+</p>
 
-- **Reads your code.** Works out your tokens, components and variants locally, with no AI model in the scan.
-- **Guards your agents.** Gives Claude Code, Cursor and Codex your real tokens and components over MCP, and checks what they write.
-- **Checks pull requests.** Flags new drift on the lines a change adds, each with the file, the line and the exact fix.
-
-## Try it
+## Try it, then keep it
 
 ```sh
-npx saer-cli@latest scan    # free: a scan and a report, no sign-in
-npx saer-cli@latest fix     # free: preview the certain fixes, writes nothing
-npm install -g saer-cli     # or put `saer` on your PATH
-saer login                  # sign in: the full engine
-saer init                   # signed in: scan, connect agents, add a PR check
+# Find, with a report in .saer/
+npx saer-cli@latest scan
+
+# Preview, writes nothing
+npx saer-cli@latest fix
+
+# One commit on a new branch
+npx saer-cli@latest fix --write --branch
+
+# Keep it in the project
+npm i -D saer-cli
 ```
 
-`saer scan`, its report and `saer fix` are free with no sign-in, and your code stays on your machine. Signing in adds which findings to act on first, component checks, agent tools and `saer ci`; what each plan includes is at [saer.app/pricing](https://saer.app/pricing). The pictures on this page show the full scan on the example app.
+`--write` needs a clean git tree, so commit your own work first. Once Saer is in your project, run `npx saer-cli scan`, and add `.saer/` to your `.gitignore`.
+
+## What it finds, and what it fixes
+
+There are no rules to write. Saer reads your tokens from your own code (Tailwind v3 or v4, or CSS variables) and compares the rest with them, whoever wrote it.
+
+| It finds | What Saer does |
+|---|---|
+| A colour that equals a token: `#c0362c` is `danger` | Swaps it if you add `--matches` |
+| A colour close to one: `#5c4cd8` is nearly `brand` | Leaves it to you |
+| Spacing or radius by hand: `rounded-[14px]` is `rounded-lg` | Fixes it where the look stays the same |
+| A label tied to no field | Ties it to the field beside it |
+| A field with no visible focus | Puts back your own focus ring |
+| Animation with no reduced-motion fallback | Adds one |
+| No name, no alt text or low contrast | Suggests, never writes |
+| Hand-built or duplicate components | Lists them, with an account |
+
+It reads React, Vue, Svelte, Astro, Angular and HTML files, with CSS, Sass or Less. `fix` writes to CSS, SCSS, Less, JavaScript and TypeScript files, and lists the rest for you. [What it reads in each stack](https://github.com/Sammii-HK/saer-cli/blob/main/docs/stacks.md).
+
+The report shows every place in your code, with a prompt to copy for your coding agent.
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/Sammii-HK/saer-cli/main/docs/assets/terminal-scan-dark.webp" alt="Terminal output of saer scan on the example app: two findings worth acting on, each with file, line, a plain sentence and a fix line, then the advisories kept back and the next commands." width="700">
+  <img src="https://raw.githubusercontent.com/Sammii-HK/saer-cli/main/docs/assets/npm-report.png" alt="The first screen of the free report for Quillfold: 10 findings in 4 files, 6 high, 3 medium and 1 low, plus 2 colours written by hand that look like tokens, and a line for each file that marks where its findings are." width="500">
 </p>
 
-## What it finds
+## With your coding agent, and on pull requests
 
-<p align="center">
-  <img src="https://raw.githubusercontent.com/Sammii-HK/saer-cli/main/docs/assets/npm-what-it-finds.png" alt="Six cards of real findings from the example app. Hard-coded values: InvoiceRow.tsx line 5, a hex colour equal to the token success. Off-token values: InvoiceRow.tsx, a colour close to brand but not equal. Hand-built UI: PlanPicker.tsx line 7, a raw button where Button exists. Duplicate components: Button defined twice. Accessibility: SettingsPage.tsx line 10, focus not visible. Unused tokens: brand-soft is declared and nothing uses it." width="760">
-</p>
+- **Agents:** Saer gives Claude Code, Cursor and Codex your real tokens and components over MCP, and checks what they write. This needs an account with Pro or Team: `npx saer-cli login`, then `npx saer-cli agent claude`.
+- **Pull requests:** the [GitHub Action](https://github.com/Sammii-HK/saer-cli/blob/main/action/README.md) judges only the lines a change adds. This needs an account: `npx saer-cli ci connect` makes the key.
 
-Every finding names the file and line where it has one, says why, and gives the fix. The report Saer writes on your machine shows them with the code beside them:
-
-<p align="center">
-  <img src="https://raw.githubusercontent.com/Sammii-HK/saer-cli/main/docs/assets/npm-report-light-dark.png" alt="The Saer HTML report for the example app, in light and dark: the headline '2 findings worth acting on', a bar and three tiles for the Act, Advisory and Inventory tiers, and the next commands to run." width="760">
-</p>
-
-## Fix what is certain
-
-`npx saer-cli@latest fix` shows what it would change. Add `--write --branch` and it makes one commit on a new branch, never pushed. It ties labels to their fields, puts back focus rings, adds reduced-motion fallbacks and swaps a spacing or radius value for the token that equals it. `--matches` also swaps a colour that equals a token. Names, alt text and contrast are suggestions only (`--suggestions`). `--json` prints the result as data, and `--restore` puts a backup back. No sign-in and no network.
-
-## Use it with your agent
-
-Give Claude Code, Codex or Cursor [the agent setup page](https://saer.app/docs/agent-setup). It installs Saer, scans, connects itself over MCP and sets up the pull request check, and stops where a person has to act.
-
-```text
-Set up Saer in this repository by following https://saer.app/docs/agent-setup
-Stop and ask me when the page says a person must act. Do not push, merge or
-change repository secrets. When you finish, send the report the page asks for.
-```
-
-## In pull requests
-
-```yaml
-runs-on: macos-15            # Apple Silicon today; Linux is next
-steps:
-  - uses: actions/checkout@v4
-    with: { fetch-depth: 0 }
-  - uses: Sammii-HK/saer-cli/action@v0.1.0
-    with:
-      token: ${{ secrets.SAER_CI_TOKEN }}
-```
-
-The job fails on a new raw value that matches one of your tokens, a variant a component does not declare, and hand-built UI where you already have the component. It judges only the lines the change adds. The [Action's README](https://github.com/Sammii-HK/saer-cli/blob/main/action/README.md) has a complete workflow and the inputs. The Saer GitHub App, for a check and suggested changes on the pull request, is coming soon.
-
-<p align="center">
-  <img src="https://raw.githubusercontent.com/Sammii-HK/saer-cli/main/docs/assets/terminal-ci-dark.webp" alt="Terminal output of saer ci on a pull request that adds a billing screen: 16 blocking findings, shown for two of them with the line, the rule and the exact fix." width="700">
-</p>
+See [plans](https://saer.app/pricing), or give your agent [the setup page](https://saer.app/docs/agent-setup).
 
 ## How accurate is it
 
 **93% of the findings we checked were not false alarms, on 70 repositories Saer had not been tuned on.**
 
-That is the default list you get after signing in. Two AI models, not people, judged 128 findings against the source, and the harsher verdict counted (95% interval 87% to 96%). It was measured on an earlier version of the engine. The free scan is a broader, unranked list and was not part of that test, so its less certain findings are labelled.
+That is the default list you get after signing in, on an earlier engine, judged by two AI models and not by people. The free scan is a wider list and was not part of the test. Saer also misses things, so an empty list is not a clean result. Read [the method and its limits](https://github.com/Sammii-HK/saer-cli/blob/main/docs/findings.md#how-accurate-is-it), or [report a wrong finding](https://github.com/Sammii-HK/saer-cli/blob/main/CONTRIBUTING.md#report-a-wrong-finding).
 
-Saer is a focused checker, not a full audit: it misses things, and an empty report does not mean the code is clean. The [full method and its limits](https://github.com/Sammii-HK/saer-cli/blob/main/docs/findings.md) are published. If Saer gets something wrong in your code, please [tell us](https://github.com/Sammii-HK/saer-cli/blob/main/CONTRIBUTING.md#report-a-wrong-finding).
+## What's new in 0.2.0-beta.13
+
+- `fix` is free, with no account. It previews first, and every write can be undone.
+- Scans are faster: 37% less time on a project of 3,512 files, 30% less on one of 162.
+- The report groups the same problem into one entry, and keeps possible colour matches apart.
+- Fewer false alarms on clicks, focus, contrast and names.
+
+Every release is in the [changelog](https://github.com/Sammii-HK/saer-cli/blob/main/packages/saer-cli/CHANGELOG.md).
 
 ## FAQ
 
 <details>
-<summary><b>Which platforms does it run on?</b></summary>
+<summary><b>Where does it run?</b></summary>
 
-macOS on Apple Silicon today, with Node 18 or newer. Linux is next and its build is in progress. On any other system the package installs, and `saer` says plainly that the beta does not run there yet.
+Saer needs a Mac with Apple Silicon, and Node 18 or newer. Releases are tested on macOS 26, and the previous one was also run on macOS 15; older versions are untested. Linux is next. On any other system the package installs, and says that it does not run there yet.
 </details>
+
 <details>
 <summary><b>What does installing it do?</b></summary>
 
-Nothing runs at install time: no postinstall script and no network call. It does not edit your shell profile; npm puts `saer` on your PATH. The free engine arrives with the install, in a package for your platform that npm picks for you (`@lunar-computing/saer-darwin-arm64` on an Apple Silicon Mac). If that package is not there, for example because optional packages are switched off, the first `saer scan` or `saer fix` downloads the engine from saer.app instead, checks it against a signed manifest and a SHA-256, and keeps it in a private folder under `~/.local/share/saer`. `npm install -g saer-cli@latest` updates the launcher and `saer update` updates the engine.
-</details>
-<details>
-<summary><b>Does it upload my code?</b></summary>
-
-No. Scans read local files and do not upload them. Free scans and `saer fix` run offline once installed. Signed-in commands send only your sign-in and a random nonce to check access. The launcher counts anonymous use: the first scan or fix on a computer, the first of each day and week, a return in a later week, and the first fix applied. It sends only the name of the count, never code, paths, names, findings or an identifier. It tells you in the terminal before it sends anything, and `saer telemetry off`, `SAER_NO_TELEMETRY=1` or `DO_NOT_TRACK=1` stops it. CI runs send nothing.
+Nothing runs at install time: there is no postinstall script. npm also fetches the engine, about 14 MB, as a package for your platform (`@lunar-computing/saer-darwin-arm64`). If npm skipped it, for example because optional packages are off, the first scan downloads the engine from saer.app and checks it against a signed manifest and a SHA-256.
 </details>
 
 <details>
-<summary><b>What is open and what is closed?</b></summary>
+<summary><b>What does it send?</b></summary>
 
-Open under the MIT licence: this launcher package, the [GitHub Action](https://github.com/Sammii-HK/saer-cli/tree/main/action), the [documentation](https://github.com/Sammii-HK/saer-cli/tree/main/docs) and the instructions written into `AGENTS.md` or `CLAUDE.md`. Closed but free to use: the analysis engine, which comes in the per-platform packages. It is free to use under the Saer free-to-use licence, in the LICENSE file of each platform package (not MIT). Paid features are delivered after you sign in and are covered by the terms you accept then.
+Scans and fixes never send your code, paths or findings, and the free ones work offline once installed.
+
+Saer counts anonymous use: the first scan or fix on a computer, the first of each day and week, a return in a later week, and the first fix applied. It sends only the name of the count, tells you in the terminal first, and sends nothing from CI. `npx saer-cli@latest telemetry off` stops it. Signed-in commands also check your access online.
 </details>
 
-## What's new in 0.2.0-beta.13
+<details>
+<summary><b>Can I leave files out?</b></summary>
 
-- `saer fix` is free, with no sign-in. It previews first, and can be undone.
-- `npx saer-cli@latest scan` is the one command to start with. A mistyped command names the nearest one, and help fits one screen.
-- Scans take about a third less time: 37% less on a project of 3,512 files, 30% less on one of 162.
-- The report groups the same problem into one entry, and lists possible colour matches apart. Every next step can be copied, also when you use npx.
-- Fewer false alarms on clicks, focus, contrast, names and copied-in libraries.
-- Every release's changes, newest first, are in [CHANGELOG.md](https://github.com/Sammii-HK/saer-cli/blob/main/packages/saer-cli/CHANGELOG.md). The same file is inside the installed package, at `node_modules/saer-cli/CHANGELOG.md`.
+Yes. Saer follows your `.gitignore`, and `{ "ignore": ["src/old/**"] }` in `saer.config.json` leaves out more.
+</details>
 
-## Star, contribute, report
+<details>
+<summary><b>What is open, and what is closed?</b></summary>
 
-**Star the repo.** If Saer is useful to you, [a star on GitHub](https://github.com/Sammii-HK/saer-cli) helps other people find it. That is all it is for: nothing is offered in return.
-Contributions to the open parts are welcome: see [CONTRIBUTING.md](https://github.com/Sammii-HK/saer-cli/blob/main/CONTRIBUTING.md). To report a security problem, see [SECURITY.md](https://github.com/Sammii-HK/saer-cli/blob/main/SECURITY.md). To build the launcher from source, see [`packages/saer-cli`](https://github.com/Sammii-HK/saer-cli/tree/main/packages/saer-cli). Licence: MIT for this launcher. The analysis engine in the platform packages is free to use under the Saer free-to-use licence, not MIT.
+This launcher, the GitHub Action and the docs are open under the MIT licence. The analysis engine is closed: the free engine has its own free-to-use licence, in the platform package. The full engine is downloaded after you sign in.
+</details>
+
+Wrong findings, bugs and ideas are welcome as [issues](https://github.com/Sammii-HK/saer-cli/issues/new/choose). For a security problem, see [SECURITY.md](https://github.com/Sammii-HK/saer-cli/blob/main/SECURITY.md).
