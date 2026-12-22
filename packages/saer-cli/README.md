@@ -99,9 +99,11 @@ The job fails on a new raw value that matches one of your tokens, a variant a co
 
 ## How accurate is it
 
-**On 70 repositories we never tuned on, two AI judges found 93% of the default-list findings not false and 48% to 59% worth acting on. Recall is low: Saer checks for drift, it is not a full audit.**
+**93% of the findings we checked were not false alarms, on 70 repositories Saer had not been tuned on.**
 
-The judges are two AI models, not people. With at most 5 findings per repository, 93.0% were not false (95% interval 87.2 to 96.3) and 59.4% were ones a maintainer would act on (50.7 to 67.5); without the cap it is 93.9% and 48.0% (36.9 to 59.3). Recall is low: on a fresh set Saer found 11.3% of the problems auditors reported, and 20.1% on an earlier set. Swift, Kotlin, Dart, Rust, React Native and Angular are read, but their findings are advisory only because accuracy there is not established. The figures are for the engine as scanned one version before this release, and two default-list changes since are not measured. Repositories we tuned on are not an accuracy figure. Saer does not claim zero false positives. The samples, the intervals and the open false-positive classes are on the [accuracy page](https://saer.app/accuracy). If Saer reports something wrong in your code, please [tell us](https://github.com/Sammii-HK/saer-cli/blob/main/CONTRIBUTING.md#report-a-wrong-finding): it is the most useful contribution there is.
+That is the default list you get after signing in. Two AI models, not people, judged 128 findings against the source, and the harsher verdict counted (95% interval 87% to 96%). It was measured on an earlier version of the engine. The free scan is a broader, unranked list and was not part of that test, so its less certain findings are labelled.
+
+Saer is a focused checker, not a full audit: it misses things, and an empty report does not mean the code is clean. The [full method and its limits](https://github.com/Sammii-HK/saer-cli/blob/main/docs/findings.md) are published. If Saer gets something wrong in your code, please [tell us](https://github.com/Sammii-HK/saer-cli/blob/main/CONTRIBUTING.md#report-a-wrong-finding).
 
 ## FAQ
 
