@@ -7,7 +7,7 @@ Updated: 2026-11-18
 
 ## 1. Check the requirements
 
-- A Mac with Apple Silicon (M1 or later). Intel Macs are not supported. Linux and Windows are coming, with no dates promised.
+- A Mac with Apple Silicon (M1 or later), or Linux on x64 or arm64 with glibc 2.28 or newer (Ubuntu 20.04, Debian 10, RHEL 8 and later). On Linux everything free runs: `saer scan`, `saer fix`, `saer check`, and `saer init` and `saer ci` with no account. Signing in and what it adds need the Mac for now. Alpine, Intel Macs and Windows are not supported.
 - Node 18 or newer.
 - No Python installation or repository access. The free scan needs the internet only to fetch the package from npm; the engine is bundled, so scanning itself works offline. Signing in and the features behind it need internet for account checks.
 

@@ -98,9 +98,9 @@ test("the engine: an older one is replaced once, progress goes to stderr, and st
 });
 
 /** Every way of not getting an answer: [what, machine, environment, node arguments, what it says]. */
-const LINUX = ["--require", path.join(__dirname, "support/fake-platform.cjs")];
+const FAKE = ["--require", path.join(__dirname, "support/fake-platform.cjs")];
 const NO_ANSWER = [
-  ["another kind of computer", {}, { SAER_TEST_PLATFORM: "linux/x64" }, LINUX, /runs on macOS with Apple Silicon/, "PLATFORM"],
+  ["another kind of computer", {}, { SAER_TEST_PLATFORM: "linux/x64/musl" }, FAKE, /This Linux uses musl/, "PLATFORM"],
   ["no engine and no network", { npm: null }, { SAER_DEV_AUTH_URL: "http://127.0.0.1:9" }, [], /Connect to the internet/, "ENGINE_UNAVAILABLE"],
   ["saer.app only has an older engine", { npm: null, hosted: OLDER }, {}, [], /needs a newer engine[\s\S]*npm install -g saer-cli@latest/, "ENGINE_TOO_OLD"],
   ["the engine is killed", {}, { CHECK_DIES: "1" }, [], /stopped before it could answer/, "ENGINE_STOPPED"],

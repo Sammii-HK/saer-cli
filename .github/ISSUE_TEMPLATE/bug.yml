@@ -18,7 +18,7 @@ body:
     id: version
     attributes:
       label: Versions
-      description: "`saer --version`, `node --version`, macOS version, and the Action ref if it is the Action."
+      description: "`saer --version`, `node --version`, your system (macOS version, or the Linux distribution and CPU), and the Action ref if it is the Action."
     validations:
       required: true
   - type: textarea

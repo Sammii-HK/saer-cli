@@ -16,7 +16,7 @@
 <p align="center">
   <a href="https://www.npmjs.com/package/saer-cli"><img alt="npm version" src="https://img.shields.io/npm/v/saer-cli?style=flat-square&color=CCF676&labelColor=121416"></a>
   <a href="#open-and-closed"><img alt="Launcher licence: MIT" src="https://img.shields.io/badge/launcher-MIT-CCF676?style=flat-square&labelColor=121416"></a>
-  <a href="#faq"><img alt="Runs on macOS with Apple Silicon" src="https://img.shields.io/badge/macOS-Apple_Silicon-CCF676?style=flat-square&labelColor=121416"></a>
+  <a href="#faq"><img alt="Runs on Linux and on Macs with Apple Silicon" src="https://img.shields.io/badge/runs_on-Linux_and_macOS-CCF676?style=flat-square&labelColor=121416"></a>
 </p>
 
 ```sh
@@ -24,7 +24,7 @@ npx saer-cli@latest scan
 ```
 
 <p align="center">
-  Free, with no account, on Macs with Apple Silicon. Your code is never uploaded.<br>
+  Free, with no account, on Linux and on Macs with Apple Silicon. Your code is never uploaded.<br>
   <a href="https://saer.app/docs">Docs</a> &nbsp;|&nbsp;
   <a href="https://saer.app/example-report">Example report</a> &nbsp;|&nbsp;
   <a href="#faq">What it sends</a> &nbsp;|&nbsp;
@@ -113,7 +113,7 @@ npx saer-cli@latest init --github     # add it to every pull request
 
 It fails only when a change brings in a new problem. What was there before never fails it, so you can add it to an old project today. It needs no account and no secret. In GitHub Actions it marks the lines and shows the fix. The [GitHub Action](action/README.md) adds the full report and one comment, kept up to date.
 
-It needs a macOS runner on Apple Silicon for now. Those are free for public repositories, and GitHub charges for them in private ones.
+It runs on GitHub's standard Linux runner, `ubuntu-latest`.
 
 ## With your coding agent
 
@@ -155,7 +155,7 @@ Every release is in the [changelog](packages/saer-cli/CHANGELOG.md).
 <details>
 <summary><b>Where does it run?</b></summary>
 
-Saer needs a Mac with Apple Silicon, and Node 18 or newer. Releases are tested on macOS 26 and macOS 15; older versions are untested. Linux is next. On any other system the package installs, and says that it does not run there yet.
+Macs with Apple Silicon, and Linux on x64 and arm64 with glibc 2.28 or newer (Ubuntu 20.04, Debian 10, RHEL 8 and later), with Node 18 or newer. Mac releases are tested on macOS 26 and macOS 15; older versions are untested. On Linux you get everything that is free: the scan, the fixes and the check on pull requests. The full scan, the agent tools and the Team check need a Mac with Apple Silicon for now. Saer does not run on Alpine, Intel Macs or Windows. There the package installs, and `saer` says what to use instead.
 </details>
 
 <details>

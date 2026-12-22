@@ -1,6 +1,6 @@
 # Saer checks this repository's own pull requests with the Saer Team check, action/team (dogfooding).
 #
-# Saer runs on macOS with Apple Silicon today, so this job uses macos-15. Linux and other platforms are coming.
+# The Team check runs on macOS with Apple Silicon only for now, so this job uses macos-15.
 # The Action refuses a runner it cannot work on and a pull request from a fork, and says nothing was checked
 # instead of reporting a clean result. It needs the SAER_CI_TOKEN repository secret (create one with
 # `saer ci connect`); until it exists the job says so and fails.

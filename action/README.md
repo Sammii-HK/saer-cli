@@ -20,9 +20,9 @@ You get:
 
 ## What it runs on
 
-A macOS runner on Apple silicon, such as `macos-15`. That is where Saer runs today. On any other runner the job stops with exit code 2 and says so.
+`ubuntu-latest`, or any Linux runner on x64 or arm64 with glibc 2.28 or newer. A macOS runner on Apple silicon, such as `macos-15`, works too. On Alpine, Windows or an Intel Mac the job stops with exit code 2 and says so.
 
-GitHub's standard runners are free for public repositories. For a private one, GitHub counts each macOS minute as ten.
+GitHub's standard runners are free for public repositories. For a private one, GitHub counts each macOS minute as ten, so use Linux there.
 
 ## Without the Action
 

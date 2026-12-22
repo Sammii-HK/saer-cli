@@ -69,11 +69,31 @@ test("a saer that stopped before it checked anything is never a pass, and the re
       assert.match(fs.readFileSync(r.outputs["comment-file"], "utf8"), /^<!-- saer-check main -->\n[\s\S]*not a pass/);
     }
   }
-  for (const env of [{ SAER_PATH: "/no/such" }, { SAER_PATH: "", SAER_TEST_MACHINE: "Linux x86_64" }, { SAER_PATH: "", SAER_TEST_MACHINE: "Darwin arm64" }, { SAER_PROJECT: "-x" }]) {
+  for (const env of [{ SAER_PATH: "/no/such" }, { SAER_PATH: "", SAER_TEST_MACHINE: "Darwin x86_64" }, { SAER_PATH: "", SAER_TEST_MACHINE: "Linux x86_64" }, { SAER_PROJECT: "-x" }]) {
     const r = await run(env);
     assert.deepEqual([r.code, r.outputs.status, r.called], [2, "could_not_run", ""], JSON.stringify(env));
     assert.match(r.summary, /not a pass/);
   }
+});
+
+test("Linux on x64 and arm64 and Apple silicon Macs run it with npx; any other machine is refused and told which runner to use", async () => {
+  const bin = fs.mkdtempSync(path.join(TMP, "npx-"));
+  fs.writeFileSync(path.join(bin, "npx"), `#!/bin/sh\nshift 3\nexec "$STAND_IN" "$@"\n`, { mode: 0o755 });
+  fs.writeFileSync(path.join(bin, "saer"), SAER, { mode: 0o755 });
+  const env = { PATH: `${bin}:${process.env.PATH}`, STAND_IN: path.join(bin, "saer"), SAER_PATH: "", SAER_VERSION: "0.0.0", SAER_CACHE: bin };
+  for (const machine of ["Linux x86_64", "Linux aarch64", "Darwin arm64"]) {
+    for (const [CODE, status] of [["0", "passed"], ["1", "failed"], ["2", "could_not_run"]]) {
+      const r = await run({ ...env, CODE, SAER_TEST_MACHINE: machine });
+      assert.deepEqual([r.code, r.outputs.status], [Number(CODE), status], `${machine}\n${r.out}`);
+      assert.match(r.called, /^check \. --sarif /);
+    }
+  }
+  for (const machine of ["Darwin x86_64", "Linux armv7l", "MINGW64_NT-10.0 x86_64"]) {
+    const r = await run({ ...env, SAER_TEST_MACHINE: machine });
+    assert.deepEqual([r.code, r.outputs.status, r.called], [2, "could_not_run", ""], machine);
+    assert.match(r.summary, /Use runs-on: ubuntu-latest/);
+  }
+  assert.match(read("examples/saer.yml"), /\n    runs-on: ubuntu-latest\n/);
 });
 
 test("a workflow written for v0.1.0 passes a runner key: it stops, names the Team Action, and the key goes nowhere", async () => {

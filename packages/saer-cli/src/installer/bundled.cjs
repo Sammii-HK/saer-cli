@@ -2,8 +2,8 @@
  * The free engine that npm installs beside this launcher, in a per platform package
  * (@lunar-computing/saer-darwin-arm64 and its Linux siblings, listed as optionalDependencies of saer-cli). When one is
  * present and built for this machine, the launcher runs it and nothing is downloaded. When none is present (npm skipped
- * it, an offline mirror lacks it, a platform has no build yet), `null` is returned and the launcher does what it always
- * did: download the signed free package from saer.app.
+ * it, or an offline mirror lacks it), `null` is returned. On a Mac the launcher then does what it always did, download the
+ * signed free package from saer.app; on Linux it says how to install the package.
  *
  * The package is looked up only from this launcher's own folder upwards (never from the current directory), and only
  * trusted when its name, its edition and its built flag are right and its entry files are real files. npm has already

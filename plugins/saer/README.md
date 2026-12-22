@@ -19,7 +19,7 @@ claude plugin marketplace add Sammii-HK/saer-cli
 claude plugin install saer@saer
 ```
 
-Saer runs on Macs with Apple Silicon for now.
+Saer runs on Linux (x64 and arm64, not Alpine) and on Macs with Apple Silicon.
 
 ## Use
 

@@ -13,7 +13,7 @@ npx saer-cli@latest scan
 ```
 
 <p align="center">
-  Free, with no account, on Macs with Apple Silicon. Your code is never uploaded.<br>
+  Free, with no account, on Linux and on Macs with Apple Silicon. Your code is never uploaded.<br>
   <a href="https://saer.app/docs">Docs</a> &nbsp;|&nbsp;
   <a href="https://saer.app/example-report">Example report</a> &nbsp;|&nbsp;
   <a href="#faq">What it sends</a> &nbsp;|&nbsp;
@@ -70,7 +70,7 @@ The report shows every place in your code, with a prompt to copy for your coding
 
 ## On pull requests, and with your coding agent
 
-- **Pull requests, free:** `npx saer-cli@latest check` fails only on problems a change brings in, and `npx saer-cli@latest init --github` adds it to every pull request. It needs no account and no secret. The [GitHub Action](https://github.com/Sammii-HK/saer-cli/blob/main/action/README.md) adds the full report and one comment. It needs a macOS runner on Apple Silicon for now.
+- **Pull requests, free:** `npx saer-cli@latest check` fails only on problems a change brings in, and `npx saer-cli@latest init --github` adds it to every pull request. It needs no account and no secret. The [GitHub Action](https://github.com/Sammii-HK/saer-cli/blob/main/action/README.md) adds the full report and one comment. It runs on `ubuntu-latest`.
 - **Claude Code, free:** the [plugin](https://github.com/Sammii-HK/saer-cli/blob/main/plugins/saer/README.md) has Claude check its own interface changes before it says it is done.
 - **Agents, with Pro or Team:** Claude Code, Cursor and Codex can look up your real tokens and components over MCP before they build: `npx saer-cli login`, then `npx saer-cli agent claude`.
 
@@ -97,13 +97,13 @@ Every release is in the [changelog](https://github.com/Sammii-HK/saer-cli/blob/m
 <details>
 <summary><b>Where does it run?</b></summary>
 
-Saer needs a Mac with Apple Silicon, and Node 18 or newer. Releases are tested on macOS 26 and macOS 15; older versions are untested. Linux is next. On any other system the package installs, and says that it does not run there yet.
+Macs with Apple Silicon, and Linux on x64 and arm64 with glibc 2.28 or newer (Ubuntu 20.04, Debian 10, RHEL 8 and later), with Node 18 or newer. Mac releases are tested on macOS 26 and macOS 15; older versions are untested. On Linux you get everything that is free: the scan, the fixes and the check on pull requests. The full scan, the agent tools and the Team check need a Mac with Apple Silicon for now. Saer does not run on Alpine, Intel Macs or Windows. There the package installs, and `saer` says what to use instead.
 </details>
 
 <details>
 <summary><b>What does installing it do?</b></summary>
 
-Nothing runs at install time: there is no postinstall script. npm also fetches the engine, about 14 MB, as a package for your platform (`@lunar-computing/saer-darwin-arm64`). If npm skipped it, for example because optional packages are off, the first scan downloads the engine from saer.app and checks it against a signed manifest and a SHA-256.
+Nothing runs at install time: there is no postinstall script. npm also fetches the engine, about 14 MB, as a package for your platform (for example `@lunar-computing/saer-linux-x64`). If npm skipped it, for example because optional packages are off, the first scan on a Mac downloads the engine from saer.app and checks it against a signed manifest and a SHA-256. On Linux, `saer` tells you how to install the package.
 </details>
 
 <details>

@@ -15,7 +15,7 @@
 const { spawnSync } = require("child_process");
 const account = require("../bin/account.js");
 const usage = require("./usage.cjs");
-const { PLATFORM_MESSAGE } = require("./mode.cjs");
+const platform = require("./platform.cjs");
 
 const VALUE_FLAGS = new Set(["--base", "--format", "--sarif", "--markdown", "--config", "--fail-on", "--output", "--max-files", "--history"]);
 const UUID = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
@@ -63,7 +63,8 @@ function fail(args, message, { reason, bare } = {}) {
  * package's bin/saer.js) runs the check itself. */
 async function ci(launcher, args, { cwd = process.cwd(), packageLauncher } = {}) {
   if (args[0] === "connect") return connect(args.slice(1), { cwd });
-  if (process.platform !== "darwin" || process.arch !== "arm64") return fail(args, `Nothing was checked. ${PLATFORM_MESSAGE}`, { reason: "PLATFORM", bare: true });
+  const problem = platform.fullProblem();
+  if (problem) return fail(args, `Nothing was checked. ${problem}`, { reason: "PLATFORM", bare: true });
   // Signed out, with no runner key, saer ci never gets here: it is the free check (installer/check.cjs).
   if (!packageLauncher) return fail(args, "Saer is not installed or its files changed. Run saer login (or saer update with SAER_CI_TOKEN in CI) to install a verified package.");
   const { run } = require("./interactive.cjs");

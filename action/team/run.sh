@@ -25,9 +25,9 @@ uname_s="${SAER_ACTION_UNAME_S:-$(uname -s)}"
 uname_m="${SAER_ACTION_UNAME_M:-$(uname -m)}"
 install="${SAER_ACTION_INSTALL:-true}"
 
-# Saer's protected build runs on macOS on Apple Silicon only. Say so instead of failing inside the installer.
+# The Team check runs on macOS on Apple Silicon only (the free check also runs on Linux). Say so instead of failing inside the installer.
 if [ "$uname_s" != "Darwin" ] || [ "$uname_m" != "arm64" ]; then
-  cannot "Saer needs a macOS runner on Apple Silicon (for example macos-15). This runner is $uname_s $uname_m. Linux, Intel Macs and Windows are not supported yet."
+  cannot "Saer needs a macOS runner on Apple Silicon (for example macos-15). This runner is $uname_s $uname_m. The Team check does not run on Linux, Intel Macs or Windows yet."
 fi
 
 # A fork's pull request must not run with the key: refuse before anything uses it.

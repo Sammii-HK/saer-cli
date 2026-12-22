@@ -9,7 +9,7 @@
     {
       "name": "saer",
       "source": "./plugins/saer",
-      "description": "After Claude changes your interface, it checks its own work for hand-typed design values and accessibility problems it just added, and fixes them. Free, with no account. Apple Silicon Macs for now."
+      "description": "After Claude changes your interface, it checks its own work for hand-typed design values and accessibility problems it just added, and fixes them. Free, with no account. Linux and Apple Silicon Macs."
     },
     {
       "name": "saer-tools",

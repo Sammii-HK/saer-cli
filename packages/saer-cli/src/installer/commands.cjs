@@ -89,7 +89,8 @@ With an account
 One command:  saer scan --help
 Every command:  https://saer.app/docs/cli
 Exit codes:  0 done, 1 failed, 2 incomplete, 3 no access
-Apple Silicon Mac, Node 18 or newer.${NPM_MODE ? "\nInstalled with npm: update this launcher with\n  npm install -g saer-cli@latest" : ""}`;
+Node 18 or newer, on an Apple Silicon Mac or Linux.
+On Linux: everything free. An account needs the Mac.${NPM_MODE ? "\nInstalled with npm: update this launcher with\n  npm install -g saer-cli@latest" : ""}`;
 
 const SCAN_HELP = `saer scan [folder] [--json] [--output FOLDER] [--open]
 

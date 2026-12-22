@@ -160,12 +160,14 @@ test("no terminal: nothing asks a question or waits, whatever the command", { sk
   });
 });
 
-test("Linux, an Intel Mac and Windows: one sentence for every command that needs the engine, before any question or download", { skip, timeout: 90000 }, async () => {
-  const SENTENCE = "Saer's beta runs on macOS with Apple Silicon today. Linux and other platforms are coming.";
-  for (const platform of ["linux/x64", "darwin/x64", "win32/x64"]) {
+test("Alpine, an Intel Mac and Windows: one message for every command that needs the engine, before any question or download", { skip, timeout: 90000 }, async () => {
+  const { freeProblem } = require("../src/installer/platform.cjs");
+  for (const platform of ["linux/x64/musl", "darwin/x64", "win32/x64"]) {
+    const [os, arch, family] = platform.split("/");
+    const SENTENCE = freeProblem({ platform: os, arch, libc: () => ({ family }) });
     await fresh({}, async (w) => {
       const run = (args) => w.run(args, { nodeArgs: ["--require", path.join(__dirname, "support/fake-platform.cjs")], extra: { SAER_TEST_PLATFORM: platform } });
-      for (const args of [["scan"], ["fix"], ["mcp", "."], ["login"]]) {
+      for (const args of [["scan"], ["scan", "--full"], ["fix"], ["mcp", "."], ["agent", "claude"], ["login"]]) {
         const r = await run(args);
         assert.deepEqual([r.code, r.stdout, r.stderr.trim()], [1, "", "saer: " + SENTENCE], `${platform} ${args.join(" ")}`);
       }

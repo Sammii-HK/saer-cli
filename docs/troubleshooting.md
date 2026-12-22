@@ -32,7 +32,7 @@ Use the installed command directly:
 $ ~/.local/bin/saer --help
 ```
 
-If that file is missing, follow [getting started](https://saer.app/docs/getting-started) to install the launcher. Node 18 or newer and an Apple Silicon Mac are required.
+If that file is missing, follow [getting started](https://saer.app/docs/getting-started) to install the launcher. Node 18 or newer is required, and an Apple Silicon Mac for anything that needs an account. The free commands also run on Linux.
 
 ## My beta is connected to another installation
 

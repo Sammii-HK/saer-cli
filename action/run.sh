@@ -27,7 +27,10 @@ if [ -n "${SAER_PATH:-}" ]; then
   saer=("$SAER_PATH")
 else
   machine="${SAER_TEST_MACHINE:-$(uname -s) $(uname -m)}"
-  [ "$machine" = "Darwin arm64" ] || cannot "Saer runs on Apple silicon today, and this runner is $machine. Use runs-on: macos-15."
+  case "$machine" in
+    "Linux x86_64" | "Linux aarch64" | "Linux arm64" | "Darwin arm64") ;;   # an old glibc or Alpine is refused by saer itself, with the reason
+    *) cannot "Saer runs on Linux and on Apple silicon Macs, and this runner is $machine. Use runs-on: ubuntu-latest." ;;
+  esac
   command -v npx >/dev/null 2>&1 || cannot "This runner has no Node.js. Add actions/setup-node before this step."
   [ -n "${SAER_VERSION:-}" ] || cannot "Saer could not be found on npm. Check the version input, and that the runner can reach registry.npmjs.org."
   export npm_config_cache="${SAER_CACHE}" npm_config_registry="https://registry.npmjs.org"

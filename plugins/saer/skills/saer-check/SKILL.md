@@ -29,7 +29,7 @@ Run it once, after your interface changes are finished and before you tell the u
 
 ## If Saer is not installed
 
-The command stops and says the package is missing. Do not install it yourself. Tell the user that `npm install --save-dev saer-cli` adds it, that it needs no account, and that it runs on Apple Silicon Macs for now. Then finish your work without it.
+The command stops and says the package is missing. Do not install it yourself. Tell the user that `npm install --save-dev saer-cli` adds it, that it needs no account, and that it runs on Linux and on Apple Silicon Macs. Then finish your work without it.
 
 ## What it does not tell you
 

@@ -1,12 +1,17 @@
 #!/usr/bin/env node
 // Generates the per platform npm packages that hold the compiled free engine, from a compiled engine tarball.
 //
-//   node scripts/make-platform-packages.mjs --from saer-free.tgz [--placeholder] [--out DIR] [--version V] [--pack]
+//   node scripts/make-platform-packages.mjs --from saer-free.tgz [--from-linux-x64 FILE] [--from-linux-arm64 FILE]
+//                                           [--placeholder] [--out DIR] [--version V] [--pack]
 //   node scripts/make-platform-packages.mjs --verify-release [--only KEY[,KEY]] [--out DIR]
 //
 // --from FILE        a compiled free build (the saer-free.tgz the site serves: package/bin, package/engine-bin, ...)
-//                    for darwin-arm64. The Linux packages are templates until a Linux build exists: they are
-//                    written with saerBuilt false and "private": true, so npm itself refuses to publish them.
+//                    for darwin-arm64.
+// --from-linux-x64 FILE, --from-linux-arm64 FILE
+//                    the same for Linux: saer-free-<version>-linux-<cpu>.tgz from the engine's "Linux engine" run. The
+//                    tarball must name that platform, its engine must be a 64 bit ELF program for that CPU, and every
+//                    engine must have one version. A Linux platform with no file is written as a template, with
+//                    saerBuilt false and "private": true, so npm itself refuses to publish it.
 // --placeholder      marks the engine as a stand in (an older or narrower build). Such a package can be packed for
 //                    local testing and can never pass --verify-release.
 // --out DIR          where the packages are written (default dist/platform, which is git ignored).
@@ -50,10 +55,11 @@ function fail(message) {
 }
 
 function parseArgs(argv) {
-  const a = { from: null, out: path.join(pkgDir, "dist", "platform"), version: null, placeholder: false, pack: false, verify: false, only: null };
+  const a = { from: null, linux: {}, out: path.join(pkgDir, "dist", "platform"), version: null, placeholder: false, pack: false, verify: false, only: null };
   for (let i = 0; i < argv.length; i++) {
     const k = argv[i];
     if (k === "--from") a.from = path.resolve(argv[++i] ?? fail("--from needs a file"));
+    else if (k === "--from-linux-x64" || k === "--from-linux-arm64") a.linux[k.slice(7)] = path.resolve(argv[++i] ?? fail(`${k} needs a file`));
     else if (k === "--out") a.out = path.resolve(argv[++i] ?? fail("--out needs a folder"));
     else if (k === "--version") a.version = argv[++i] ?? fail("--version needs a value");
     else if (k === "--placeholder") a.placeholder = true;
@@ -112,7 +118,7 @@ The engine is free to use under the Saer free-to-use licence in the LICENSE file
 function templateReadme(p, version) {
   return `# ${packageName(p)}
 
-This is an unbuilt template for ${p.label}, version ${version}. There is no engine build for this platform yet, the package is marked private so npm refuses to publish it, and it contains no executable files. It exists so the package layout and names are fixed ahead of the build.
+This is an unbuilt template for ${p.label}, version ${version}. This run had no engine build for this platform, the package is marked private so npm refuses to publish it, and it contains no executable files. It exists so the package layout and names are fixed ahead of the build.
 `;
 }
 
@@ -126,28 +132,49 @@ function extract(tgz, into) {
   if (r.status !== 0) fail(`could not extract ${tgz}: ${r.stderr.trim()}`);
 }
 
+const ELF_MACHINE = { x64: 62, arm64: 183 };
+
+/** Extracts one compiled free build into `into` and returns {src, free (its package.json), sourceSha}; stops on anything wrong with it. */
+function readBuild(tgz, p, into) {
+  if (!fs.existsSync(tgz)) fail(`${tgz} does not exist`);
+  fs.mkdirSync(into, { recursive: true });
+  extract(tgz, into);
+  const src = path.join(into, "package");
+  const free = JSON.parse(fs.readFileSync(path.join(src, "package.json"), "utf8"));
+  if (free.name !== "saer-free" || free.saerEdition !== "free") fail("the tarball is not a saer-free build (package.json name and saerEdition)");
+  if (!/^0\.[0-9]+\.[0-9]+-free\.[0-9]+$/.test(free.version)) fail(`unexpected free engine version ${free.version}`);
+  for (const need of ["bin/saer-free.cjs", "engine-bin/saer-free", "LICENSE.txt", "THIRD-PARTY-NOTICES.txt"]) {
+    if (!fs.existsSync(path.join(src, need))) fail(`the tarball has no ${need}`);
+  }
+  // older Mac builds name no platform; a Linux build always does
+  const named = free.os || free.cpu ? `${free.os}-${free.cpu}` : null;
+  if (named ? named !== p.key : p.os === "linux") fail(`${path.basename(tgz)} is built for ${named || "an unnamed platform"}, not ${p.key}`);
+  if (p.os === "linux") {
+    const head = fs.readFileSync(path.join(src, "engine-bin/saer-free")).subarray(0, 20);
+    const elf64 = head.length === 20 && head.readUInt32BE(0) === 0x7f454c46 && head[4] === 2 && head[5] === 1;
+    if (!elf64 || head.readUInt16LE(18) !== ELF_MACHINE[p.cpu]) fail(`the engine in ${path.basename(tgz)} is not a Linux program for ${p.cpu}`);
+  }
+  return { src, free, sourceSha: sha256(tgz) };
+}
+
 function generate(a) {
   if (!a.from) fail("--from FILE is required (a compiled free build tarball)");
-  if (!fs.existsSync(a.from)) fail(`${a.from} does not exist`);
   const version = a.version || shim().version;
   const work = fs.mkdtempSync(path.join(os.tmpdir(), "saer-platform-"));
   try {
-    extract(a.from, work);
-    const src = path.join(work, "package");
-    const free = JSON.parse(fs.readFileSync(path.join(src, "package.json"), "utf8"));
-    if (free.name !== "saer-free" || free.saerEdition !== "free") fail("the tarball is not a saer-free build (package.json name and saerEdition)");
-    if (!/^0\.[0-9]+\.[0-9]+-free\.[0-9]+$/.test(free.version)) fail(`unexpected free engine version ${free.version}`);
-    for (const need of ["bin/saer-free.cjs", "engine-bin/saer-free", "LICENSE.txt", "THIRD-PARTY-NOTICES.txt"]) {
-      if (!fs.existsSync(path.join(src, need))) fail(`the tarball has no ${need}`);
-    }
-    const sourceSha = sha256(a.from);
+    const files = { "darwin-arm64": a.from, ...a.linux };
+    const builds = {};
+    for (const p of PLATFORMS) if (files[p.key]) builds[p.key] = readBuild(files[p.key], p, path.join(work, p.key));
+    const versions = [...new Set(Object.values(builds).map((b) => b.free.version))];
+    if (versions.length > 1) fail(`the builds hold different engine versions: ${versions.join(", ")}`);
     fs.rmSync(a.out, { recursive: true, force: true });
     fs.mkdirSync(a.out, { recursive: true });
     const written = [];
     for (const p of PLATFORMS) {
       const dir = path.join(a.out, folderName(p));
       fs.mkdirSync(dir, { recursive: true });
-      if (p.key === "darwin-arm64") {
+      if (builds[p.key]) {
+        const { src, free, sourceSha } = builds[p.key];
         fs.cpSync(path.join(src, "bin"), path.join(dir, "bin"), { recursive: true, preserveTimestamps: false });
         fs.cpSync(path.join(src, "engine-bin"), path.join(dir, "engine-bin"), { recursive: true, preserveTimestamps: false });
         const licence = fs.readFileSync(ENGINE_LICENCE, "utf8");

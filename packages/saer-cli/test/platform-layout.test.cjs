@@ -54,9 +54,9 @@ test("saer-cli package.json: a credible npm page, one runtime free bundle, optio
   assert.equal(pkg.dependencies, undefined);
   for (const field of ["description", "homepage", "bugs", "repository", "keywords"]) assert.ok(pkg[field], field);
   assert.ok(pkg.description.length > 40 && pkg.keywords.length >= 8);
-  // The macOS only beta names only the package that is published; the Linux packages join this list when their builds land
-  // (--verify-release without --only requires all three).
-  assert.deepEqual(Object.keys(pkg.optionalDependencies).sort(), ["@lunar-computing/saer-darwin-arm64"]);
+  // --verify-release (run before any publish) requires all three to be built.
+  assert.deepEqual(Object.keys(pkg.optionalDependencies).sort(), ["darwin-arm64", "linux-arm64", "linux-x64"].map((k) => `@lunar-computing/saer-${k}`));
+  assert.match(pkg.scripts.prepublishOnly, /make-platform-packages\.mjs --verify-release$/);
   for (const [name, v] of Object.entries(pkg.optionalDependencies)) assert.equal(v, pkg.version, `${name} is pinned exactly to the shim version`);
 });
 
@@ -81,6 +81,55 @@ test("generator: darwin built with os and cpu, linux templates private with libc
   assert.doesNotMatch(fs.readFileSync(path.join(g.out, "saer-linux-x64/README.md"), "utf8"), /placeholder/i);
   assert.deepEqual(fs.readdirSync(path.join(g.out, "tarballs")), [`lunar-computing-saer-darwin-arm64-${pkg.version}.tgz`], "only the built package is packed");
   assert.match(g.stdout, /skipped @lunar-computing\/saer-linux-x64: unbuilt template/);
+});
+
+/** A stand-in Linux build: the right package.json fields and an engine with only an ELF header for `machine`. */
+function linuxTgz(cpu, { machine = { x64: 62, arm64: 183 }[cpu], version = ENGINE_VERSION, os: named = "linux" } = {}) {
+  const elf = Buffer.alloc(64);
+  elf.write("\x7fELF", 0, "latin1");
+  elf[4] = 2;
+  elf[5] = 1;
+  elf.writeUInt16LE(machine, 18);
+  return fakeFreeTgz({
+    "package.json": [JSON.stringify({ name: "saer-free", version, saerEdition: "free", os: [named], cpu: [cpu] }), 0o644],
+    "engine-bin/saer-free": [elf, 0o755],
+  });
+}
+function withLinux(x64, arm64, args = []) {
+  const dir = fs.mkdtempSync(path.join(TMP, "linux-"));
+  fs.writeFileSync(path.join(dir, "x64.tgz"), x64);
+  fs.writeFileSync(path.join(dir, "arm64.tgz"), arm64);
+  return generate(["--from-linux-x64", path.join(dir, "x64.tgz"), "--from-linux-arm64", path.join(dir, "arm64.tgz"), ...args]);
+}
+
+test("generator: with both Linux builds, all three packages are built, packed and releasable", async () => {
+  const { verifyRelease } = await import("../scripts/make-platform-packages.mjs");
+  const g = withLinux(linuxTgz("x64"), linuxTgz("arm64"), ["--pack"]);
+  assert.equal(g.status, 0, g.stderr);
+  for (const cpu of ["x64", "arm64"]) {
+    const dir = path.join(g.out, `saer-linux-${cpu}`);
+    const p = JSON.parse(fs.readFileSync(path.join(dir, "package.json"), "utf8"));
+    assert.deepEqual([p.name, p.os, p.cpu, p.libc, p.private, p.saerBuilt, p.saerPlaceholder, p.saerEngineVersion],
+      [`@lunar-computing/saer-linux-${cpu}`, ["linux"], [cpu], ["glibc"], undefined, true, false, ENGINE_VERSION]);
+    assert.ok(fs.statSync(path.join(dir, "engine-bin/saer-free")).mode & 0o100, "the engine stays executable");
+    assert.match(fs.readFileSync(path.join(dir, "LICENSE"), "utf8"), /^SAER FREE-TO-USE SOFTWARE LICENCE\n/);
+  }
+  assert.equal(fs.readdirSync(path.join(g.out, "tarballs")).length, 3);
+  assert.deepEqual(verifyRelease(g.out), []);
+});
+
+test("generator: refuses a Linux build for the wrong CPU, the wrong system or another engine version", () => {
+  for (const [label, x64, says] of [
+    ["the arm64 tarball given as x64", linuxTgz("arm64"), /built for linux-arm64, not linux-x64/],
+    ["a mislabelled engine", linuxTgz("x64", { machine: 183 }), /not a Linux program for x64/],
+    ["a Mac tarball", linuxTgz("x64", { os: "darwin" }), /built for darwin-x64, not linux-x64/],
+    ["no platform named", fakeFreeTgz(), /built for an unnamed platform, not linux-x64/],
+    ["another engine version", linuxTgz("x64", { version: "0.2.0-free.8" }), /different engine versions/],
+  ]) {
+    const g = withLinux(x64, linuxTgz("arm64"));
+    assert.equal(g.status, 1, label);
+    assert.match(g.stderr, says, label);
+  }
 });
 
 test("generator: refuses an unsafe or wrong tarball", () => {
@@ -120,8 +169,6 @@ test("--verify-release --only: a macOS only release needs only that package, and
   const g = generate([]); // real (non placeholder) darwin package, Linux templates
   const darwinOnly = { ...pkg, optionalDependencies: { "@lunar-computing/saer-darwin-arm64": pkg.version } };
   const full = { ...pkg, optionalDependencies: Object.fromEntries(["darwin-arm64", "linux-arm64", "linux-x64"].map((k) => [`@lunar-computing/saer-${k}`, pkg.version])) };
-  // the shipped package.json is macOS only and passes with --only darwin-arm64
-  assert.deepEqual(Object.keys(pkg.optionalDependencies), ["@lunar-computing/saer-darwin-arm64"]);
   assert.deepEqual(verifyRelease(g.out, darwinOnly, ["darwin-arm64"]), []);
   // without --only the same darwin only launcher is refused: a full release needs every platform
   const noOnly = verifyRelease(g.out, darwinOnly);
@@ -136,11 +183,11 @@ test("--verify-release --only: a macOS only release needs only that package, and
   assert.ok(verifyRelease(g.out, darwinOnly, ["linux-x64"]).length > 0);
   assert.ok(verifyRelease(g.out, { ...darwinOnly, version: "9.9.9" }, ["darwin-arm64"]).length > 0);
   assert.ok(verifyRelease(g.out, darwinOnly, ["windows-x64"]).some((p) => /not a known platform/.test(p)));
-  // the command line passes the flag through
+  // the command line passes the flag through, and refuses it here: saer-cli now names the Linux packages too
   const cliDir = fs.mkdtempSync(path.join(TMP, "only-"));
   const run = spawnSync(process.execPath, [path.join(pkgDir, "scripts/make-platform-packages.mjs"), "--verify-release", "--only", "darwin-arm64", "--out", g.out], { encoding: "utf8" });
-  assert.equal(run.status, 0, run.stderr);
-  assert.match(run.stdout, /darwin-arm64 built/);
+  assert.equal(run.status, 1);
+  assert.match(run.stderr, /lists @lunar-computing\/saer-linux-x64 in optionalDependencies but this release does not ship it/);
   const full1 = spawnSync(process.execPath, [path.join(pkgDir, "scripts/make-platform-packages.mjs"), "--verify-release", "--out", g.out], { encoding: "utf8" });
   assert.equal(full1.status, 1);
   fs.rmSync(cliDir, { recursive: true, force: true });
