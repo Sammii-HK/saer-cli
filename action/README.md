@@ -1,100 +1,81 @@
-# Saer design guard: a GitHub Action
+# Saer check: a GitHub Action
 
-Checks a pull request against the design system Saer reconstructed from your code, and fails the job on new drift.
-
-```yaml
-- uses: Sammii-HK/saer-cli/action@v0.1.0
-  with:
-    token: ${{ secrets.SAER_CI_TOKEN }}
-```
-
-| | |
-|---|---|
-| **Fails on** | A raw value identical to one of your tokens, a variant a component does not declare, and hand-built UI where your codebase already has the component. |
-| **Judges** | Only the lines the change adds. |
-| **Reports to** | The job summary, annotations on the pull request's lines and, by default, a findings artifact in your own repository. |
-| **Runs on** | macOS arm64 (Apple Silicon) today, for example `macos-15`. Linux is next. |
-
-A composite action that runs `saer ci`. [Back to the main README](../README.md).
-
-## Platform: macOS arm64 today
-
-Today it needs a macOS arm64 (Apple Silicon) runner, for example `macos-15`, because Saer's beta runs on macOS with Apple Silicon. Linux and other platforms are coming. On any other runner the action says so and exits 2 instead of failing inside the installer. GitHub documents standard hosted runners as free in public repositories and bills private-repository minutes; a macOS minute costs more than a Linux one. Check GitHub's current billing page for your case.
-
-## Use it
-
-[`examples/saer.yml`](examples/saer.yml) is a complete workflow:
+Fails a pull request only when it brings in a new design token or accessibility problem. Problems that were already there never fail it. Free, with no account and no secret.
 
 ```yaml
-- uses: Sammii-HK/saer-cli/action@v0.1.0   # a release tag; a full commit SHA is stricter still
+- uses: actions/checkout@v7
   with:
-    token: ${{ secrets.SAER_CI_TOKEN }}
+    fetch-depth: 2
+- uses: Sammii-HK/saer-cli/action@v0.2.0
 ```
 
-You need:
+[`examples/saer.yml`](examples/saer.yml) is a complete workflow, ready to copy. [Back to the main README](../README.md).
 
-1. **An Apple Silicon Mac runner.** Use `macos-15`.
-2. **Full history.** Check out with `fetch-depth: 0`. The check compares with the pull request's base commit, which has to be in the checkout.
-3. **A CI runner key** in the `SAER_CI_TOKEN` repository secret. `saer ci connect` creates one from your machine and stores it with the GitHub CLI without showing it. Keys need current Saer access (free while you try it, terms to be confirmed) and can be revoked in your cloud project.
-4. **Node 18 or newer** on the runner (`actions/setup-node`).
+You get:
 
-This repository uses the action on its own pull requests: see [`.github/workflows/saer.yml`](../.github/workflows/saer.yml).
+- an annotation on each line with a new problem, with the fix;
+- a job summary with the same list, the code and what to do next;
+- the full HTML report, kept with the run;
+- one comment on the pull request, if you ask for it.
 
-## Inputs and outputs
+## What it runs on
 
-| Input | Default | What it does |
-|---|---|---|
-| `token` | required | The runner key, from a secret. Passed to Saer as `SAER_CI_TOKEN`. Never printed. |
-| `base` | the pull request's base commit | Branch or commit to compare with. |
-| `path` | `.` | Project folder to check. |
-| `strict` | `false` | `true` also fails on review findings (`saer ci --strict`). |
-| `config` | `saer.config.json` | A different policy file. |
-| `install` | `true` | `false` uses a Saer that is already installed and skips `saer login`. |
-| `saer-path` | `$HOME/.local/bin/saer` | The `saer` executable to run. With `npm install -g saer-cli`, set `install: 'false'` and point this at npm's bin folder, and run `saer login` yourself. |
-| `report-to-app` | `false` | `true` sends the findings to the Saer GitHub App, which posts a check and suggested changes on the pull request. Needs `permissions: id-token: write` on the job. See [With the Saer GitHub App](#with-the-saer-github-app). |
-| `upload-report` | `true` | Uploads the full findings list (paths, lines, messages) as the `saer-findings` artifact in your repository. `false` skips it. |
+A macOS runner on Apple silicon, such as `macos-15`. That is where Saer runs today. On any other runner the job stops with exit code 2 and says so.
 
-| Output | Meaning |
-|---|---|
-| `exit-code` | `0` passed. `1` a finding fails the check. `2` the check could not complete: never a clean result. |
-| `app-skipped` | `repo_limit` when the Saer GitHub App skipped this repository because the free repository limit is reached. The job does not fail for it. |
-| `report-dir` | A folder with `findings.md` and `findings.sarif`. Upload the SARIF with `github/codeql-action/upload-sarif` for code scanning. |
+GitHub's standard runners are free for public repositories. For a private one, GitHub counts each macOS minute as ten.
 
-## What it does, in order
+## Without the Action
 
-1. Refuses a runner that is not macOS on Apple Silicon (exit 2).
-2. Refuses a pull request from a fork, before the key is used (exit 2). Fork jobs do not get secrets anyway; this says so plainly instead of reporting a clean check.
-3. Refuses a missing key, a missing base, or a base that is not in the checkout (exit 2, naming the fix).
-4. Installs Saer with `curl -fsSL https://saer.app/install | sh` if it is not already there, then runs `saer login`, which uses the runner key.
-5. Runs `saer ci --base <base> --github --markdown findings.md --sarif findings.sarif [--strict] [--config FILE] <path>`. `--github` writes the annotations and the job summary.
-6. Writes `exit-code` and `report-dir`, uploads the findings artifact, links it in the summary, and exits with `saer ci`'s code.
+This one line does the same check, with the same annotations and summary. The Action adds the report, the comment, the outputs and a kept download.
 
-Every failure to run ends in exit 2 with a line in the job summary saying nothing was checked. The action never reports a clean result it did not earn.
+```yaml
+- run: npx --yes saer-cli@latest check
+```
 
-## With the Saer GitHub App
+`npx saer-cli@latest init --github` writes that workflow for you, and a baseline of what is there today.
 
-Install the Saer GitHub App on your account or organisation, add `report-to-app: 'true'` to the step and `id-token: write` to the job's permissions, and the pull request gets:
+## One comment, kept up to date
 
-- one check, `Saer design check`, with the result;
-- a comment on each changed line that drifted, with a GitHub suggested change where Saer is sure of the fix;
-- one summary comment, updated on every push.
+Set `comment: 'true'` and give the job `pull-requests: write`. There is one comment for each project folder, changed in place on every push. A pull request that never had a problem gets none.
 
-The scan still runs in your job. The step then sends the App the repository id, the pull request number and head commit, `saer ci`'s exit code and, for each finding, its rule, file path, line, the raw value and the token or component to use. It does not send finding messages, evidence or any source. The runner key goes in an Authorization header, and GitHub's own identity token for the job (audience `https://saer.app`) proves which repository and pull request it is, so a key only works from the repository it was first used in.
+A pull request from a fork never gets a comment, because its token can only read. Its annotations and summary work as usual. Do not use `pull_request_target` to get round that: it would run a stranger's code with your token.
 
-It never changes the result of the check. If the App cannot be reached, the step says so and the job ends as it would have. The one exception is the free plan's repository limit: a private repository over it is skipped, the Saer check says "Skipped: repo limit reached", and the job exits 0.
+## Inputs
 
-Pull requests from forks are refused before the key is used. Dependabot pull requests are from your own repository, but GitHub gives them their own secrets: add `SAER_CI_TOKEN` as a Dependabot secret too.
+| Input | What it does | Default |
+| :-- | :-- | :-- |
+| `path` | The project folder | `.` |
+| `base` | What to compare with | The commit the pull request is merged into |
+| `baseline` | The baseline file | `saer.check-baseline.json`, when there is one |
+| `config` | A settings file | `saer.config.json`, when there is one |
+| `fail-on` | `high`, `medium`, `low` or `never` | `medium` |
+| `comment` | Keep one comment up to date | `false` |
+| `report` | Keep the full HTML report with the run | `true` |
+| `version` | The version of saer-cli | `latest` |
+| `saer-path` | Use a saer command that is already on the runner | |
+| `github-token` | The token for the comment | The job's own |
 
-## Privacy
+## Outputs
 
-The check runs on the runner. Your code is not uploaded to be checked. Saer sends nothing from a CI run to its anonymous counts, and this action adds no telemetry. The key is passed only as an environment variable to the step that runs Saer and is never written to the log or the summary (a test checks this). With `report-to-app`, the step also sends the App the findings described above, to `https://saer.app` only. The App keeps no source and no finding text: it turns the report into comments on your pull request and drops it. The findings artifact contains file paths and messages that quote values such as colours; it is stored by GitHub in your repository. Set `upload-report: 'false'` to skip it.
+| Output | What it holds |
+| :-- | :-- |
+| `status` | `passed`, `failed` or `could_not_run` |
+| `exit-code` | `0`, `1` or `2`, in the same order |
+| `new-problems` | How many new problems fail the check |
+| `sarif` | The path of a SARIF file, for code scanning |
+
+A check that could not run fails the job and says so. It is never shown as a pass.
+
+## What leaves the runner
+
+Nothing is sent to Saer. The check downloads `saer-cli` from npm and reads your code on the runner. The summary, the report and the comment go to your own repository on GitHub, and they quote the lines with problems.
+
+## Coming from v0.1.0
+
+`Sammii-HK/saer-cli/action@v0.1.0` keeps working as it is. It is the Team check, which needs an account and a runner key. From v0.2.0 that Action is [`Sammii-HK/saer-cli/action/team`](team/README.md), and this one is the free check.
+
+If you change only the version and leave `token` in place, this Action stops with exit code 2 and tells you which one to use. It never runs the free check in place of the Team check.
 
 ## Tests
 
-`bash action/test/test.sh` (add `--act` to include a run through [act](https://github.com/nektos/act) in host mode, which needs act installed and an Apple Silicon Mac). It uses a stand-in `saer` that records how it was called and returns a chosen exit code, so it tests the action's own logic and not Saer's analysis: the YAML, the pinned commit SHAs, the refusals (wrong runner, fork, missing key, missing base, base not in the checkout), the arguments passed through, the outputs and summary, and that the token never appears in any log. The `report-to-app` path is tested against a local server on 127.0.0.1 standing in for saer.app and for GitHub's identity-token endpoint: what is sent and to whom, that it is off by default, that the App being down or too old never changes the result, and the repository-limit skip. What `saer ci` finds is tested with the engine, which is not in this repository.
-
-Not tested here: a run on GitHub's own runners with a real runner key, the installer and `saer login` against saer.app, and the `upload-artifact` step. This repository's own workflow is the first place those will show.
-
-## Marketplace
-
-A GitHub Marketplace listing needs the action's `action.yml` at the root of a repository, and this repository keeps the action in `action/` next to the launcher, the documentation and its own workflows. Using the action by path (`Sammii-HK/saer-cli/action@ref`) works without a listing. A listing would need the action in a repository of its own.
+`node --test action/test/action.test.cjs` runs the scripts as GitHub does, with a stand-in for `saer` and for GitHub's API. What the check finds is tested with the engine, which is not in this repository.

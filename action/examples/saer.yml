@@ -1,31 +1,23 @@
-# Example: the Saer design guard action in a pull-request workflow.
-#
-# Create a runner key with `saer ci connect` (or in your cloud project at saer.app/cloud) and store it as the
-# SAER_CI_TOKEN repository secret. Review this file once before enabling it. The action is pinned to the v0.1.0
-# release tag; a full commit SHA is stricter still.
-name: Saer design guard
+# Example: the free Saer check on every pull request. It needs no account and no secret.
+name: Saer
 on:
   pull_request:
 permissions:
   contents: read
-  # id-token: write   # needed only with report-to-app below: it lets the job prove which repository it is
+  # pull-requests: write   # needed only for `comment` below
+concurrency:
+  group: saer-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
-  saer:
-    name: Saer drift gate
-    # Saer runs on macOS on Apple Silicon. macos-15 is GitHub's Apple Silicon runner; runner minutes may be billed.
+  check:
+    # Saer runs on Apple silicon today, so this job needs a macOS runner.
     runs-on: macos-15
-    timeout-minutes: 15
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ github.event.pull_request.head.sha }}
-          fetch-depth: 0 # the check compares against the base commit
+          fetch-depth: 2 # the pull request and the commit it is compared with
           persist-credentials: false
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
-        with:
-          node-version: '22'
-      - uses: Sammii-HK/saer-cli/action@v0.1.0
-        with:
-          token: ${{ secrets.SAER_CI_TOKEN }}
-          # strict: 'true'   # also fail on review findings
-          # report-to-app: 'true'   # with the Saer GitHub App installed: a check and suggested changes on the pull request
+      - uses: Sammii-HK/saer-cli/action@v0.2.0 # a release tag; a full commit SHA is stricter still
+        # with:
+        #   comment: 'true'   # keep one comment on the pull request up to date
