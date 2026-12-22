@@ -76,8 +76,8 @@ try {
   if (!dev && keyed !== 2) fail(`expected the production key in 2 installer modules (bootstrap.cjs and free.cjs), found ${keyed}`);
 
   const licence = fs.readFileSync(path.join(smol, "LICENSE"), "utf8");
-  // The first statement, before the bundle's own code: an old Node gets a sentence, not a stack trace. Exit 2 from saer ci is "not checked".
-  const guard = `if (Number(process.versions.node.split(".")[0]) < 18) { console.error("saer: Saer needs Node 18 or newer, and this is Node " + process.versions.node + ". Get a newer one from https://nodejs.org, then run the same command again."); process.exit(process.argv[2] === "ci" ? 2 : 1); }`;
+  // The first statement, before the bundle's own code: an old Node gets a sentence, not a stack trace. Exit 2 from the checks is "not checked".
+  const guard = `if (Number(process.versions.node.split(".")[0]) < 18) { console.error("saer: Saer needs Node 18 or newer, and this is Node " + process.versions.node + ". Get a newer one from https://nodejs.org, then run the same command again."); process.exit(["check", "ci"].includes(process.argv[2]) ? 2 : 1); }`;
   const banner = `#!/usr/bin/env node\n/* saer-cli: the Saer launcher. MIT licence, see the package's LICENSE file.\n   Bundled smol-toml 1.9.1 (BSD-3-Clause):\n${licence.replace(/\*\//g, "* /")}\n*/\n${guard}`;
   fs.mkdirSync(path.dirname(outFile), { recursive: true });
   execFileSync(esbuild, [path.join(work, "installer/bootstrap.cjs"), "--bundle", "--platform=node", "--format=cjs", "--target=node12",

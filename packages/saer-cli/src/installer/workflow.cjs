@@ -1,7 +1,7 @@
 /**
  * `saer ci` through the launcher, and `saer ci connect`.
  *
- * `saer ci` (what the GitHub workflow template runs): a full scan first, as its own step, so approved cloud history
+ * `saer ci` with an account (what the Team workflow template runs): a full scan first, as its own step, so approved cloud history
  * follows the scan exactly as in beta.3; then the check itself (the package's `saer ci --no-scan`, engine/guard_cli.py),
  * which reports the cloud history state in its JSON and job summary; then, for a completed check, the optional
  * `ci_check_completed` usage event. Exit codes are the check's: 0 pass, 1 fail, 2 could not complete.
@@ -64,10 +64,7 @@ function fail(args, message, { reason, bare } = {}) {
 async function ci(launcher, args, { cwd = process.cwd(), packageLauncher } = {}) {
   if (args[0] === "connect") return connect(args.slice(1), { cwd });
   if (process.platform !== "darwin" || process.arch !== "arm64") return fail(args, `Nothing was checked. ${PLATFORM_MESSAGE}`, { reason: "PLATFORM", bare: true });
-  // Nobody is signed in (and this is not a CI job with a runner key): say that, not that files changed.
-  if (!packageLauncher && process.env.SAER_CI_TOKEN === undefined && !account.readSession()?.token) {
-    return fail(args, "Nothing was checked, so this is not a pass. saer ci needs an account, and nobody is signed in here. On your own machine, run saer login. In a CI job, set SAER_CI_TOKEN: saer ci connect creates it.", { reason: "SIGN_IN_REQUIRED", bare: true });
-  }
+  // Signed out, with no runner key, saer ci never gets here: it is the free check (installer/check.cjs).
   if (!packageLauncher) return fail(args, "Saer is not installed or its files changed. Run saer login (or saer update with SAER_CI_TOKEN in CI) to install a verified package.");
   const { run } = require("./interactive.cjs");
   const direct = args.some((a) => ["--help", "-h", "--history", "--no-scan"].includes(a) || a.startsWith("--history="));

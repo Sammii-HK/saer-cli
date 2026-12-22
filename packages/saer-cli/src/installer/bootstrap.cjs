@@ -26,6 +26,7 @@ const account = require("../bin/account.js");
 const archive = require("./archive.cjs");
 const { download, body } = require("./download.cjs");
 const free = require("./free.cjs");
+const check = require("./check.cjs");
 const cloud = require("./cloud.cjs");
 const usage = require("./usage.cjs");
 const telemetry = require("./telemetry.cjs");
@@ -188,16 +189,15 @@ const signedOut = () => process.env.SAER_CI_TOKEN === undefined && !account.read
  * Premium commands asked for while signed out (with only the free engine installed, or no package after a sign-out).
  * Each says plainly that it needs sign-in and uses the exit code the full engine gives for the same thing: 3 for
  * premium access (`saer scan --full`; the agent server has no code of its own, as the full engine answers
- * each call with ACCESS_REQUIRED, so it takes the same 3) and 1 for the rest. `saer ci` has its own wording and exit
- * code 2 (installer/workflow.cjs) and never asks anything.
+ * each call with ACCESS_REQUIRED, so it takes the same 3) and 1 for the rest. `saer check`, `saer init` and `saer ci`
+ * are not here: signed out, the free engine answers them (installer/check.cjs).
  */
-const SIGN_IN_COMMANDS = new Set(["mcp", "init", "summary", "scan-folder", "wrong", "audit-url", "import-url", "import-design",
+const SIGN_IN_COMMANDS = new Set(["mcp", "summary", "scan-folder", "wrong", "audit-url", "import-url", "import-design",
   "baseline", "exceptions", "policy", "proposals", "preview", "board", "start", "canvas", "create", "health", "index", "lint-rules", "doctor"]);
 const LOGIN = " Run `saer login`.";
 const GATES = {
   scan: { reason: "Full reports and exports need premium access.", plain: free.FULL_NEEDS_ACCESS, code: 3 },
   mcp: { reason: "The agent server needs you to sign in first.", code: 3 },
-  init: { reason: "First-run setup needs you to sign in first.", plain: "First-run setup needs you to sign in first. Run `saer login`; `saer scan` and `saer fix` work without an account.", code: 1 },
   agent: { reason: "Agent tools need you to sign in first.", plain: "Agent tools need you to sign in first. Run `saer login`; `saer scan` and `saer fix` work without an account.", code: 1 },
   cloud: { reason: "Cloud history needs you to sign in first.", code: 1 },
 };
@@ -415,7 +415,7 @@ async function main(args) {
   if (wantsHelp && !(args[0] === "ci" && args[1] === "connect")) {
     const full = !signedOut() && !args.includes("--free") && installed();
     const page = commands.helpFor(args[0]);
-    if (page && (!full || ["fix", "login", "install", "logout", "whoami", "update", "cloud", "telemetry"].includes(args[0]))) {
+    if (page && (!full || ["check", "fix", "login", "install", "logout", "whoami", "update", "cloud", "telemetry"].includes(args[0]))) {
       console.log(commands.short(page));
       return;
     }
@@ -425,8 +425,13 @@ async function main(args) {
     process.exitCode = 2;
     return;
   }
+  // Before anything that signs in, renews or counts: the free check answers from this machine alone.
+  if (check.isFree(args, signedOut())) {
+    process.exitCode = await check.run(args, { install: installFree, supported: supported() });
+    return;
+  }
   // One plain sentence on a machine the engine does not run on, before any question or download. saer ci has its own exit code.
-  if ((["scan", "fix"].includes(args[0]) || SIGN_IN_COMMANDS.has(args[0])) && !supported()) return refuse(args, PLATFORM_MESSAGE, "PLATFORM");
+  if ((["scan", "fix", "init"].includes(args[0]) || SIGN_IN_COMMANDS.has(args[0])) && !supported()) return refuse(args, PLATFORM_MESSAGE, "PLATFORM");
   if (args[0] === "self-install") return selfInstall();
   if (args[0] === "telemetry") {
     process.exitCode = telemetry.command(args.slice(1));

@@ -56,15 +56,15 @@ function downloadedFreeVersion() {
 
 /**
  * The free engine's launcher to run: the verified download, or the engine npm installed beside this launcher in a
- * platform package (bundled.cjs), whichever is newer (the download on a tie). null when neither exists, and the caller
- * then downloads one.
+ * platform package (bundled.cjs), whichever is newer (the download on a tie). null when neither exists, or when the newer
+ * one is older than `from`, and the caller then downloads one.
  */
-function installedFree() {
+function installedFree({ from } = {}) {
   const downloaded = downloadedFree();
   const platform = bundled.bundledFree();
-  if (!platform) return downloaded;
-  if (downloaded && bundled.compareFree(platform.version, downloadedFreeVersion()) <= 0) return downloaded;
-  return platform.entry;
+  const best = platform && !(downloaded && bundled.compareFree(platform.version, downloadedFreeVersion()) <= 0) ? { entry: platform.entry, version: platform.version }
+    : { entry: downloaded, version: downloaded && downloadedFreeVersion() };
+  return best.entry && !(from && bundled.compareFree(best.version, from) < 0) ? best.entry : null;
 }
 
 async function installFree({ privateDirectory, refreshLauncher, request = fetch, progress = console.log, closing = true } = {}) {

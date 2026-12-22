@@ -62,11 +62,11 @@ test("the engine and the launcher's own messages use the command this person can
       fs.mkdirSync(sub, { recursive: true });
       await w.go(["fix"], { cwd: sub });
       assert.equal(w.env2()[2], `${command}|`, "also from a folder inside the project");
-      const all = [await w.go(["scna"]), await w.go(["scan", "--full"]), await w.go(["init"]), await w.go(["ci", "--base", "main"]), await w.go(["whoami"]), await w.go(["--help"]), await w.go(["fix", "--help"]), await w.go([])]
+      const all = [await w.go(["scna"]), await w.go(["scan", "--full"]), await w.go(["agent", "claude"]), await w.go(["whoami"]), await w.go(["--help"]), await w.go(["fix", "--help"]), await w.go([])]
         .map((r) => r.stdout + r.stderr);
       assert.ok(all[0].includes(`Did you mean ${command} scan?`));
-      for (const i of [1, 2, 3, 4]) assert.ok(all[i].includes(`${command} login`), all[i]);
-      for (const i of [5, 6]) assert.equal(all[i].startsWith(`Type ${command} where this page says saer.`), command !== "saer");
+      for (const i of [1, 2, 3]) assert.ok(all[i].includes(`${command} login`), all[i]);
+      for (const i of [4, 5]) assert.equal(all[i].startsWith(`Type ${command} where this page says saer.`), command !== "saer");
       assert.doesNotMatch(all.join("\n"), /npx saer(?!-cli)/);
     });
   }
@@ -99,7 +99,7 @@ test("whoami: signed out, on the Free plan and in a trial, in words and within 8
   await started("global", async (w) => {
     const out = await w.go(["whoami"]);
     assert.equal(out.code, 0);
-    assert.match(out.stdout, /^Not signed in\.\n\nFree with no sign-in: saer scan, its report and saer fix\.\n/);
+    assert.match(out.stdout, /^Not signed in\.\n\nFree with no sign-in: saer scan, its report, saer check and saer fix\.\n/);
     assert.match(out.stdout, /\n {2}saer login\n$/);
     w.signIn();
     const trial = await w.go(["whoami"]);

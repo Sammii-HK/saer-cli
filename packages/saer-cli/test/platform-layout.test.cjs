@@ -10,6 +10,7 @@ const os = require("os");
 const path = require("path");
 const { spawnSync } = require("child_process");
 const { tgz } = require("./support/tgz.cjs");
+const { ENGINE_FROM } = require("../src/installer/bundled.cjs");
 const { world, esbuild, buildDev, pkgDir } = require("./support/world.cjs");
 
 const pkg = JSON.parse(fs.readFileSync(path.join(pkgDir, "package.json"), "utf8"));
@@ -18,7 +19,7 @@ const onMac = process.platform === "darwin" && process.arch === "arm64";
 const TMP = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "saer-layout-")));
 test.after(() => fs.rmSync(TMP, { recursive: true, force: true }));
 
-const ENGINE_VERSION = "0.2.0-free.9";
+const ENGINE_VERSION = ENGINE_FROM;
 const BUNDLED_STUB = `console.log("BUNDLED " + process.argv.slice(2).join(" "));\n`;
 const fakeFreeTgz = (extra = {}) => tgz({
   "package.json": [JSON.stringify({ name: "saer-free", version: ENGINE_VERSION, saerEdition: "free" }), 0o644],
@@ -105,10 +106,13 @@ test("--verify-release refuses a placeholder and unbuilt templates, and passes o
   const done = path.join(g.dir, "done");
   for (const n of ["saer-darwin-arm64", "saer-linux-arm64", "saer-linux-x64"]) {
     fs.mkdirSync(path.join(done, n), { recursive: true });
-    fs.writeFileSync(path.join(done, n, "package.json"), JSON.stringify({ name: `@lunar-computing/${n}`, version: pkg.version, saerBuilt: true }));
+    fs.writeFileSync(path.join(done, n, "package.json"), JSON.stringify({ name: `@lunar-computing/${n}`, version: pkg.version, saerBuilt: true, saerEngineVersion: ENGINE_FROM }));
   }
   assert.deepEqual(verifyRelease(done, fullPkg), []);
   assert.ok(verifyRelease(done, { ...fullPkg, version: "9.9.9" }).length > 0, "a version mismatch is refused");
+  const macFile = path.join(done, "saer-darwin-arm64/package.json");
+  fs.writeFileSync(macFile, JSON.stringify({ ...JSON.parse(fs.readFileSync(macFile, "utf8")), saerEngineVersion: "0.2.0-free.12" }));
+  assert.deepEqual(verifyRelease(done, fullPkg), [`@lunar-computing/saer-darwin-arm64 holds engine 0.2.0-free.12, and this launcher needs ${ENGINE_FROM} or later for saer check`]);
 });
 
 test("--verify-release --only: a macOS only release needs only that package, and cannot loosen a full release", async () => {
