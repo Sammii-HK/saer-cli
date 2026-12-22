@@ -17,6 +17,8 @@
 
 6. `saer fix` with no sign-in (`src/installer/fix.cjs`, `bootstrap.cjs` and `interactive.cjs`): signed out, or signed in with the full engine missing, the free engine runs it. Its version of a stop request never leaves a write half done. The messages about what is free and what signing in adds come from `src/bin/account.js`.
 
+7. The first run (`src/installer/commands.cjs`): help, help for one command, an unknown command, and `saer` with no terminal. `scripts/build.mjs` puts the Node version check in front of the bundle.
+
 Everything that checks something is unchanged: the signed manifests (`SAERFREE1`, `SAERPKG1`, `SAERA1`), the SHA-256 and size checks, the ranged download, the archive unpacker's limits, the private engine folder, sign-in, and telemetry with its opt-outs.
 
 ## The build
