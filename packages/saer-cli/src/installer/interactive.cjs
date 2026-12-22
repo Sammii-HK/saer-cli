@@ -77,7 +77,7 @@ const clean = (s) => String(s ?? "").replace(/\x1b\[[0-?]*[ -/]*[@-~]/g, "").rep
 const words = (s) => clean(s).replace(/([a-z])([A-Z])/g, "$1 $2").replace(/_/g, " ");
 const unquote = (s) => s.replace(/^(["'])([\s\S]*)\1$/, "$2");
 
-/** One typed line -> what to do (`full`: the full engine is there, so /scan is the full scan): {args} (a launcher command), {tool, input}, {fix}, {url}, {report}, {project}, … */
+/** One typed line -> what to do (`full`: the full engine is there, so /scan leaves the choice to `saer scan`, which says so when it is the free one): {args} (a launcher command), {tool, input}, {fix}, {url}, {report}, {project}, … */
 function commandFor(line, { full = true } = {}) {
   const m = line.trim().match(/^(\/\S+)(?:\s+([\s\S]*))?$/);
   if (!m) return { error: "Start with a slash command. Tab completes commands; /help shows the menu." };
@@ -85,7 +85,7 @@ function commandFor(line, { full = true } = {}) {
   if (cmd === "/scan" || cmd === "/free") {
     const target = unquote(rest);
     return target.startsWith("-") ? { error: "Enter a project folder, not flags. For advanced options use saer scan --help in your shell." }
-      : { args: ["scan", ...(target ? [target] : []), cmd === "/scan" && full ? "--full" : "--free"] };
+      : { args: ["scan", ...(target ? [target] : []), ...(cmd === "/scan" && full ? [] : ["--free"])] };
   }
   if (cmd === "/project") return rest ? { project: unquote(rest) } : { error: "Use /project followed by a folder path. Your source files will not be changed." };
   if (cmd === "/ci") return rest ? { args: ["ci", "--base", rest] } : { error: "Choose the comparison branch or commit: /ci main. CI refreshes the full scan before checking changes." };
@@ -562,7 +562,7 @@ async function interactive(launcher, { hasFullEngine = () => true } = {}) {
           console.log(term.paint("  Next: /component Name for evidence \u00B7 /changes before you finish \u00B7 /report for the full report", p, "hint") + "\n");
         } else {
           const args = [...c.args];
-          if (args[0] === "scan" && args.length === 2) args.splice(1, 0, project);
+          if (args[0] === "scan" && !args[1]?.match(/^[^-]/)) args.splice(1, 0, project);
           if (args[0] === "scan") args.push("--no-open");
           // the free scan draws its own live progress and first screen, at this terminal's width and in colour
           const drawsItself = args[0] === "scan" && args.includes("--free");
@@ -578,7 +578,7 @@ async function interactive(launcher, { hasFullEngine = () => true } = {}) {
             }
           }
           if (args[0] === "scan" && r.status === 0) {
-            console.log(term.paint(args.includes("--free") ? "  Next: /report opens the report \u00B7 /fix previews the certain fixes" : "  Next: /overview \u00B7 /tokens colour \u00B7 /recommend your task \u00B7 /report", p, "hint") + "\n");
+            console.log(term.paint(args.includes("--free") || /this is the free scan/.test(r.stderr) ? "  Next: /report opens the report \u00B7 /fix previews the certain fixes" : "  Next: /overview \u00B7 /tokens colour \u00B7 /recommend your task \u00B7 /report", p, "hint") + "\n");
           }
         }
       } catch (error) {

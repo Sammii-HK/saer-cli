@@ -266,15 +266,106 @@ async function retry(args) {
 
 /**
  * `saer fix` is free. Signed out it is the free engine's, with no question asked, and nothing is fetched unless no free engine
- * is on this machine. Signed in it is the full engine's, which refreshes the full report after a write. A signed-in person
- * whose full engine is missing or changed is told so, and gets the free one.
+ * is on this machine. With access it is the full engine's, which refreshes the full report after a write. Everyone else gets the
+ * free one, and a signed-in person is told why.
  */
+const UNCHECKED = (what) => `Saer could not check your access just now, so this is the free ${what}, not the full one. Your sign-in is unchanged: try again when you are online.`;
+
+/**
+ * Which edition of `saer scan` or `saer fix` this person gets now: {edition, reason, note}. Signed out, a sign-in or access that
+ * has ended, an engine that is missing and a service that cannot be reached all give the free one. `note` is the one line that says so.
+ */
+async function editionFor(what) {
+  if (signedOut()) return { edition: "free", reason: "signed-out", note: what === "scan" ? "Running the free scan (no account needed)." : null };
+  if (!installed()) {
+    return { edition: "free", reason: "full-engine-missing", note: `The full engine is missing or its files changed, so ${what === "scan" ? "this is the free scan" : "saer fix is using the free engine"}. Run saer login to install the full engine again.` };
+  }
+  const access = await account.fullAccess();
+  if (access.state === "granted") return { edition: "full" };
+  if (access.state === "unchecked") return { edition: "free", reason: "access-unchecked", note: UNCHECKED(what) };
+  const why = process.env.SAER_CI_TOKEN !== undefined ? ["The runner key in SAER_CI_TOKEN was refused", "Create a new one with saer ci connect."]
+    : access.reason === "sign_in_required" ? ["Your sign-in has ended", "saer login brings the full one back."]
+      : access.reason === "installation_limit" ? ["Your account is connected to another machine", "Review it at saer.app/beta."]
+        : ["Your access to the full engine has ended", "Review it at saer.app/beta."];
+  return { edition: "free", reason: "access-ended", note: `${why[0]}, so this is the free ${what}. ${why[1]}` };
+}
+
+/** Runs an engine. Under `saer scan --json` the result also says which edition ran, and why it was the free one. */
+function runEngine(entry, args, { edition, reason }) {
+  const json = args[0] === "scan" && args.includes("--json") && !args.some((a) => ["--help", "-h"].includes(a));
+  const r = spawnSync(process.execPath, [entry, ...args], { stdio: ["inherit", json ? "pipe" : "inherit", "inherit"], encoding: "utf8", maxBuffer: 1024 * 1024 * 1024 });
+  if (r.error) throw r.error;
+  if (json && r.stdout) {
+    let out = r.stdout;
+    try {
+      const data = JSON.parse(out);
+      if (data && typeof data === "object" && !Array.isArray(data)) out = JSON.stringify({ ...data, edition, ...(reason ? { editionReason: reason } : {}) }) + "\n";
+    } catch {
+      /* not one object: passed on as it is */
+    }
+    process.stdout.write(out);
+  }
+  return r.status ?? 1;
+}
+
+/** A command of the full engine, then the cloud history and usage steps that follow a full scan. */
+async function runFull(args, full = installed()) {
+  if (!full) throw new Error("Saer is not installed or its files changed. Run saer login to install a verified package");
+  const started = Date.now();
+  const status = runEngine(full, args, { edition: "full" });
+  process.exitCode = status;
+  if (args[0] === "scan" && (status === 0 || status === 2) && !args.includes("--free")) {
+    const where = { ...cloud.scanLocation(args), source: process.env.SAER_SCAN_SOURCE === "ci" ? "ci" : "cli", started };
+    await cloud.afterScan(where);
+    if (process.env.SAER_SCAN_SOURCE !== "ci") await usage.afterScan(where);
+  }
+  return status;
+}
+
+/** The free scan (or the free engine's version). The free engine if there is one, else the full engine's own free scan, else a download. */
+async function runFree(args, split, { reason, note }) {
+  let engine = free.installedFree() || installed();
+  if (!engine) {
+    try {
+      await installFree({ progress: (line) => console.error(line), closing: false }); // stdout is kept for the result
+    } catch (error) {
+      return refuse(args, error.message);
+    }
+    engine = free.installedFree();
+    if (!engine) return refuse(args, "The free engine could not be installed. Run saer update, then try again.");
+  }
+  const run = args[0] === "scan" && !split.args.includes("--free") ? ["scan", "--free", ...split.args.slice(1)] : split.args;
+  if (note) console.error(note);
+  if (split.dropped.length) console.error(free.droppedNote(split.dropped));
+  // `saer --version` says which launcher and which engine answered: the npm version and the free engine's own version.
+  if (run.length === 1 && run[0] === "--version" && typeof __SAER_LAUNCHER_VERSION__ === "string") {
+    const v = spawnSync(process.execPath, [engine, "--version"], { encoding: "utf8" });
+    if (v.error) throw v.error;
+    if (v.status === 0) {
+      console.log(`saer-cli ${__SAER_LAUNCHER_VERSION__}\nengine ${String(v.stdout).trim()}`);
+      return;
+    }
+    process.stderr.write(String(v.stderr || ""));
+    process.exitCode = v.status ?? 1;
+    return;
+  }
+  const started = Date.now();
+  const status = runEngine(engine, run, { edition: "free", reason });
+  process.exitCode = status;
+  if (run[0] === "scan" && (status === 0 || status === 2)) {
+    free.printFindings(run, started);
+    telemetry.afterFreeScan(free.summaryFile(run), started);
+  }
+}
+
 async function runFix(args) {
   const fix = require("./fix.cjs");
-  const full = signedOut() ? null : installed();
+  const pick = await editionFor("fix");
+  const full = pick.edition === "full" && installed();
   if (full) {
     const started = Date.now();
     process.exitCode = await fix.main(full, args, {
+      edition: "full",
       onFreshScan: async (project) => {
         const ci = process.env.SAER_CI_TOKEN !== undefined;
         const where = { cwd: project, scanFile: path.join(project, ".saer/system.json"), source: ci ? "ci" : "cli", started };
@@ -284,7 +375,7 @@ async function runFix(args) {
     });
     return;
   }
-  if (!signedOut()) console.error("The full engine is missing or its files changed, so saer fix is using the free engine. Run saer login to install the full engine again.");
+  if (pick.note) console.error(pick.note);
   let engine = free.installedFree();
   if (!engine) {
     try {
@@ -295,7 +386,7 @@ async function runFix(args) {
       return refuse(["fix", ...args], error.message);
     }
   }
-  process.exitCode = await fix.main(engine, args, { free: true });
+  process.exitCode = await fix.main(engine, args, { free: true, edition: "free", reason: pick.reason });
 }
 
 const supported = () => process.platform === "darwin" && process.arch === "arm64";
@@ -355,64 +446,28 @@ async function main(args) {
     if (NPM_MODE) console.log("The launcher itself is updated by npm: npm install -g saer-cli@latest");
     return;
   }
-  // Someone without an account types `saer scan` first: give them the free scan rather than an error. A signed-in
-  // user whose full package is missing or changed still gets the reinstall message below.
-  const freeFallback = args[0] === "scan" && !args.includes("--free") && !installed() && !account.readSession()?.token;
-  if ((args[0] === "scan" && args.includes("--free")) || freeFallback || (args[0] === "--version" && !installed())) {
-    // The free engine has no premium options: --full says what it needs, and the others are taken out (with a note)
-    // so the free scan never ends in a raw argument-parser error.
-    let dropped = [];
-    let freeArgs = args;
-    if (args[0] === "scan") {
-      const split = free.splitScanArgs(args);
-      if (split.full) {
-        if (args.includes("--free")) {
-          console.error("saer scan: --free and --full cannot be used together.");
-          process.exitCode = 2;
-          return;
-        }
-        return (await needsSignIn("scan", args)) ? retry(args) : undefined;
-      }
-      freeArgs = split.args;
-      dropped = split.dropped;
-    }
-    let preview = free.installedFree();
-    if (!preview && !installed()) {
-      try {
-        await installFree({ progress: (line) => console.error(line), closing: false }); // stdout is kept for the result
-      } catch (error) {
-        return refuse(args, error.message);
-      }
-      preview = free.installedFree();
-    }
-    if (preview) {
-      const run = freeFallback ? [...freeArgs, "--free"] : freeArgs;
-      if (freeFallback && !args.some((a) => ["--help", "-h", "--json"].includes(a))) {
-        console.error("Running the free scan (no account needed).");
-      }
-      if (dropped.length) console.error(free.droppedNote(dropped));
-      // `saer --version` says which launcher and which engine answered: the npm version and the free engine's own version.
-      if (run.length === 1 && run[0] === "--version" && typeof __SAER_LAUNCHER_VERSION__ === "string") {
-        const v = spawnSync(process.execPath, [preview, "--version"], { encoding: "utf8" });
-        if (v.error) throw v.error;
-        if (v.status === 0) {
-          console.log(`saer-cli ${__SAER_LAUNCHER_VERSION__}\nengine ${String(v.stdout).trim()}`);
-          return;
-        }
-        process.stderr.write(String(v.stderr || ""));
-        process.exitCode = v.status ?? 1;
-        return;
-      }
-      const started = Date.now();
-      const r = spawnSync(process.execPath, [preview, ...run], { stdio: "inherit" });
-      if (r.error) throw r.error;
-      process.exitCode = r.status ?? 1;
-      if (run[0] === "scan" && (r.status === 0 || r.status === 2)) {
-        free.printFindings(run, started);
-        telemetry.afterFreeScan(free.summaryFile(run), started);
-      }
+  if (args[0] === "scan" || (args[0] === "--version" && !installed())) {
+    // Plain `saer scan` always scans. It is the full scan when this person has access to it now, and otherwise the free one with a
+    // line that says why. --full means the full scan or nothing. The free engine has no premium options: they are taken out (with
+    // a note) so the free scan never ends in a raw argument-parser error.
+    const split = args[0] === "scan" ? free.splitScanArgs(args) : { args, dropped: [], full: false };
+    const explicit = args.includes("--free");
+    if (split.full && explicit) {
+      console.error("saer scan: --free and --full cannot be used together.");
+      process.exitCode = 2;
       return;
     }
+    if (split.full && !installed() && signedOut()) return (await needsSignIn("scan", args)) ? retry(args) : undefined;
+    let pick = { edition: explicit || args[0] === "--version" ? "free" : "full" };
+    if (args[0] === "scan" && !explicit && !split.full && !wantsHelp) pick = await editionFor("scan");
+    if (pick.edition === "full" && !split.full && !wantsHelp) {
+      // --full, so the engine cannot fall back by itself if access changes between the two checks
+      const status = await runFull(["scan", "--full", ...args.slice(1)]);
+      if (status !== 3) return;
+      process.exitCode = 0;
+      pick = { edition: "free", reason: "access-unchecked", note: UNCHECKED("scan") };
+    }
+    if (pick.edition === "free") return runFree(args, split, pick);
   }
   if (args[0] === "logout") return account.logout();
   if (args[0] === "whoami") return account.status();
@@ -425,15 +480,7 @@ async function main(args) {
     process.exitCode = await cloud.mcp(full, args);
     return;
   }
-  const started = Date.now();
-  const r = spawnSync(process.execPath, [full, ...args], { stdio: "inherit" });
-  if (r.error) throw r.error;
-  process.exitCode = r.status ?? 1;
-  if (args[0] === "scan" && (r.status === 0 || r.status === 2) && !args.includes("--free")) {
-    const where = { ...cloud.scanLocation(args), source: process.env.SAER_SCAN_SOURCE === "ci" ? "ci" : "cli", started };
-    await cloud.afterScan(where);
-    if (process.env.SAER_SCAN_SOURCE !== "ci") await usage.afterScan(where);
-  }
+  await runFull(args, full);
 }
 
 if (require.main === module) {

@@ -20,6 +20,7 @@ Safe fixes are free with no account, large projects scan much faster, and the re
 * The speed work changed no findings on our 11 test projects.
 * A page with one very long line, such as a saved or minified one, no longer holds the scan up for minutes. A file too large to read is named.
 * `saer scan` is the one command to start with. With no account it runs the free scan, so there is no option to remember.
+* `saer scan` and `saer fix` never stop at a sign-in. Signed out, or once a sign-in or access has ended, they run the free edition and one line says why. If access could not be checked, for example offline, the line says that instead. With `--json`, `edition` says which one ran.
 * `saer --help` fits one screen and splits what is free from what needs an account. `saer scan --help` and the other command pages work with no account.
 * `saer` with no terminal, in a script or a CI job, prints the commands to run instead of the workspace menu.
 * With `--json`, a scan that has to download the engine first keeps its progress out of the result.

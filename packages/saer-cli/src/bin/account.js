@@ -107,7 +107,7 @@ function transient(error) {
 
 /** POST to the account service. `/api/access/authorize` gets a fresh nonce and a verified, signed answer; one
  * automatic retry follows a timeout, reset or temporary DNS failure (each attempt with a new nonce). */
-async function call(route, body, credential) {
+async function call(route, body, credential, { timeoutMs = 30000 } = {}) {
   for (let attempt = 1; ; attempt++) {
     const payload = route === "/api/access/authorize" ? { nonce: randomBytes(24).toString("base64url") } : body;
     let response;
@@ -116,7 +116,7 @@ async function call(route, body, credential) {
         method: "POST",
         headers: { "Content-Type": "application/json", Origin: origin(), ...(credential ? { Authorization: `Bearer ${credential}` } : {}) },
         body: JSON.stringify(payload),
-        signal: AbortSignal.timeout(30000),
+        signal: AbortSignal.timeout(timeoutMs),
         redirect: "error",
       });
     } catch (error) {
@@ -256,4 +256,22 @@ async function authorization() {
   return r.data;
 }
 
-module.exports = { FREE_LINE, SIGN_IN_ADDS, browserSkipReason, authorization, login, logout, status, origin, readSession, verifyAuthorization, call, compiled, ACCESS_PUBLIC_KEY };
+/**
+ * Whether the saved sign-in may run the full scan now: {state: "granted"}, {state: "ended", reason} when the service said no, or
+ * {state: "unchecked"} when it could not be asked (offline, a timeout, an outage, an answer that does not verify). The last is not a
+ * refusal and must never be reported as one. The engine still makes its own check before any premium work.
+ */
+async function fullAccess() {
+  const current = readSession();
+  if (!current) return { state: "ended", reason: "sign_in_required" };
+  let r;
+  try {
+    r = await call("/api/access/authorize", {}, current.token, { timeoutMs: 10000 });
+  } catch {
+    return { state: "unchecked" };
+  }
+  if (r.ok) return r.data.features.includes("scan.full") ? { state: "granted" } : { state: "ended", reason: "premium_access_required" };
+  return [401, 403].includes(r.status) && typeof r.data.error === "string" ? { state: "ended", reason: r.data.error } : { state: "unchecked" };
+}
+
+module.exports = { fullAccess, FREE_LINE, SIGN_IN_ADDS, browserSkipReason, authorization, login, logout, status, origin, readSession, verifyAuthorization, call, compiled, ACCESS_PUBLIC_KEY };

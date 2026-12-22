@@ -246,7 +246,7 @@ async function command(launcher, args, { cwd = process.cwd(), runner, onFreshSca
   return { status, data, stderr: r.interrupted ? "" : r.stderr };
 }
 
-async function main(launcher, args, { onFreshScan, free } = {}) {
+async function main(launcher, args, { onFreshScan, free, edition, reason } = {}) {
   const json = args.includes("--json");
   const tty = Boolean(process.stderr.isTTY) && !json && !args.includes("--help") && !args.includes("-h");
   const wait = () => process.stderr.write("  Scanning, then checking each fix...");
@@ -258,7 +258,7 @@ async function main(launcher, args, { onFreshScan, free } = {}) {
   });
   if (tty) process.stderr.write("\r\x1b[K");
   if (r.help) console.log(r.help);
-  else if (json) console.log(JSON.stringify(r.data));
+  else if (json) console.log(JSON.stringify({ ...r.data, ...(edition ? { edition } : {}), ...(reason ? { editionReason: reason } : {}) }));
   else console.log(lines(r.data).join("\n"));
   if (r.stderr) console.error(clean(r.stderr));
   return r.status;

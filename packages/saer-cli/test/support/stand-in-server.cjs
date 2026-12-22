@@ -73,6 +73,9 @@ async function start(options) {
         return ranged(req, res, options.tamper === "full-bytes" ? tamperedBytes(bytes) : bytes);
       }
       if (p === "/api/access/authorize") {
+        if (options.access === "hang-up") return req.socket.destroy();
+        if (options.access === "outage") return reply(res, 503, { error: "unavailable" });
+        if (options.access) return reply(res, options.access === "sign_in_required" ? 401 : 403, { error: options.access });
         if (!known) return reply(res, 403, { error: "premium_access_required" });
         const features = ["scan.full", "report.export", "agents.local"];
         const expiresAt = "2099-01-01T00:00:00.000Z";
@@ -91,6 +94,8 @@ async function start(options) {
     url: `http://127.0.0.1:${server.address().port}`,
     publicKeyPem,
     requests,
+    /** What the access check answers from now on: null (granted), a refusal code, "outage" or "hang-up". */
+    setAccess: (answer) => { options.access = answer; },
     paths: () => requests.map((r) => r.path),
     close: () => new Promise((resolve) => { server.closeAllConnections?.(); server.close(resolve); }),
   };

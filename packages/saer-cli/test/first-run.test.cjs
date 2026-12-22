@@ -128,7 +128,7 @@ test("saer scan alone is the free scan signed out; --free still works and is in 
     }
   });
   assert.deepEqual(commandFor("/scan", { full: false }).args, ["scan", "--free"]);
-  assert.deepEqual(commandFor("/scan").args, ["scan", "--full"]);
+  assert.deepEqual(commandFor("/scan").args, ["scan"], "saer scan itself picks the edition and says so");
   assert.deepEqual(commandFor("/free").args, ["scan", "--free"], "people who know it keep it");
 });
 
