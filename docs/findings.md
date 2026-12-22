@@ -50,5 +50,5 @@ On 70 public repositories we never tuned on, picked by a rule written before any
 - The advisory list is mostly real and rarely worth acting on: 72.7% not false and 13.2% would act.
 - Findings about installed packages were judged separately, on an earlier engine: 82 of 91 true, 6 low value and 3 false. That set covers four real apps that use Mantine, Chakra and HeroUI, so it shows the reading is mostly right, not that every package reads well.
 - The figures are for the engine as scanned one version before this release. Two default-list changes made since (the focus-ring rule moved to advisory, and icon-only components without a name moved into the default list) are not measured.
-- Saer reads a package from `node_modules` only. It is a beta for Apple Silicon Macs with Node 18 or newer, and `saer scan --full` needs `saer login` first.
+- Saer reads a package from `node_modules` only. It is a beta. `saer scan --full` needs an Apple Silicon Mac and `saer login` first.
 - Some false findings come from patterns not yet fixed, for example a component reached through a directory `index.ts` re-export. Mark one with `saer wrong`. Each set has its own method, intervals and limits on the [accuracy page](https://saer.app/accuracy).

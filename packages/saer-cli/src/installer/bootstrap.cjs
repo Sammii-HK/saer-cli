@@ -30,7 +30,8 @@ const cloud = require("./cloud.cjs");
 const usage = require("./usage.cjs");
 const telemetry = require("./telemetry.cjs");
 const commands = require("./commands.cjs");
-const { NPM_MODE, PLATFORM_MESSAGE } = require("./mode.cjs");
+const platform = require("./platform.cjs");
+const { NPM_MODE } = require("./mode.cjs");
 const { say } = commands;
 
 const PUBLIC_KEY = '';
@@ -53,8 +54,9 @@ function privateDirectory(dir) {
   if (!st.isDirectory() || st.isSymbolicLink()) throw new Error("Saer installation folders must be real directories");
 }
 
-function requirePlatform() {
-  if (process.platform !== "darwin" || process.arch !== "arm64") throw new Error(NPM_MODE ? PLATFORM_MESSAGE : "This beta requires an Apple Silicon Mac");
+/** `problem` says why this machine cannot run the engine about to be installed: the full one, or platform.freeProblem() for the free one. */
+function requirePlatform(problem = platform.fullProblem()) {
+  if (problem) throw new Error(problem);
   if (Number(process.versions.node.split(".")[0]) < 18) throw new Error("Install Node 18 or newer first");
 }
 
@@ -73,8 +75,10 @@ function checkManifest(manifest, nonce, credential, key = manifestKey(), now = M
   return m;
 }
 
-/** The installed full package's launcher (package/bin/saer.js), verified file by file; null when absent or changed. */
+/** The installed full package's launcher (package/bin/saer.js), verified file by file; null when absent or changed, or when the full
+ * engine is not built for this machine (a home folder shared with a Mac can hold one). */
 function installed() {
+  if (!platform.hasFull()) return null;
   return archive.verifiedRelease(home(), "current.json", "releases", /^[a-zA-Z0-9.-]+-[a-f0-9]{64}$/, ["package/bin/saer.js"], "package/bin/saer.js");
 }
 
@@ -98,7 +102,7 @@ async function refreshLauncher(m) {
 }
 
 async function installFree(options = {}) {
-  requirePlatform();
+  requirePlatform(platform.freeProblem());
   return free.installFree({ privateDirectory, refreshLauncher, ...options });
 }
 
@@ -278,6 +282,7 @@ const UNCHECKED = (what) => `Saer could not check your access just now, so this 
  */
 async function editionFor(what) {
   if (signedOut()) return { edition: "free", reason: "signed-out", note: what === "scan" ? "Running the free scan (no account needed)." : null };
+  if (!platform.hasFull()) return { edition: "free", reason: "platform", note: `The full engine does not run on Linux yet, so this is the free ${what}.` };
   if (!installed()) {
     return { edition: "free", reason: "full-engine-missing", note: `The full engine is missing or its files changed, so ${what === "scan" ? "this is the free scan" : "this is the free engine's fix"}. Run saer login to install the full engine again.` };
   }
@@ -393,7 +398,11 @@ async function runFix(args) {
   });
 }
 
-const supported = () => process.platform === "darwin" && process.arch === "arm64";
+const AGENT_ACTIONS = ["codex", "claude", "cursor", "connect", "check"];
+const agentAction = (args) => args[0] === "agent" && AGENT_ACTIONS.includes(args.slice(1).filter((a) => a !== "--shared")[0]);
+/** Commands that need the full engine or an account that is only of use with it. `saer ci` is not here: it refuses with its own exit code. */
+const needsFull = (args) => SIGN_IN_COMMANDS.has(args[0]) || ["login", "install"].includes(args[0]) || agentAction(args) ||
+  (args[0] === "scan" && args.includes("--full") && !args.includes("--free")) || (args[0] === "cloud" && ["connect", "upload"].includes(args[1]));
 
 /** A run that could not start: one plain message, exit 1. Under --json an object on stdout instead, in the shape the engine's own errors have. */
 function refuse(args, message, reason) {
@@ -426,13 +435,14 @@ async function main(args) {
     return;
   }
   // One plain sentence on a machine the engine does not run on, before any question or download. saer ci has its own exit code.
-  if ((["scan", "fix"].includes(args[0]) || SIGN_IN_COMMANDS.has(args[0])) && !supported()) return refuse(args, PLATFORM_MESSAGE, "PLATFORM");
+  const problem = needsFull(args) ? platform.fullProblem() : ["scan", "fix", "--version"].includes(args[0]) ? platform.freeProblem() : null;
+  if (problem) return refuse(args, problem, "PLATFORM");
   if (args[0] === "self-install") return selfInstall();
   if (args[0] === "telemetry") {
     process.exitCode = telemetry.command(args.slice(1));
     return;
   }
-  if (args[0] === "agent" && !installed() && signedOut() && ["codex", "claude", "cursor", "connect", "check"].includes(args.slice(1).filter((a) => a !== "--shared")[0])) {
+  if (agentAction(args) && !installed() && signedOut()) {
     return (await needsSignIn("agent", args)) ? retry(args) : undefined;
   }
   if (args[0] === "cloud" && ["connect", "upload"].includes(args[1]) && signedOut()) {
@@ -448,6 +458,11 @@ async function main(args) {
   if (args[0] === "fix") return runFix(args.slice(1));
   if (args[0] === "login" || args[0] === "install") return installed() ? account.login({ noBrowser: args.includes("--no-browser") || args.includes("--json") }) : install();
   if (args[0] === "update") {
+    if (!platform.hasFull()) {
+      requirePlatform(platform.freeProblem());
+      console.log("On Linux the engine comes with the launcher. npm updates both: npm install -g saer-cli@latest");
+      return;
+    }
     if (RUNNER.test(process.env.SAER_CI_TOKEN || "")) return install();
     await installFree({ progress: (line) => console.log(say(line)) });
     if (installed() && account.readSession()?.token) await install();

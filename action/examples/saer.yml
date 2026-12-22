@@ -12,7 +12,7 @@ permissions:
 jobs:
   saer:
     name: Saer drift gate
-    # Saer runs on macOS on Apple Silicon. macos-15 is GitHub's Apple Silicon runner; runner minutes may be billed.
+    # saer ci runs on macOS on Apple Silicon. macos-15 is GitHub's Apple Silicon runner; runner minutes may be billed.
     runs-on: macos-15
     timeout-minutes: 15
     steps:

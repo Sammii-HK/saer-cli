@@ -13,7 +13,6 @@ const { world, esbuild, buildDev, pkgDir, FREE_VERSION, FULL_VERSION } = require
 const { inTerminal, noTerminal } = require("./support/terminal.cjs");
 
 const skip = esbuild() ? false : "no esbuild (set ESBUILD or run npm install): the launcher cannot be bundled";
-const PLATFORM_SENTENCE = "Saer's beta runs on macOS with Apple Silicon today. Linux and other platforms are coming.";
 const BUILD_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "saer-npm-build-"));
 let DEV;
 test.before(() => { if (!skip) DEV = buildDev(path.join(BUILD_DIR, "saer-dev.cjs")); });
@@ -156,13 +155,14 @@ test("an engine the signed manifest does not describe is refused after sign-in",
   } finally { await w.close(); }
 });
 
-test("any platform other than macOS on Apple Silicon gets one clear sentence and nothing is downloaded", { skip }, async () => {
-  for (const platform of ["linux/x64", "linux/arm64", "darwin/x64", "win32/x64"]) {
+test("a machine Saer has no engine for gets one clear message and nothing is downloaded", { skip }, async () => {
+  for (const [platform, says] of [["linux/x64/musl", /uses musl/], ["linux/x64/2.27", /glibc 2\.27/], ["darwin/x64", /Intel Macs/], ["win32/x64", /WSL 2/]]) {
     const w = await world({ launcher: DEV });
     try {
       const r = await w.run(["--version"], { nodeArgs: ["--require", path.join(__dirname, "support/fake-platform.cjs")], extra: { SAER_TEST_PLATFORM: platform } });
       assert.equal(r.code, 1, platform);
-      assert.equal(r.stderr.trim(), "saer: " + PLATFORM_SENTENCE, platform);
+      assert.match(r.stderr, /^saer: Saer's beta runs on Apple Silicon Macs and on Linux \(x64 and arm64, glibc 2\.28 or newer\)\. .+\n$/, platform);
+      assert.match(r.stderr, says, platform);
       assert.deepEqual(w.server.requests, [], platform + " must not reach the network");
       assert.deepEqual(w.tree(), []);
     } finally { await w.close(); }

@@ -53,7 +53,7 @@ At a repository root with several applications, `saer scan` scans every applicat
 
 ## Platform
 
-The beta runs on Apple Silicon Macs with Node 18 or newer. That includes a CI runner. Intel Macs, Linux and Windows are not in the beta yet.
+The beta runs on Apple Silicon Macs with Node 18 or newer. On Linux (x64 and arm64, glibc 2.28 or newer), `saer scan` and `saer fix` run. The full scan, agent tools and `saer ci` need the Mac, and that includes a CI runner. Alpine, Intel Macs and Windows are not supported.
 
 ## Tell us where it falls short
 

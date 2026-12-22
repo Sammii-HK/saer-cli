@@ -47,7 +47,7 @@ With a design-system package named in `saer.config.json`, `saer_components`, `sa
 - `--files` limits the check to named files. `--no-scan` reuses a scan you made earlier in the job and exits 2 if it is out of date. `--max-files` and `--allow-empty` control very large and docs-only changes.
 - `--sarif` and `--format github` add code-scanning and pull-request annotations. See [CI checks](https://saer.app/docs/ci).
 
-The beta runs on Apple Silicon Macs with Node 18 or newer, including the CI runner. Intel Macs, Linux and Windows are not in the beta yet.
+The agent tools and `saer ci` run on Apple Silicon Macs with Node 18 or newer, including the CI runner. On Linux, `saer scan` and `saer fix` run, and the rest does not yet.
 
 ## What the agent fixes and what Saer fixes
 

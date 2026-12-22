@@ -17,7 +17,7 @@ change repository secrets. When you finish, send the report the page asks for.
 
 You do three things yourself: sign up at [saer.app/beta](https://saer.app/beta) (the free scan needs no account; the agent tools need [Pro or Team](https://saer.app/pricing)), approve the sign-in code on any device with a browser, and decide whether the pull-request check goes into the repository. Everything else the agent does. If the project uses a private design-system package, install it the way your team already does (for example your AWS CodeArtifact login, then `npm install`) before the agent starts: Saer reads the installed copy and never logs in to a registry.
 
-Before you start: an Apple Silicon Mac with Node 18 or newer. The beta does not run on Intel Macs, Linux or Windows yet, including CI runners. Saer reads your code locally with no model and uploads nothing ([privacy](https://saer.app/docs/privacy-and-security)).
+Before you start: an Apple Silicon Mac with Node 18 or newer. This setup does not run on Linux, Intel Macs or Windows yet, including CI runners. On Linux, `saer scan` and `saer fix` work without it. Saer reads your code locally with no model and uploads nothing ([privacy](https://saer.app/docs/privacy-and-security)).
 
 ## For the agent: how to follow this page
 
@@ -33,7 +33,7 @@ $ node --version
 $ git rev-parse --show-toplevel
 ```
 
-Expect `Darwin arm64`, Node 18 or newer, and a repository path. If the platform is anything else, STOP and tell the person Saer's beta does not run there yet. Do not try to install it anyway. If there is no Git repository, `saer ci` cannot compare changes, but `saer scan` still works.
+Expect `Darwin arm64`, Node 18 or newer, and a repository path. If the platform is anything else, STOP and tell the person this setup needs an Apple Silicon Mac. On Linux (x64 or arm64, not Alpine), `npx saer-cli@latest scan` still works. If there is no Git repository, `saer ci` cannot compare changes, but `saer scan` still works.
 
 ## Step 2: install
 

@@ -12,7 +12,7 @@ const path = require("path");
 const { createPublicKey, verify, randomBytes } = require("crypto");
 const account = require("../bin/account.js");
 const archive = require("./archive.cjs");
-const { NPM_MODE, PLATFORM_MESSAGE } = require("./mode.cjs");
+const platform = require("./platform.cjs");
 const { download, body } = require("./download.cjs");
 const bundled = require("./bundled.cjs");
 
@@ -39,8 +39,10 @@ function checkFreeManifest(manifest, nonce, key = manifestKey(), now = Math.floo
   return m;
 }
 
-/** The downloaded free engine's launcher (package/bin/saer-free.cjs), verified file by file; null otherwise. */
+/** The downloaded free engine's launcher (package/bin/saer-free.cjs), verified file by file; null otherwise. saer.app serves the free
+ * engine for Apple Silicon Macs only, so anywhere else a download in this home folder (one shared with a Mac) is not for this machine. */
 function downloadedFree() {
+  if (!platform.hasFull()) return null;
   return archive.verifiedRelease(home(), "free-current.json", "free-releases", /^0\.[0-9]+\.[0-9]+-free\.[0-9]+-[a-f0-9]{64}$/,
     ["package/engine-bin/saer-free", "package/bin/saer-free.cjs"], "package/bin/saer-free.cjs");
 }
@@ -61,14 +63,16 @@ function downloadedFreeVersion() {
  */
 function installedFree() {
   const downloaded = downloadedFree();
-  const platform = bundled.bundledFree();
-  if (!platform) return downloaded;
-  if (downloaded && bundled.compareFree(platform.version, downloadedFreeVersion()) <= 0) return downloaded;
-  return platform.entry;
+  const shipped = bundled.bundledFree();
+  if (!shipped) return downloaded;
+  if (downloaded && bundled.compareFree(shipped.version, downloadedFreeVersion()) <= 0) return downloaded;
+  return shipped.entry;
 }
 
 async function installFree({ privateDirectory, refreshLauncher, request = fetch, progress = console.log, closing = true } = {}) {
-  if (process.platform !== "darwin" || process.arch !== "arm64") throw Error(NPM_MODE ? PLATFORM_MESSAGE : "This release requires an Apple Silicon Mac");
+  const problem = platform.freeProblem();
+  if (problem) throw Error(problem);
+  if (!platform.hasFull()) throw Error(NO_LINUX_ENGINE);
   const nonce = randomBytes(24).toString("base64url");
   progress("Checking the free engine package...");
   let r;
@@ -101,6 +105,9 @@ async function installFree({ privateDirectory, refreshLauncher, request = fetch,
   progress(account.FREE_LINE);
   progress(account.SIGN_IN_ADDS);
 }
+
+/** On Linux the engine comes only with the npm install, in a platform package npm picks: there is nothing to download from saer.app. */
+const NO_LINUX_ENGINE = "The Saer engine for Linux comes with the npm package, and it is not here. Run npm install -g saer-cli@latest again, with optional packages switched on.";
 
 /**
  * The options of the full `saer scan` that the free engine does not have. Passed to the free engine they end as a raw

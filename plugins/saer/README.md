@@ -8,7 +8,7 @@ saer login
 saer scan --full        # in your project, so the server has a fresh scan to serve
 ```
 
-Saer's beta runs on macOS with Apple Silicon today. Linux and other platforms are coming.
+The agent tools run on Apple Silicon Macs only for now.
 
 Then add this repository as a plugin marketplace and install the plugin:
 

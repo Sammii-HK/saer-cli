@@ -105,8 +105,8 @@ test("npm pack gives a clean tarball; npm install -g puts saer on the PATH and w
       assert.match(help.stdout, /Installed with npm/);
     } finally { await w2.close(); }
 
-    // 6. Another platform: the shim installs (its platform packages are optional and only the matching one is used), and
-    //    the launcher then says plainly that the beta does not run there (covered by the platform sentence test).
+    // 6. Linux: the shim installs even where its platform package cannot be fetched (it is optional). test/platform.test.cjs covers
+    //    what the launcher then does.
     const fake = path.join(__dirname, "support/fake-platform.cjs");
     const linuxEnv = { ...npmEnv(path.join(S, "home-npm"), path.join(S, "prefix-linux")), NODE_OPTIONS: `--require ${fake}`, SAER_TEST_PLATFORM: "linux/x64" };
     r = npm(["install", "-g", releaseTgz, "--offline", "--no-audit", "--no-fund"], S, linuxEnv);

@@ -13,7 +13,7 @@
   <a href="https://github.com/Sammii-HK/saer-cli/blob/main/LICENSE"><img alt="MIT licence" src="https://img.shields.io/npm/l/saer-cli?style=flat-square&color=CCF676&labelColor=121416"></a>
   <a href="https://github.com/Sammii-HK/saer-cli"><img alt="GitHub stars" src="https://img.shields.io/github/stars/Sammii-HK/saer-cli?style=flat-square&color=CCF676&labelColor=121416"></a>
   <a href="https://github.com/Sammii-HK/saer-cli/blob/main/action/README.md"><img alt="GitHub Action v0.1.0" src="https://img.shields.io/badge/GitHub_Action-v0.1.0-CCF676?style=flat-square&labelColor=121416&logo=githubactions&logoColor=white"></a>
-  <img alt="macOS Apple Silicon today, Linux next" src="https://img.shields.io/badge/macOS-Apple_Silicon_today-CCF676?style=flat-square&labelColor=121416&logo=apple&logoColor=white">
+  <img alt="Runs on Apple Silicon Macs and Linux" src="https://img.shields.io/badge/runs_on-macOS_and_Linux-CCF676?style=flat-square&labelColor=121416">
 </p>
 
 <p align="center">
@@ -87,7 +87,7 @@ change repository secrets. When you finish, send the report the page asks for.
 ## In pull requests
 
 ```yaml
-runs-on: macos-15            # Apple Silicon today; Linux is next
+runs-on: macos-15            # saer ci needs an Apple Silicon runner for now
 steps:
   - uses: actions/checkout@v4
     with: { fetch-depth: 0 }
@@ -115,12 +115,12 @@ Saer is a focused checker, not a full audit: it misses things, and an empty repo
 <details>
 <summary><b>Which platforms does it run on?</b></summary>
 
-macOS on Apple Silicon today, with Node 18 or newer. Linux is next and its build is in progress. On any other system the package installs, and `saer` says plainly that the beta does not run there yet.
+Apple Silicon Macs, and Linux on x64 and arm64 with glibc 2.28 or newer (Ubuntu 20.04, Debian 10, RHEL 8 and later), with Node 18 or newer. On Linux you get `saer scan` and `saer fix`. The full scan, agent tools and `saer ci` run on Apple Silicon Macs only for now, so the Action needs a macOS arm64 runner. On Alpine, Intel Macs and Windows the package installs, and `saer` says it does not run there and what to use instead.
 </details>
 <details>
 <summary><b>What does installing it do?</b></summary>
 
-Nothing runs at install time: no postinstall script and no network call. It does not edit your shell profile; npm puts `saer` on your PATH. The free engine arrives with the install, in a package for your platform that npm picks for you (`@lunar-computing/saer-darwin-arm64` on an Apple Silicon Mac). If that package is not there, for example because optional packages are switched off, the first `saer scan` or `saer fix` downloads the engine from saer.app instead, checks it against a signed manifest and a SHA-256, and keeps it in a private folder under `~/.local/share/saer`. `npm install -g saer-cli@latest` updates the launcher and `saer update` updates the engine.
+Nothing runs at install time: no postinstall script and no network call. It does not edit your shell profile; npm puts `saer` on your PATH. The free engine arrives with the install, in a package for your platform that npm picks for you (`@lunar-computing/saer-darwin-arm64` on an Apple Silicon Mac, `saer-linux-x64` or `saer-linux-arm64` on Linux). If that package is not there, for example because optional packages are switched off, `saer` on Linux tells you how to install it. On a Mac the first `saer scan` or `saer fix` downloads the engine from saer.app instead, checks it against a signed manifest and a SHA-256, and keeps it in a private folder under `~/.local/share/saer`. `npm install -g saer-cli@latest` updates the launcher and `saer update` updates the engine.
 </details>
 <details>
 <summary><b>Does it upload my code?</b></summary>

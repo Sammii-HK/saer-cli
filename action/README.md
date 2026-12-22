@@ -13,13 +13,13 @@ Checks a pull request against the design system Saer reconstructed from your cod
 | **Fails on** | A raw value identical to one of your tokens, a variant a component does not declare, and hand-built UI where your codebase already has the component. |
 | **Judges** | Only the lines the change adds. |
 | **Reports to** | The job summary, annotations on the pull request's lines and, by default, a findings artifact in your own repository. |
-| **Runs on** | macOS arm64 (Apple Silicon) today, for example `macos-15`. Linux is next. |
+| **Runs on** | macOS arm64 (Apple Silicon) only for now, for example `macos-15`. |
 
 A composite action that runs `saer ci`. [Back to the main README](../README.md).
 
-## Platform: macOS arm64 today
+## Platform: macOS arm64
 
-Today it needs a macOS arm64 (Apple Silicon) runner, for example `macos-15`, because Saer's beta runs on macOS with Apple Silicon. Linux and other platforms are coming. On any other runner the action says so and exits 2 instead of failing inside the installer. GitHub documents standard hosted runners as free in public repositories and bills private-repository minutes; a macOS minute costs more than a Linux one. Check GitHub's current billing page for your case.
+It needs a macOS arm64 (Apple Silicon) runner, for example `macos-15`, because `saer ci` runs on Apple Silicon Macs only for now. `saer scan` and `saer fix` also run on Linux, but they do not check a pull request. On any other runner the action says so and exits 2 instead of failing inside the installer. GitHub documents standard hosted runners as free in public repositories and bills private-repository minutes; a macOS minute costs more than a Linux one. Check GitHub's current billing page for your case.
 
 ## Use it
 

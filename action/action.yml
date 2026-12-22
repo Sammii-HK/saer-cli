@@ -1,5 +1,5 @@
 # Saer design guard: runs `saer ci` on a pull request and writes the result to the job summary.
-# Needs a macOS Apple Silicon runner today (macos-15). See README.md.
+# Needs a macOS Apple Silicon runner (macos-15): saer ci does not run on Linux yet. See README.md.
 name: Saer design guard
 description: Check a pull request against your design system with saer ci. Fails on new token drift and hand-built UI where a component exists; writes the result to the job summary.
 author: Saer

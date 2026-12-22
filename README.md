@@ -18,7 +18,7 @@
   <a href="LICENSE"><img alt="MIT licence" src="https://img.shields.io/github/license/Sammii-HK/saer-cli?style=flat-square&color=CCF676&labelColor=121416"></a>
   <a href="https://github.com/Sammii-HK/saer-cli"><img alt="GitHub stars" src="https://img.shields.io/github/stars/Sammii-HK/saer-cli?style=flat-square&color=CCF676&labelColor=121416"></a>
   <a href="action/README.md"><img alt="GitHub Action v0.1.0" src="https://img.shields.io/badge/GitHub_Action-v0.1.0-CCF676?style=flat-square&labelColor=121416&logo=githubactions&logoColor=white"></a>
-  <img alt="macOS Apple Silicon today, Linux next" src="https://img.shields.io/badge/macOS-Apple_Silicon_today-CCF676?style=flat-square&labelColor=121416&logo=apple&logoColor=white">
+  <img alt="Runs on Apple Silicon Macs and Linux" src="https://img.shields.io/badge/runs_on-macOS_and_Linux-CCF676?style=flat-square&labelColor=121416">
 </p>
 
 <p align="center">
@@ -125,7 +125,7 @@ change repository secrets. When you finish, send the report the page asks for.
 ## In pull requests
 
 ```yaml
-runs-on: macos-15            # Apple Silicon today; Linux is next
+runs-on: macos-15            # saer ci needs an Apple Silicon runner for now
 steps:
   - uses: actions/checkout@v4
     with: { fetch-depth: 0 }
@@ -160,7 +160,7 @@ Saer is a focused checker, not a full audit: it misses things, and an empty repo
 <details>
 <summary><b>Which platforms does it run on?</b></summary>
 
-macOS on Apple Silicon today, with Node 18 or newer. Linux is next and its build is in progress. Other platforms come later. The npm package declares this, so npm refuses to install it elsewhere, and the Action needs a macOS arm64 runner.
+Apple Silicon Macs, and Linux on x64 and arm64 with glibc 2.28 or newer (Ubuntu 20.04, Debian 10, RHEL 8 and later), with Node 18 or newer. On Linux you get `saer scan` and `saer fix`. The full scan, agent tools and `saer ci` run on Apple Silicon Macs only for now, so the Action needs a macOS arm64 runner. Alpine, Intel Macs and Windows are not supported: there the package installs, and `saer` says so and what to use instead.
 </details>
 
 <details>

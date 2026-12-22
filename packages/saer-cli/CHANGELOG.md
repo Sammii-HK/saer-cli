@@ -2,6 +2,21 @@
 
 What changed in each release of the Saer command line launcher, in plain language, newest first. The analysis engine has its own notes on saer.app.
 
+## 0.2.0-beta.14 (unreleased)
+
+`saer scan` and `saer fix` run on Linux.
+
+### Added
+
+* Linux on x64 and arm64, with glibc 2.28 or newer: Ubuntu 20.04, Debian 10, RHEL 8 and later. `saer scan` and `saer fix` work there with no account and no network, and find the same things as on a Mac. npm installs only the package for your machine.
+* A clear answer where Saer does not run. On Alpine it names an image to use instead, on an older Linux it says which glibc it found, and on Windows it points to WSL 2.
+
+### Known limits
+
+* On Linux the full scan, agent tools and `saer ci` do not run yet. `saer ci` exits 2 there and says nothing was checked, so it can never look like a pass.
+* A report made on Linux still suggests `saer login` and `saer ci`, which need an Apple Silicon Mac for now.
+* We have not measured again how often this version's findings are right.
+
 ## 0.2.0-beta.13
 
 Released 22 December 2026. Safe fixes are free with no account, scans take about a third less time, and the report groups the same problem into one entry.

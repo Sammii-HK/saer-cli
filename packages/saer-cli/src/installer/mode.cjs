@@ -13,9 +13,6 @@ const path = require("path");
 
 const NPM_MODE = true;
 
-/** The one sentence shown for any platform other than macOS on Apple Silicon. */
-const PLATFORM_MESSAGE = "Saer's beta runs on macOS with Apple Silicon today. Linux and other platforms are coming.";
-
 /** True when `file` sits in npx's temporary cache (_npx), where it is not a stable place to point an agent at. */
 function inNpxCache(file) {
   try {
@@ -42,4 +39,4 @@ function inProject(file, cwd = process.cwd()) {
   }
 }
 
-module.exports = { NPM_MODE, PLATFORM_MESSAGE, inNpxCache, inProject };
+module.exports = { NPM_MODE, inNpxCache, inProject };
