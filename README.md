@@ -104,9 +104,28 @@ The report shows every place in your code, with a prompt to copy for your coding
   </picture>
 </p>
 
+## On every pull request, free
+
+```sh
+npx saer-cli@latest check             # what does this branch bring in?
+npx saer-cli@latest init --github     # add it to every pull request
+```
+
+It fails only when a change brings in a new problem. What was there before never fails it, so you can add it to an old project today. It needs no account and no secret. In GitHub Actions it marks the lines and shows the fix. The [GitHub Action](action/README.md) adds the full report and one comment, kept up to date.
+
+It needs a macOS runner on Apple Silicon for now. Those are free for public repositories, and GitHub charges for them in private ones.
+
 ## With your coding agent
 
-This part needs an account with [Pro or Team](https://saer.app/pricing). Saer gives Claude Code, Cursor and Codex your real tokens and components over MCP, and checks what they write.
+**Free:** the [Claude Code plugin](plugins/saer/) has Claude check its own interface changes before it says it is done.
+
+```sh
+npm install --save-dev saer-cli
+claude plugin marketplace add Sammii-HK/saer-cli
+claude plugin install saer@saer
+```
+
+**With [Pro or Team](https://saer.app/pricing):** Claude Code, Cursor and Codex can look up your real tokens and components over MCP before they build.
 
 ```sh
 npx saer-cli login
@@ -115,35 +134,19 @@ npx saer-cli agent claude   # cursor, codex
 
 Or let the agent do the setup: give it [the setup page](https://saer.app/docs/agent-setup), which stops where a person has to decide.
 
-## On pull requests
-
-This part needs an account too. The [GitHub Action](action/README.md) judges only the lines a change adds. It fails on a raw value that equals a token, a variant that does not exist, and hand-built UI where you have the component.
-
-```yaml
-runs-on: macos-15   # Apple Silicon
-steps:
-  - uses: actions/checkout@v4
-    with: { fetch-depth: 0 }
-  - uses: Sammii-HK/saer-cli/action@v0.1.0
-    with:
-      token: ${{ secrets.SAER_CI_TOKEN }}
-```
-
-`npx saer-cli ci connect` makes the key and stores it as that secret. GitHub may charge for the time a macOS runner takes. Start from the [complete workflow](action/examples/saer.yml).
-
 ## How accurate is it
 
 **93% of the findings we checked were not false alarms, on 70 repositories Saer had not been tuned on.**
 
 That is the default list you get after signing in, on an earlier engine, judged by two AI models and not by people. The free scan is a wider list and was not part of the test. Saer also misses things, so an empty list is not a clean result. Read [the method and its limits](docs/findings.md#how-accurate-is-it), or [report a wrong finding](CONTRIBUTING.md#report-a-wrong-finding).
 
-## What's new in 0.2.0-beta.13
+## What's new in 0.2.0-beta.14
 
-- `fix` is free, with no account. It previews first, and every write can be undone.
-- Scans are faster: 37% less time on a project of 3,512 files, 30% less on one of 162.
-- The report groups the same problem into one entry, and keeps possible colour matches apart.
-- Fewer false alarms on clicks, focus, contrast and names.
-- Every next step Saer prints can be copied and run as it is.
+- **`saer check` is free, with no account.** It fails only on problems a change brings in. `init` adds it to a project.
+- **Say what is meant to be there.** `saer-ignore-next-line <rule>: <reason>` leaves a line out, in the scan, the check and the fixes.
+- **More real problems.** Buttons that appear only on hover and stay invisible to keyboard users, and class strings typed out in several files.
+- Colour findings name the line, and a saved page on one long line no longer holds a scan up.
+- **A free [Claude Code plugin](plugins/saer/README.md):** Claude checks its own interface changes before it says it is done.
 
 Every release is in the [changelog](packages/saer-cli/CHANGELOG.md).
 
@@ -166,13 +169,13 @@ Saer counts anonymous use: the first scan or fix on a computer, the first of eac
 <details>
 <summary><b>What is free, and what needs an account?</b></summary>
 
-Free, with no account: the scan, the report and the safe fixes. An account adds which findings to act on first, component checks and the pull request check. The agent tools need Pro or Team. See [plans](https://saer.app/pricing).
+Free, with no account: the scan, the report, the safe fixes and the check on pull requests. An account adds which findings to act on first, component checks and your team's own rules. The agent tools need Pro or Team. See [plans](https://saer.app/pricing).
 </details>
 
 <details>
 <summary><b>Can I leave files out?</b></summary>
 
-Yes. Saer follows your `.gitignore`, and `{ "ignore": ["src/old/**"] }` in `saer.config.json` leaves out more.
+Yes. `saer-ignore-next-line <rule>: <reason>` leaves out one line. Saer follows your `.gitignore`, and `{ "ignore": ["src/old/**"] }` in `saer.config.json` leaves out more.
 </details>
 
 <details>

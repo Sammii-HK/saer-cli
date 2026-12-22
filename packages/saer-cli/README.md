@@ -68,10 +68,11 @@ The report shows every place in your code, with a prompt to copy for your coding
   <img src="https://raw.githubusercontent.com/Sammii-HK/saer-cli/main/docs/assets/npm-report.png" alt="The first screen of the free report for Quillfold: 10 findings in 4 files, 6 high, 3 medium and 1 low, plus 2 colours written by hand that look like tokens, and a line for each file that marks where its findings are." width="500">
 </p>
 
-## With your coding agent, and on pull requests
+## On pull requests, and with your coding agent
 
-- **Agents:** Saer gives Claude Code, Cursor and Codex your real tokens and components over MCP, and checks what they write. This needs an account with Pro or Team: `npx saer-cli login`, then `npx saer-cli agent claude`.
-- **Pull requests:** the [GitHub Action](https://github.com/Sammii-HK/saer-cli/blob/main/action/README.md) judges only the lines a change adds. This needs an account: `npx saer-cli ci connect` makes the key.
+- **Pull requests, free:** `npx saer-cli@latest check` fails only on problems a change brings in, and `npx saer-cli@latest init --github` adds it to every pull request. It needs no account and no secret. The [GitHub Action](https://github.com/Sammii-HK/saer-cli/blob/main/action/README.md) adds the full report and one comment. It needs a macOS runner on Apple Silicon for now.
+- **Claude Code, free:** the [plugin](https://github.com/Sammii-HK/saer-cli/blob/main/plugins/saer/README.md) has Claude check its own interface changes before it says it is done.
+- **Agents, with Pro or Team:** Claude Code, Cursor and Codex can look up your real tokens and components over MCP before they build: `npx saer-cli login`, then `npx saer-cli agent claude`.
 
 See [plans](https://saer.app/pricing), or give your agent [the setup page](https://saer.app/docs/agent-setup).
 
@@ -81,12 +82,13 @@ See [plans](https://saer.app/pricing), or give your agent [the setup page](https
 
 That is the default list you get after signing in, on an earlier engine, judged by two AI models and not by people. The free scan is a wider list and was not part of the test. Saer also misses things, so an empty list is not a clean result. Read [the method and its limits](https://github.com/Sammii-HK/saer-cli/blob/main/docs/findings.md#how-accurate-is-it), or [report a wrong finding](https://github.com/Sammii-HK/saer-cli/blob/main/CONTRIBUTING.md#report-a-wrong-finding).
 
-## What's new in 0.2.0-beta.13
+## What's new in 0.2.0-beta.14
 
-- `fix` is free, with no account. It previews first, and every write can be undone.
-- Scans are faster: 37% less time on a project of 3,512 files, 30% less on one of 162.
-- The report groups the same problem into one entry, and keeps possible colour matches apart.
-- Fewer false alarms on clicks, focus, contrast and names.
+- **`saer check` is free, with no account.** It fails only on problems a change brings in. `init` adds it to a project.
+- **Say what is meant to be there.** `saer-ignore-next-line <rule>: <reason>` leaves a line out, in the scan, the check and the fixes.
+- **More real problems.** Buttons that appear only on hover and stay invisible to keyboard users, and class strings typed out in several files.
+- Colour findings name the line, and a saved page on one long line no longer holds a scan up.
+- **A free [Claude Code plugin](https://github.com/Sammii-HK/saer-cli/blob/main/plugins/saer/README.md):** Claude checks its own interface changes before it says it is done.
 
 Every release is in the [changelog](https://github.com/Sammii-HK/saer-cli/blob/main/packages/saer-cli/CHANGELOG.md).
 
@@ -115,7 +117,7 @@ Saer counts anonymous use: the first scan or fix on a computer, the first of eac
 <details>
 <summary><b>Can I leave files out?</b></summary>
 
-Yes. Saer follows your `.gitignore`, and `{ "ignore": ["src/old/**"] }` in `saer.config.json` leaves out more.
+Yes. `saer-ignore-next-line <rule>: <reason>` leaves out one line. Saer follows your `.gitignore`, and `{ "ignore": ["src/old/**"] }` in `saer.config.json` leaves out more.
 </details>
 
 <details>

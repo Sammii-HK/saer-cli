@@ -1,8 +1,8 @@
 {
   "name": "saer",
   "displayName": "Saer",
-  "version": "0.1.0",
-  "description": "Connects the Saer MCP server, so agents reuse your design system and get their changes checked against it.",
+  "version": "0.2.0",
+  "description": "After Claude changes your interface, it checks its own work for hand-typed design values and accessibility problems it just added, and fixes them. Free, with no account.",
   "author": {
     "name": "Saer",
     "url": "https://saer.app"
@@ -10,5 +10,12 @@
   "homepage": "https://saer.app",
   "repository": "https://github.com/Sammii-HK/saer-cli",
   "license": "MIT",
-  "keywords": ["design-system", "mcp", "tokens", "components", "drift"]
+  "keywords": [
+    "design-system",
+    "design-tokens",
+    "accessibility",
+    "frontend",
+    "code-review"
+  ],
+  "documentationUrl": "https://saer.app/docs"
 }

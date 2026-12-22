@@ -2,7 +2,7 @@
 
 What changed in each release of the Saer command line launcher, in plain language, newest first. The analysis engine has its own notes on saer.app.
 
-## 0.2.0-beta.14 (unreleased)
+## 0.2.0-beta.14
 
 A free check for pull requests and commits that fails only on what is new.
 
@@ -11,11 +11,22 @@ A free check for pull requests and commits that fails only on what is new.
 * `saer check` fails only when a change brings in a new design token or accessibility problem. Problems that were already there never fail it. It needs no account and no secret, and it is the same check signed in or out. `saer check --help` lists the options.
 * `saer init` adds the check to a project with no account: a script, and a baseline so that only new problems fail. `--github` adds a workflow and `--hook` a commit hook. It shows what it will write first and never replaces a file.
 
+* Ignore comments. `saer-ignore-next-line <rule>: <reason>` above a line, `saer-ignore` on it, or `saer-ignore-file` for a whole file. The scan, the check and the fixes all read them. A comment with no reason does nothing, and Saer says so. The report counts what was left out.
+* Controls a keyboard user cannot see: a button that appears only on hover, and stays invisible when someone tabs to it.
+* A free Claude Code plugin, `saer`. Claude checks its own interface changes and fixes what it just added. The plugin that connects the signed-in agent tools is now called `saer-tools`.
+
 ### Changed
 
+* The engine in the platform package is `0.2.0-free.13`.
 * `saer ci` with no account runs the free check. With an account, or in a job where `SAER_CI_TOKEN` is set, it is the team check as before, and never falls back to the free one.
 * `saer init` with no account no longer asks you to sign in. With an account it is the full setup, as before.
 * For `saer check`, and for `saer init` and `saer ci` with no account, exit code 2 means it could not run: no engine, another kind of computer, a failed download or an engine that stopped. In GitHub Actions the check also says so on the pull request.
+
+### Fixed
+
+* A saved or generated page on one very long line could still hold a scan up for minutes when many of its colours were close to a token. The work now grows with the size of the page. A long scan names the file it is reading.
+* Colour findings name each line. In a repository with several packages, every file is named from the top.
+* The report says plainly that the free scan does not check shadows.
 
 ## 0.2.0-beta.13
 

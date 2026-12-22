@@ -1,0 +1,36 @@
+---
+name: saer-check
+description: Check interface code you just changed for new design-token and accessibility problems, and fix them before you finish. Use after creating or editing components, pages, styles or markup in a web project, or when the user asks whether their interface matches their design system or is accessible.
+---
+
+# Check your own interface changes with Saer
+
+Saer compares the changed code with the main branch and reports only problems the change brought in: colours, spacing and sizes typed by hand where the project has a token, fields and buttons with no name, focus outlines that were removed, low contrast.
+
+## When
+
+Run it once, after your interface changes are finished and before you tell the user you are done. Skip it when nothing visual changed.
+
+## How
+
+1. From the project folder, run:
+
+   ```sh
+   npx --no-install saer-cli check
+   ```
+
+2. Read the exit code.
+   - **0**: nothing new. Say so in one line.
+   - **1**: new problems. Go to step 3.
+   - **2**: it could not run, so there is no result. Tell the user why, in its own words. Never report this as a pass.
+3. For each problem, open the file at the line named and read the code around it. Fix it if the finding is right: use the token or component Saer names, and keep the way things look unless the finding is about contrast.
+4. If a finding is wrong or the value is meant to be there, leave the code alone and tell the user. Do not add an ignore comment, write a baseline or change Saer's settings unless the user asks: those hide problems from the whole team.
+5. Run the check once more, then report what you fixed and what is left. Do not repeat this more than twice.
+
+## If Saer is not installed
+
+The command stops and says the package is missing. Do not install it yourself. Tell the user that `npm install --save-dev saer-cli` adds it, that it needs no account, and that it runs on Apple Silicon Macs for now. Then finish your work without it.
+
+## What it does not tell you
+
+A clean result means Saer found nothing new. It does not mean that the interface is accessible or matches the design system everywhere, so do not claim that. Problems that were there before the change are left out on purpose. `npx --no-install saer-cli scan` lists those, if the user wants them.

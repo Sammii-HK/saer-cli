@@ -1,22 +1,40 @@
-# Saer plugin for Claude Code
+# Saer for Claude Code
 
-Connects the `saer mcp` server to Claude Code and adds a short skill that tells the agent to use it. The server is served by the `saer` command, so install that first and sign in:
+Claude writes a screen. It works, but a colour was typed by hand and a field has no label. This plugin has Claude check its own interface changes before it says it is done, and fix what it just added.
+
+It reports only what the change brought in, so an older project does not bury you in old problems. It is free and needs no account.
+
+## Set up
+
+In your project:
 
 ```sh
-npm install -g saer-cli
-saer login
-saer scan --full        # in your project, so the server has a fresh scan to serve
+npm install --save-dev saer-cli
 ```
 
-Saer's beta runs on macOS with Apple Silicon today. Linux and other platforms are coming.
-
-Then add this repository as a plugin marketplace and install the plugin:
+Then add the plugin:
 
 ```sh
 claude plugin marketplace add Sammii-HK/saer-cli
 claude plugin install saer@saer
 ```
 
-The plugin runs `saer mcp <your project folder>`. It copies no credential: the server uses the sign-in the `saer` command already holds. `saer agent claude` does the same connection without a plugin, and writes a project-scoped `.mcp.json` instead.
+Saer runs on Macs with Apple Silicon for now.
 
-The plugin and its skill are MIT-licensed. The analysis engine behind the tools is closed.
+## Use
+
+Ask Claude for interface work as you always do. When it has finished, it runs the check, fixes the new problems it agrees with and tells you about the rest. You can also ask: "check my interface changes with Saer".
+
+## What it runs and what it sends
+
+- The plugin is one skill, a text file. It has no hooks, no server and no script of its own.
+- The skill asks Claude to run `npx --no-install saer-cli check`. That uses the copy in your project and never downloads the package.
+- Saer reads your code on your computer and does not upload it. If the scan engine is missing, it can be downloaded from saer.app.
+- The check sends no usage counts. If you run `saer scan` or `saer fix` yourself, Saer counts anonymous use and says so first. `npx saer-cli telemetry off` stops that.
+- Claude reads the result as it reads any other command in your session.
+
+A clean result means that Saer found nothing new. It does not prove that a page is accessible.
+
+If you have a Saer account, the `saer-tools` plugin also lets Claude look up your components and tokens before it builds.
+
+The plugin is MIT licensed. The scan engine is closed.
