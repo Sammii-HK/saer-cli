@@ -19,10 +19,16 @@ Safe fixes are free with no account, large projects scan much faster, and the re
 * Faster. On our test project of 3,512 files a free scan took 66 seconds in the last version and takes 38 in this one, on the same Mac: over 40% faster, or 1.7 times as fast. A small one of 162 files went from 5.2 seconds to 4.0.
 * The speed work changed no findings on our 11 test projects.
 * A page with one very long line, such as a saved or minified one, no longer holds the scan up for minutes. A file too large to read is named.
-* Help and messages say what is free with no sign-in (`saer scan`, its report and `saer fix`) and what signing in adds.
+* `saer scan` is the one command to start with. With no account it runs the free scan, so there is no option to remember.
+* `saer --help` fits one screen and splits what is free from what needs an account. `saer scan --help` and the other command pages work with no account.
+* `saer` with no terminal, in a script or a CI job, prints the commands to run instead of the workspace menu.
+* With `--json`, a scan that has to download the engine first keeps its progress out of the result.
 
 ### Fixed
 
+* A mistyped command, such as `saer scna`, is named as unknown with the nearest real one. It used to say that Saer was not installed.
+* Asking for help on a command, such as `saer logout --help`, no longer runs it.
+* An older Node gets one sentence that says which version is needed.
 * Fewer false alarms on clicks: a handler that only stops an event, a wrapper around a real link or button, and a backdrop that closes on click are no longer reported.
 * Fewer false alarms on focus: a focus style in your own utility or component class, on a slider thumb or on the group around a field now counts.
 * Fewer false alarms on contrast: icons are held to the 3:1 WCAG asks of them, not to the ratio for text.

@@ -27,7 +27,7 @@
 </p>
 
 ```sh
-npm install -g saer-cli
+npx saer-cli@latest scan
 ```
 
 <p align="center">
@@ -72,12 +72,7 @@ Every finding names the file and line where it has one, says why, and gives the 
 
 ## Fix what is certain
 
-```sh
-npx saer-cli@latest fix                    # preview, writes nothing
-npx saer-cli@latest fix --write --branch   # one commit on a new branch, never pushed
-```
-
-`saer fix` ties labels to their fields, puts back focus rings, adds reduced-motion fallbacks and swaps a spacing or radius value for the token that equals it. `--matches` also swaps a colour that equals a token. Names, alt text and contrast are suggestions only (`--suggestions`). `--json` prints the result as data, and `--restore` puts a backup back. No sign-in and no network.
+`npx saer-cli@latest fix` shows what it would change. Add `--write --branch` and it makes one commit on a new branch, never pushed. It ties labels to their fields, puts back focus rings, adds reduced-motion fallbacks and swaps a spacing or radius value for the token that equals it. `--matches` also swaps a colour that equals a token. Names, alt text and contrast are suggestions only (`--suggestions`). `--json` prints the result as data, and `--restore` puts a backup back. No sign-in and no network.
 
 ## Use it with your agent
 
@@ -136,12 +131,6 @@ No. Scans read local files and do not upload them. Free scans and `saer fix` run
 </details>
 
 <details>
-<summary><b>Is it free?</b></summary>
-
-`saer scan`, its report and `saer fix` are free with no sign-in, and your code stays on your machine. Signing in adds which findings to act on first, component checks, agent tools and `saer ci`; what each plan includes is at [saer.app/pricing](https://saer.app/pricing).
-</details>
-
-<details>
 <summary><b>What is open and what is closed?</b></summary>
 
 Open under the MIT licence: this launcher package, the [GitHub Action](https://github.com/Sammii-HK/saer-cli/tree/main/action), the [documentation](https://github.com/Sammii-HK/saer-cli/tree/main/docs) and the instructions written into `AGENTS.md` or `CLAUDE.md`. Closed but free to use: the analysis engine, which comes in the per-platform packages. It is free to use under the Saer free-to-use licence, in the LICENSE file of each platform package (not MIT). Paid features are delivered after you sign in and are covered by the terms you accept then.
@@ -150,6 +139,7 @@ Open under the MIT licence: this launcher package, the [GitHub Action](https://g
 ## What's new in 0.2.0-beta.13
 
 - `saer fix` is free, with no sign-in. It previews first, and can be undone.
+- `npx saer-cli@latest scan` is the one command to start with. A mistyped command names the nearest one, and help fits one screen.
 - Large projects scan much faster.
 - The report groups the same problem into one entry, and lists possible colour matches apart.
 - Fewer false alarms on clicks, focus, contrast, names and copied-in libraries.

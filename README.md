@@ -32,7 +32,7 @@
 </p>
 
 ```sh
-npm install -g saer-cli
+npx saer-cli@latest scan
 ```
 
 <p align="center">
@@ -110,12 +110,7 @@ Real findings from that example app:
 
 ## Fix what is certain
 
-```sh
-npx saer-cli@latest fix                    # preview, writes nothing
-npx saer-cli@latest fix --write --branch   # one commit on a new branch, never pushed
-```
-
-`saer fix` ties labels to their fields, puts back focus rings, adds reduced-motion fallbacks and swaps a spacing or radius value for the token that equals it. `--matches` also swaps a colour that equals a token. Names, alt text and contrast are suggestions only (`--suggestions`). `--json` prints the result as data, and `--restore` puts a backup back. No sign-in and no network.
+`npx saer-cli@latest fix` shows what it would change. Add `--write --branch` and it makes one commit on a new branch, never pushed. It ties labels to their fields, puts back focus rings, adds reduced-motion fallbacks and swaps a spacing or radius value for the token that equals it. `--matches` also swaps a colour that equals a token. Names, alt text and contrast are suggestions only (`--suggestions`). `--json` prints the result as data, and `--restore` puts a backup back. No sign-in and no network.
 
 ## Use it with your agent
 
@@ -172,12 +167,6 @@ macOS on Apple Silicon today, with Node 18 or newer. Linux is next and its build
 <summary><b>Does it upload my code?</b></summary>
 
 No. Scans read local files and do not upload them. Free scans and `saer fix` run offline once installed. Signed-in commands send only your sign-in and a random nonce to check access. The launcher can count anonymous free scans per day (no code, paths, names or identifiers) and says so once; set `SAER_NO_TELEMETRY=1` or `DO_NOT_TRACK=1` to turn that off. CI runs send nothing. More in [how Saer handles your code](docs/privacy-and-security.md).
-</details>
-
-<details>
-<summary><b>Is it free?</b></summary>
-
-`saer scan`, its report and `saer fix` are free with no sign-in, and your code stays on your machine. Signing in adds which findings to act on first, component checks, agent tools and `saer ci`; what each plan includes is at [saer.app/pricing](https://saer.app/pricing).
 </details>
 
 <details>
