@@ -3,7 +3,7 @@
 
 const { ScanError, scanProject } = require("../lib/scan.js");
 
-const HELP = `saer-eslint [folder] [--force] [--optional]
+const HELP = `eslint-plugin-saer scan [folder] [--force] [--optional]
 
 Scans the project with Saer and saves the results for ESLint
 in .saer/eslint/. Run it before eslint. Free, no account, and
@@ -19,11 +19,14 @@ Exit codes
   2  It could not scan. The message says why
 `;
 
-const args = process.argv.slice(2);
+const [command, ...args] = process.argv.slice(2);
 const unknown = args.find((arg) => arg.startsWith("-") && !["--force", "--optional", "--help", "-h"].includes(arg));
 const folders = args.filter((arg) => !arg.startsWith("-"));
-if (args.includes("--help") || args.includes("-h")) {
+if ([command, ...args].some((arg) => arg === "--help" || arg === "-h")) {
   process.stdout.write(HELP);
+} else if (command !== "scan") {
+  process.stderr.write(`${command ? `Unknown command ${command}` : "Say what to do"}.\n\n${HELP}`);
+  process.exitCode = 2;
 } else if (unknown || folders.length > 1) {
   process.stderr.write(`${unknown ? `Unknown option ${unknown}` : "Give one folder"}.\n\n${HELP}`);
   process.exitCode = 2;
@@ -35,7 +38,7 @@ if (args.includes("--help") || args.includes("-h")) {
     say(`Saer: ${high} high, ${medium} medium, ${low} low, and ${possible} possible ${possible === 1 ? "match" : "matches"}, ready for ESLint${result.reused ? " (nothing changed since the last scan)" : ""}.`);
     for (const [type, count] of Object.entries(result.elsewhere)) say(`  ${count} in ${type} files. ESLint shows those only if your config lints ${type} files.`);
     if (result.unplaced) say(`  ${result.unplaced} without an exact place, so not in ESLint. See .saer/eslint/scan/report.md.`);
-    if (result.more) say(`  ${result.more} more ${result.more === 1 ? "place" : "places"} repeat a value or pair above. Saer counts them but gives no line.`);
+    if (result.more) say(`  ${result.more} more ${result.more === 1 ? "place repeats" : "places repeat"} a value or pair above. Saer counts them but gives no line.`);
     if (result.moved) say(`  ${result.moved} files were saved during the scan and have no results. Run this again.`);
   } catch (error) {
     if (!(error instanceof ScanError) && error.code !== "ENOENT") throw error;

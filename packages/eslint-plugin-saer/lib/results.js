@@ -1,5 +1,5 @@
 "use strict";
-// The results file: what `saer-eslint` writes and the rules read. No Saer logic lives here, only places in files.
+// The results file: what `eslint-plugin-saer scan` writes and the rules read. No Saer logic lives here, only places in files.
 
 const crypto = require("node:crypto");
 const fs = require("node:fs");

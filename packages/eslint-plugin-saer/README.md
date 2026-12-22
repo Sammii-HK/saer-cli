@@ -21,15 +21,15 @@ export default [
 Then scan, and lint as usual:
 
 ```sh
-npx saer-eslint
+npx eslint-plugin-saer scan
 npx eslint .
 ```
 
-To do both at once, use `"lint": "saer-eslint && eslint ."` in `package.json`. The scan is skipped when no file has changed.
+To do both at once, use `"lint": "eslint-plugin-saer scan && eslint ."` in `package.json`. The scan is skipped when no file has changed. Install the package before you use `npx`, so that `npx` runs your own copy.
 
 ## How it works
 
-`saer-eslint` scans the project on your machine and saves the results in `.saer/eslint/`, which stays out of git. ESLint reads those results. It never starts a scan, so typing never waits for one.
+This command scans the project on your machine and saves the results in `.saer/eslint/`, which stays out of git. ESLint reads those results. It never starts a scan, so typing never waits for one.
 
 - **A file you have changed shows nothing from Saer until you scan again.** An old finding could be on the wrong line or already fixed. The lint command says how many files that is.
 - After you scan, an open file may need a save, or a restart of the editor's ESLint server, before the new findings appear.
@@ -64,15 +64,15 @@ Fixes are held back when any file in the project has changed since the scan, bec
 - One kind, everywhere: `{ settings: { saer: { ignore: ["a11y.contrast"] } } }`. `*` matches anything, so `a11y.*` leaves accessibility to another plugin.
 - One severity: `"saer/low": "off"`
 
-`saer ci` does not read ESLint's comments. It has [its own](https://saer.app/docs/ci).
+These are ESLint's own switches. Saer's `saer-ignore` comments, which need a reason after the rule, work in [`saer ci`](https://saer.app/docs/ci). The free scan this plugin uses does not read them yet, with or without a reason, so they do not hide a finding in ESLint.
 
 ## CSS
 
-ESLint shows findings in stylesheets only if it lints them. Add [`@eslint/css`](https://github.com/eslint/css) for that (ESLint 9 or newer). `saer-eslint` says how many findings are in files like these.
+ESLint shows findings in stylesheets only if it lints them. Add [`@eslint/css`](https://github.com/eslint/css) for that (ESLint 9 or newer). `eslint-plugin-saer scan` says how many findings are in files like these.
 
 ## CI
 
-Saer runs on Apple Silicon Macs today. On another system `saer-eslint` says so and exits 2. `saer-eslint --optional` says so and exits 0, so ESLint still runs, without Saer's findings. That is not a clean result. Do not use `strict` there, because `saer/current` would fail.
+Saer runs on Apple Silicon Macs today. On another system `eslint-plugin-saer scan` says so and exits 2. `eslint-plugin-saer scan --optional` says so and exits 0, so ESLint still runs, without Saer's findings. That is not a clean result. Do not use `strict` there, because `saer/current` would fail.
 
 ## Works with
 
@@ -80,6 +80,6 @@ ESLint 8.57 (flat config), 9 and 10. Node 18.18 or newer. `saer-cli` 0.2.0-beta.
 
 ## Privacy
 
-Everything runs on your machine. The plugin sends nothing, and a scan it starts is not counted in Saer's anonymous use counts. If `saer-cli` was installed without its optional packages, `saer-cli` itself downloads an engine the first time.
+Everything runs on your machine. The plugin sends nothing, and scans it starts are left out of Saer's anonymous use counts, whatever your setting. If `saer-cli` was installed without its optional packages, `saer-cli` itself downloads an engine the first time.
 
 MIT licence. Saer's analysis engine is closed, and is not part of this package.

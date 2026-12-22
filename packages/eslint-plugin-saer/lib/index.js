@@ -1,13 +1,13 @@
 "use strict";
 // Shows the results of the last Saer scan as ESLint problems. It has no checks of its own: every message, severity, place
-// and edit below was returned by the Saer launcher and saved by the `saer-eslint` command.
+// and edit below was returned by the Saer launcher and saved by the `eslint-plugin-saer scan` command.
 
 const fs = require("node:fs");
 const path = require("node:path");
 const { load, locate, mover, projectUnchanged, reconcile, resultsFor, toPosix } = require("./results.js");
 const pkg = require("../package.json");
 
-const COMMAND = "npx saer-eslint";
+const COMMAND = "npx eslint-plugin-saer scan";
 
 // Said once, on stderr, when the run ends: silence would look like a clean result.
 const unseen = { none: new Set(), changed: new Set(), read: new Set(), quiet: false };

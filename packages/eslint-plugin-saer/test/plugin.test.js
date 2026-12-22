@@ -38,7 +38,7 @@ module.exports = config;
   return root;
 }
 const env = (more) => ({ ...process.env, SAER_BIN: LAUNCHER, ...more });
-const scanIn = (root, more, args = []) => spawnSync(process.execPath, [path.join(PACKAGE, "bin/saer-eslint.js"), root, ...args], { cwd: root, encoding: "utf8", env: env(more) });
+const scanIn = (root, more, args = []) => spawnSync(process.execPath, [path.join(PACKAGE, "bin/eslint-plugin-saer.js"), "scan", root, ...args], { cwd: root, encoding: "utf8", env: env(more) });
 function lint(root, { version = 10, args = [], more = {} } = {}) {
   const folder = path.dirname(require.resolve(`${VERSIONS[version]}/package.json`));
   const files = more.WITH_CSS ? ["."] : ["src/**/*.tsx"];

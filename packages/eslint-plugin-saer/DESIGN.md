@@ -2,7 +2,7 @@
 
 ## The choice
 
-A separate command, `saer-eslint`, scans the project and saves the results with a hash of every file. ESLint rules read that file and show a finding only when the text ESLint holds is exactly the text that was scanned.
+A separate command, `eslint-plugin-saer scan`, scans the project and saves the results with a hash of every file. ESLint rules read that file and show a finding only when the text ESLint holds is exactly the text that was scanned.
 
 | Option | Typing waits? | Wrong line possible? | Verdict |
 | --- | --- | --- | --- |
@@ -24,7 +24,7 @@ A separate command, `saer-eslint`, scans the project and saves the results with 
 - Freshness is a SHA-256 of the file's text. No times, no guesses.
 - A file saved while the scan ran gets no results.
 - `eslint --fix` lints again after each pass. The plugin takes Saer's own edits back out of the text, and accepts the answer only if the scanned hash comes back. Offsets are then exact, so the findings that are left stay visible, also in later runs.
-- A finding can still be out of date because of another file, for example a changed token. It is on the right line, but its advice may be old. Edits are therefore withheld when any scanned file changed. A file added since the scan is not noticed by ESLint, only by the next `saer-eslint`.
+- A finding can still be out of date because of another file, for example a changed token. It is on the right line, but its advice may be old. Edits are therefore withheld when any scanned file changed. A file added since the scan is not noticed by ESLint, only by the next `eslint-plugin-saer scan`.
 
 ## Fixes
 
@@ -44,12 +44,12 @@ A separate command, `saer-eslint`, scans the project and saves the results with 
 | --- | --- | --- |
 | No scan | Passes, one line on stderr | One error for the run |
 | File changed or new | Its findings are hidden, one line on stderr with the count | An error on that file |
-| Unsupported system, or no engine | `saer-eslint` exits 2 with the launcher's reason; ESLint acts as for no scan | The same |
+| Unsupported system, or no engine | `eslint-plugin-saer scan` exits 2 with the launcher's reason; ESLint acts as for no scan | The same |
 | An engine that gives only a preview | Refused, exit 2 | The same |
 
 ## Name and versions
 
-`eslint-plugin-saer`, which gives the short prefix `saer/`. It was free on npm on 22 December 2026 and is not registered. `@saer/eslint-plugin` needs the `saer` scope, which we have not checked we can have. The plugin never runs the npm package called `saer`, which is not ours, and never downloads Saer.
+`eslint-plugin-saer`, which gives the short prefix `saer/`. It was free on npm on 22 December 2026 and is not registered. `@saer/eslint-plugin` needs the `saer` scope, which we have not checked we can have. The command is the package's own name, so there is no second name a stranger could register. The plugin never runs the npm package called `saer`, which is not ours, and never downloads Saer.
 
 Flat config only for the ready-made configs. ESLint 8.57, 9 and 10 are tested.
 
@@ -67,4 +67,4 @@ None of these is needed for this version. All are for a release after beta.13.
 2. Every place of a finding, with line and column. Today a repeated value has one line and a count, and a possible match has no line.
 3. The finding each edit settles, and each edit's offset.
 4. One command that scans and plans fixes. Today it is two runs, each reading the project.
-5. `saer-ignore` comments in the free scan. In our test on beta.13 one did not hide a finding.
+5. `saer-ignore` comments in the free scan. Tested on beta.13 with and without a reason, for one line and for a whole file: the finding was still listed.
