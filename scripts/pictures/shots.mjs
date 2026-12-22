@@ -1,11 +1,12 @@
 #!/usr/bin/env node
 /**
- * Takes the pictures that need a browser, headless: the first screen of the real report, and the social preview.
+ * Takes the pictures that need a browser, headless: the first screen of the real report, the PNGs of the npm page, and
+ * the social preview.
  *   node shots.mjs CAPTURES OUT_DIR
  * Needs playwright-core (or PLAYWRIGHT_CORE=/path/to/playwright-core), Google Chrome (or CHROME=/path) and cwebp.
  */
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -20,8 +21,8 @@ const browser = await chromium.launch({ headless: true, executablePath: process.
 try {
   // The report as Saer wrote it, cut after "Where they are", with rounded corners.
   const report = pathToFileURL(join(captures, "report.html")).href;
-  for (const [size, width] of [["", 1000], ["small-", 340]])
-    for (const theme of ["dark", "light"]) {
+  for (const [size, width] of [["", 1000], ["small-", 340], ["npm", 500]])
+    for (const theme of size === "npm" ? ["light"] : ["dark", "light"]) {
       const page = await browser.newPage({ viewport: { width, height: 900 }, deviceScaleFactor: 2, colorScheme: theme, reducedMotion: "reduce" });
       await page.goto(report);
       // Up to the note under the list of files.
@@ -37,9 +38,20 @@ try {
       await page.waitForTimeout(400);
       const png = join(work, "report.png");
       await page.screenshot({ path: png, omitBackground: true, clip: { x: 0, y: 0, width, height: height + 2 } });
-      execFileSync("cwebp", ["-quiet", "-q", "88", "-m", "6", png, "-o", join(out, `report-${size}${theme}.webp`)]);
+      if (size === "npm") copyFileSync(png, join(out, "npm-report.png"));
+      else execFileSync("cwebp", ["-quiet", "-q", "88", "-m", "6", png, "-o", join(out, `report-${size}${theme}.webp`)]);
       await page.close();
     }
+
+  // npm: PNG for a white page, at three times the size it is shown.
+  const logoLight = new URL("../../docs/assets/logo-light.svg", import.meta.url).pathname;
+  for (const [name, svg, width] of [["npm-logo", logoLight, 162], ["npm-scan", join(captures, "npm-scan.svg"), 318], ["npm-fix", join(captures, "npm-fix.svg"), 318]]) {
+    const page = await browser.newPage({ viewport: { width, height: 900 }, deviceScaleFactor: 3, reducedMotion: "reduce" });
+    await page.setContent(`<body style="margin:0;background:transparent">${readFileSync(svg, "utf8")}`);
+    await page.addStyleTag({ content: `svg{display:block;width:${width}px;height:auto}` });
+    await page.locator("svg").screenshot({ path: join(out, `${name}.png`), omitBackground: true });
+    await page.close();
+  }
 
   // The social preview: 1280 by 640, with a line of the real diff.
   const diff = readFileSync(join(captures, "fix.diff"), "utf8").split("\n");

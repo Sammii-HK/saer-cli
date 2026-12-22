@@ -7,7 +7,7 @@
   </a>
 </p>
 
-<h1 align="center">Catch design-system drift in AI-written code. Then fix it.</h1>
+<h1 align="center">Catch design-system drift in AI-written code. Then&nbsp;fix&nbsp;it.</h1>
 
 <p align="center">
   Saer finds hard-coded colours, spacing and accessibility slips in your front end, and fixes the certain ones.
@@ -24,9 +24,10 @@ npx saer-cli@latest scan
 ```
 
 <p align="center">
-  Free, with no account. Your code is never uploaded.<br>
+  Free, with no account, on Macs with Apple Silicon. Your code is never uploaded.<br>
   <a href="https://saer.app/docs">Docs</a> &nbsp;|&nbsp;
   <a href="https://saer.app/example-report">Example report</a> &nbsp;|&nbsp;
+  <a href="#faq">What it sends</a> &nbsp;|&nbsp;
   <a href="packages/saer-cli/CHANGELOG.md">Changelog</a>
 </p>
 
@@ -44,7 +45,7 @@ npx saer-cli@latest scan
 ## Try it, then keep it
 
 ```sh
-# Find: a list and a report
+# Find, with a report in .saer/
 npx saer-cli@latest scan
 
 # Preview, writes nothing
@@ -57,22 +58,26 @@ npx saer-cli@latest fix --write --branch
 npm i -D saer-cli
 ```
 
-Once it is in your project, run `npx saer-cli scan`. Add `.saer/`, where the report goes, to your `.gitignore`.
+`--write` needs a clean git tree, so commit your own work first. Once Saer is in your project, run `npx saer-cli scan`, and add `.saer/` to your `.gitignore`.
 
 ## What it finds, and what it fixes
+
+There are no rules to write. Saer reads your tokens from your own code (Tailwind v3 or v4, or CSS variables) and compares the rest with them, whoever wrote it.
 
 | It finds | What Saer does |
 |---|---|
 | A colour that equals a token: `#c0362c` is `danger` | Swaps it if you add `--matches` |
 | A colour close to one: `#5c4cd8` is nearly `brand` | Leaves it to you |
-| Spacing or radius by hand: `rounded-[14px]` is `rounded-lg` | Fixes it |
-| A label tied to no field | Fixes it |
+| Spacing or radius by hand: `rounded-[14px]` is `rounded-lg` | Fixes it where the look stays the same |
+| A label tied to no field | Ties it to the field beside it |
 | A field with no visible focus | Puts back your own focus ring |
 | Animation with no reduced-motion fallback | Adds one |
 | No name, no alt text or low contrast | Suggests, never writes |
 | Hand-built or duplicate components | Lists them, with an account |
 
-The values are from the example app. This is part of the commit Saer made there:
+It reads React, Vue, Svelte, Astro, Angular and HTML files, with CSS, Sass or Less. `fix` writes to CSS, SCSS, Less, JavaScript and TypeScript files, and lists the rest for you. [What it reads in each stack](docs/stacks.md).
+
+The values in the table are from the example app. This is part of the commit Saer made there:
 
 ```diff
   // src/features/classes/ClassCard.tsx
@@ -101,7 +106,7 @@ The report shows every place in your code, with a prompt to copy for your coding
 
 ## With your coding agent
 
-This part needs an account. Saer gives Claude Code, Cursor and Codex your real tokens and components over MCP, and checks what they write.
+This part needs an account with [Pro or Team](https://saer.app/pricing). Saer gives Claude Code, Cursor and Codex your real tokens and components over MCP, and checks what they write.
 
 ```sh
 npx saer-cli login
@@ -124,7 +129,7 @@ steps:
       token: ${{ secrets.SAER_CI_TOKEN }}
 ```
 
-`npx saer-cli ci connect` makes the key and stores it as that secret. Start from the [complete workflow](action/examples/saer.yml).
+`npx saer-cli ci connect` makes the key and stores it as that secret. GitHub may charge for the time a macOS runner takes. Start from the [complete workflow](action/examples/saer.yml).
 
 ## How accurate is it
 
@@ -161,7 +166,13 @@ Saer counts anonymous use: the first scan or fix on a computer, the first of eac
 <details>
 <summary><b>What is free, and what needs an account?</b></summary>
 
-Free, with no account: the scan, the report and the safe fixes. An account adds which findings to act on first, component checks, agent tools and the pull request check. See [plans](https://saer.app/pricing).
+Free, with no account: the scan, the report and the safe fixes. An account adds which findings to act on first, component checks and the pull request check. The agent tools need Pro or Team. See [plans](https://saer.app/pricing).
+</details>
+
+<details>
+<summary><b>Can I leave files out?</b></summary>
+
+Yes. Saer follows your `.gitignore`, and `{ "ignore": ["src/old/**"] }` in `saer.config.json` leaves out more.
 </details>
 
 <details>

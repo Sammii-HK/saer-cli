@@ -17,8 +17,8 @@
   src/features/classes/ClassCard.tsx  +1 -1
   src/styles/globals.css  +12 -0
 
-  Branch  saer/fix-20261222-141455  commit 7bcca80bd0
-  Undo    git revert 7bcca80bd0
+  Branch  saer/fix-20261222-142818  commit 424efc9f25
+  Undo    git revert 424efc9f25
 
   ── Needs a person  3 ───────────────────────────────
 

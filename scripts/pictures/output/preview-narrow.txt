@@ -99,5 +99,5 @@
         commit. Your hooks run, and nothing
         is pushed.
 
-  Reviewed SHA: e07bc57d72c1... (all of it with --json)
+  Reviewed SHA: 523ae5afa3b8... (all of it with --json)
 

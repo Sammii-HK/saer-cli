@@ -2,6 +2,8 @@
 /**
  * Draws docs/assets/hero-*.svg from real Saer output: scan, fix, then the diff.
  *   node hero.mjs CAPTURES OUT_DIR
+ * It also writes npm-scan.svg and npm-fix.svg to CAPTURES: the same three steps as two still tiles of one height, side by
+ * side in npm's column and one above the other on a phone. shots.mjs turns them into PNG, because npm gets no SVG.
  * CAPTURES is what capture.sh wrote. Every output line is found in those files (a missing line stops the script), and
  * "..." marks lines left out. Only the pane titles, the notes beside them and the typed commands are written here.
  *
@@ -24,6 +26,7 @@ const LAYOUTS = {
   wide: { w: 1080, size: 15, line: 21, pad: 20, gap: 14, head: 42, cols: 2, diffLine: 25 },
   narrow: { w: 320, size: 11.2, line: 16.5, pad: 12, gap: 10, head: 32, cols: 1, diffLine: 16.5 },
 };
+LAYOUTS.npm = { ...LAYOUTS.narrow, w: 318 };
 
 /** The lines from the one that starts with `start` (after its indent), `count` of them. */
 function pick(lines, start, count = 1) {
@@ -40,9 +43,23 @@ function span(lines, start, end) {
 }
 
 function scanRows(size) {
-  const s = read(`scan-${size}.txt`);
+  const s = read(`scan-${size === "npm" ? "narrow" : size}.txt`);
   const finding = span(s, "High    Label", "<label");
   const hand = size === "wide" ? [...pick(s, "Spacing written by hand", 4), "  ..."] : [];
+  if (size === "npm")
+    return [
+      "",
+      ...pick(s, "10 findings in", 3),
+      "  ...",
+      ...finding,
+      "",
+      ...span(s, "High    No accessible name", "hidden text child"),
+      "  ...",
+      ...pick(s, "Spacing written by hand", 4),
+      "  ...",
+      ...pick(s, "Possible matches"),
+      ...pick(s, "#c0362c", 2),
+    ];
   return [
     "",
     ...pick(s, "10 findings in"),
@@ -56,7 +73,7 @@ function scanRows(size) {
   ];
 }
 function fixRows(size) {
-  const f = read(`fix-${size}.txt`);
+  const f = read(`fix-${size === "npm" ? "narrow" : size}.txt`);
   const files = size === "wide" ? ["  ...", ...pick(f, "src/", 3), ""] : ["  ..."];
   return ["", ...span(f, "2 labels tied", "in 3 files"), ...pick(f, "Findings in your scan"), ...files, ...(size === "wide" ? pick(f, "Branch") : []), ...pick(f, "Undo"), ...(size === "wide" ? ["  ...", ...pick(f, "Run your build", 2)] : [])];
 }
@@ -64,6 +81,7 @@ const COMMANDS = {
   scan: ["npx saer-cli@latest scan"],
   fix: { wide: ["npx saer-cli@latest fix --matches --write --branch"], narrow: ["npx saer-cli@latest fix --matches \\", "    --write --branch"] },
 };
+COMMANDS.fix.npm = COMMANDS.fix.narrow;
 
 /** Changed line pairs of the real diff, without the shared indent. */
 const PAIRS = ['<form className="grid', "<label className=\"text-sm\">Your name", '{full ? <p className="notice'];
@@ -176,8 +194,38 @@ function draw(size, themeName) {
   const fix = fixRows(size);
   const fixCmd = COMMANDS.fix[size];
   const heightOf = (rows) => L.head + rows * L.line + L.pad * 1.35;
-  const hScan = heightOf(1 + scan.length);
   const hFix = heightOf(fixCmd.length + fix.length);
+  // The diff is laid out first: on npm the scan tile is as tall as the other two steps together.
+  const max = Math.floor((L.w - L.pad * 2) / cw) - 2;
+  const wrap = (words) => {
+    const units = [];
+    for (const w of words) {
+      if (!units.length || /^\s/.test(w.t) || /^\s/.test(units.at(-1)[0].t)) units.push([w]);
+      else units.at(-1).push(w);
+    }
+    const rows = [[]];
+    let n = 0;
+    for (const u of units) {
+      const size = u.reduce((a, w) => a + w.t.length, 0);
+      if (n + size > max && u[0].t.trim()) rows.push([]), (n = 0);
+      rows.at(-1).push(...u);
+      n += size;
+    }
+    return rows;
+  };
+  const words = (a, b) => {
+    const cut = (s) => s.match(/\s+|[">]+|[^\s">]+/g);
+    const other = new Set(cut(b));
+    return cut(a).map((t) => ({ t, hi: /[^\s">]/.test(t) && !other.has(t) }));
+  };
+  const blocks = diffPairs()
+    .filter((_, i) => size === "wide" || i !== 1)
+    .map(([a, b]) => [wrap(words(a, b)), wrap(words(b, a))]);
+  const rows = blocks.flat(2).length;
+  const between = size === "wide" ? 8 : 7;
+  const hDiff = L.head + L.pad * 1.3 + rows * L.diffLine + (blocks.length - 1) * between;
+  const hScan = size === "npm" ? hFix + L.gap + hDiff : heightOf(1 + scan.length);
+  if (hScan < heightOf(1 + scan.length)) throw new Error("hero: the npm scan tile holds more lines than fit");
   const top = Math.max(hScan, hFix);
   const y1 = 0;
   const y2 = L.cols === 2 ? 0 : hScan + L.gap;
@@ -211,34 +259,6 @@ function draw(size, themeName) {
     if (line) body.push(appears((clock += 0.09), output(line.slice(2), x2 + L.pad, y)));
   }
   // 3. Diff
-  const max = Math.floor((L.w - L.pad * 2) / cw) - 2;
-  const wrap = (words) => {
-    const units = [];
-    for (const w of words) {
-      if (!units.length || /^\s/.test(w.t) || /^\s/.test(units.at(-1)[0].t)) units.push([w]);
-      else units.at(-1).push(w);
-    }
-    const rows = [[]];
-    let n = 0;
-    for (const u of units) {
-      const size = u.reduce((a, w) => a + w.t.length, 0);
-      if (n + size > max && u[0].t.trim()) rows.push([]), (n = 0);
-      rows.at(-1).push(...u);
-      n += size;
-    }
-    return rows;
-  };
-  const words = (a, b) => {
-    const cut = (s) => s.match(/\s+|[">]+|[^\s">]+/g);
-    const other = new Set(cut(b));
-    return cut(a).map((t) => ({ t, hi: /[^\s">]/.test(t) && !other.has(t) }));
-  };
-  const blocks = diffPairs()
-    .filter((_, i) => size === "wide" || i !== 1)
-    .map(([a, b]) => [wrap(words(a, b)), wrap(words(b, a))]);
-  const rows = blocks.flat(2).length;
-  const between = size === "wide" ? 8 : 7;
-  const hDiff = L.head + L.pad * 1.3 + rows * L.diffLine + (blocks.length - 1) * between;
   pane(3, "Read the diff", size === "wide" ? "src/features/booking/BookingForm.tsx" : "BookingForm.tsx", 0, y3, L.w, hDiff);
   let top3 = y3 + L.head + L.pad * 0.65;
   clock += 0.8;
@@ -271,13 +291,14 @@ function draw(size, themeName) {
     const [face, ch] = u.split("\u0000");
     return `<path id="${key(face, ch)}" d="${FONT[face][ch][1]}"/>`;
   });
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${L.w} ${H}" width="${L.w}" height="${H}" role="img" aria-label="${esc(label)}">
+  const svg = (from, height) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 ${n2(from)} ${L.w} ${n2(height)}" width="${L.w}" height="${n2(height)}" role="img" aria-label="${esc(label)}">
 <title>${esc(label)}</title>
 <style>.cover{transform:scaleX(0)}.caret{opacity:0}@media (prefers-reduced-motion:no-preference){.a{animation-duration:${T}s;animation-iteration-count:3;animation-timing-function:linear}${css.join("")}}</style>
 <defs>${defs.join("")}</defs>
 ${body.join("\n")}
 </svg>
 `;
+  return size === "npm" ? [svg(0, hScan), svg(y2, hScan)] : svg(0, H);
 }
 
 for (const size of ["wide", "narrow"])
@@ -287,3 +308,6 @@ for (const size of ["wide", "narrow"])
     writeFileSync(file, svg);
     console.log(`${file}  ${Math.round(svg.length / 1024)} KB`);
   }
+
+const tiles = draw("npm", "light");
+["npm-scan.svg", "npm-fix.svg"].forEach((name, i) => writeFileSync(join(captures, name), tiles[i]));
