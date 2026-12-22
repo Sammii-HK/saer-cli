@@ -1,7 +1,7 @@
 /**
  * How this copy of the launcher was installed. This is the npm package (`npm install -g saer-cli`, or npx): npm puts the
  * `saer` command on the PATH and owns the launcher file, so the hosted launcher's own installation steps are switched
- * off. Everything else (the signed manifests, the SHA-256 checks, the free preview, sign-in, the private engine folder
+ * off. Everything else (the signed manifests, the SHA-256 checks, the free engine, sign-in, the private engine folder
  * under ~/.local/share/saer, telemetry and its opt-outs) is the hosted launcher's code, unchanged.
  *
  * The constant is a plain literal on purpose: nothing in the environment can switch it.

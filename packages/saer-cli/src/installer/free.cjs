@@ -1,6 +1,7 @@
 /**
- * The free offline preview: its signed manifest (`SAERFREE1`, from /api/install/free/manifest), download, install and
- * verification. No account is needed. The free package holds a separate colour-only engine, so it cannot run premium
+ * The free engine: its signed manifest (`SAERFREE1`, from /api/install/free/manifest), download, install and
+ * verification. No account is needed. The free package holds a separate engine (the free scan and
+ * `saer fix`), so it cannot run premium
  * analysis whatever is done to it. Contract: lib/free-install.ts on the site. Rebuilt from the beta.3 launcher.
  */
 "use strict";
@@ -38,13 +39,13 @@ function checkFreeManifest(manifest, nonce, key = manifestKey(), now = Math.floo
   return m;
 }
 
-/** The downloaded free preview's launcher (package/bin/saer-free.cjs), verified file by file; null otherwise. */
+/** The downloaded free engine's launcher (package/bin/saer-free.cjs), verified file by file; null otherwise. */
 function downloadedFree() {
   return archive.verifiedRelease(home(), "free-current.json", "free-releases", /^0\.[0-9]+\.[0-9]+-free\.[0-9]+-[a-f0-9]{64}$/,
     ["package/engine-bin/saer-free", "package/bin/saer-free.cjs"], "package/bin/saer-free.cjs");
 }
 
-/** The version of the downloaded free preview named by its pointer file, or null. */
+/** The version of the downloaded free engine named by its pointer file, or null. */
 function downloadedFreeVersion() {
   try {
     return /^(0\.[0-9]+\.[0-9]+-free\.[0-9]+)-[a-f0-9]{64}$/.exec(JSON.parse(fs.readFileSync(path.join(home(), "free-current.json"), "utf8")).release)?.[1] || null;
@@ -54,7 +55,7 @@ function downloadedFreeVersion() {
 }
 
 /**
- * The free preview's launcher to run: the verified download, or the engine npm installed beside this launcher in a
+ * The free engine's launcher to run: the verified download, or the engine npm installed beside this launcher in a
  * platform package (bundled.cjs), whichever is newer (the download on a tie). null when neither exists, and the caller
  * then downloads one.
  */
@@ -66,10 +67,10 @@ function installedFree() {
   return platform.entry;
 }
 
-async function installFree({ privateDirectory, refreshLauncher, request = fetch, progress = console.log } = {}) {
+async function installFree({ privateDirectory, refreshLauncher, request = fetch, progress = console.log, closing = true } = {}) {
   if (process.platform !== "darwin" || process.arch !== "arm64") throw Error(NPM_MODE ? PLATFORM_MESSAGE : "This release requires an Apple Silicon Mac");
   const nonce = randomBytes(24).toString("base64url");
-  progress("Checking the free offline preview package...");
+  progress("Checking the free engine package...");
   let r;
   try {
     r = await request(account.origin() + "/api/install/free/manifest", {
@@ -77,13 +78,13 @@ async function installFree({ privateDirectory, refreshLauncher, request = fetch,
       headers: { "Content-Type": "application/json" }, body: JSON.stringify({ nonce, platform: "darwin-arm64" }),
     });
   } catch {
-    throw Error("Connect to the internet to download the free engine once. After installation, free scans work offline.");
+    throw Error("Connect to the internet to download the free engine once. After that, free scans and saer fix work offline.");
   }
   const m = checkFreeManifest(JSON.parse((await body(r, 16384)).toString("utf8")).manifest, nonce);
   const id = m.version + "-" + m.sha256;
   if (downloadedFree() && JSON.parse(fs.readFileSync(path.join(home(), "free-current.json"), "utf8")).release === id) {
     if (refreshLauncher) await refreshLauncher(m);
-    progress("The free preview is up to date.");
+    progress("The free engine is up to date.");
     return;
   }
   const bytes = await download(m, null, { request, progress, free: true });
@@ -95,13 +96,16 @@ async function installFree({ privateDirectory, refreshLauncher, request = fetch,
     },
   });
   if (refreshLauncher) await refreshLauncher(m);
-  progress("Free preview installed. Run saer scan in your project. saer login starts a free trial of everything.");
+  if (!closing) return;
+  progress("Free engine installed. Run saer scan in your project.");
+  progress(account.FREE_LINE);
+  progress(account.SIGN_IN_ADDS);
 }
 
 /**
  * The options of the full `saer scan` that the free engine does not have. Passed to the free engine they end as a raw
  * argparse error, so the launcher takes them out first (`splitScanArgs`). `--full` is the explicit "premium or
- * nothing"; the others only change what a full scan lists, so the preview runs without them and says so, as the full
+ * nothing"; the others only change what a full scan lists, so the free scan runs without them and says so, as the full
  * engine's own fallback does when there is no premium access (engine/scan_cli.py). Keep in step with bin/saer-free.cjs
  * (the free package carries its own copy) and with the options of engine/scan_cli.py.
  */
@@ -140,10 +144,10 @@ function splitScanArgs(args) {
   return { args: kept, dropped, full };
 }
 
-/** The one stderr line for premium options the preview ran without. */
+/** The one stderr line for premium options the free scan ran without. */
 function droppedNote(dropped) {
   const list = [...new Set(dropped)];
-  return `The free colour preview ran without ${list.join(", ")}, which ${list.length === 1 ? "needs" : "need"} premium access. Run \`saer login\` for the full scan.`;
+  return `The free scan ran without ${list.join(", ")}, which ${list.length === 1 ? "needs" : "need"} premium access. Run \`saer login\` for the full scan.`;
 }
 
 /** Where a free scan writes summary.json, from the same arguments the free engine reads. */
@@ -164,7 +168,7 @@ const HEX = /^#[0-9a-f]{6}$/i;
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
 /**
- * The free preview's findings as terminal lines, so the first scan shows what Saer found without opening a file.
+ * An older free engine's findings as terminal lines, so the first scan shows what Saer found without opening a file.
  * `colour` adds a 24-bit swatch beside each value.
  */
 function findingLines(summary, { colour = false } = {}) {
@@ -187,7 +191,7 @@ function findingLines(summary, { colour = false } = {}) {
     const files = Array.isArray(f.files) ? f.files : [];
     if (files[0]) lines.push(`  ${" ".repeat(swatch ? 3 : 0)}${" ".repeat(8 + width + 4)}${files[0]}${files.length > 1 ? ` and ${plural(files.length - 1, "more file", "more files")}` : ""}`);
   }
-  lines.push("", "The full scan adds components, typography, spacing, accessibility and agent tools. Start a free trial of everything: saer login");
+  lines.push("", account.SIGN_IN_ADDS);
   return lines;
 }
 

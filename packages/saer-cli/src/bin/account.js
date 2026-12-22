@@ -28,6 +28,9 @@ const ACCESS_PUBLIC_KEY = "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAJZDKruJpZ
 const RUNNER_KEY = /^saer_run_[A-Za-z0-9_-]{43}$/;
 const SESSION_TOKEN = /^[A-Za-z0-9._~-]{16,4096}$/;
 /** What a signed-in account on the free plan gets (the same words `saer whoami` has always used). */
+// What needs no account, and what signing in adds: one wording for the launcher, the installer and `saer whoami`.
+const FREE_LINE = "Free with no sign-in: saer scan, its report and saer fix.";
+const SIGN_IN_ADDS = "Signing in (saer login) adds which findings to act on first, component checks, agent tools and saer ci.";
 const FREE_PLAN_LINE = "Free plan: full local scans and reports. Agent tools, CI and cloud history need Pro: saer.app/billing";
 /** Why the account service refused a status check, in words a first-time user can act on. */
 const REFUSAL_REASONS = {
@@ -231,7 +234,7 @@ async function logout({ log = console.log } = {}) {
 async function status({ log = console.log } = {}) {
   const current = readSession();
   if (!current) {
-    log("Free access. Run saer login to start a free trial of everything.");
+    log(`Not signed in. ${FREE_LINE}\n${SIGN_IN_ADDS}`);
     return;
   }
   const r = await call("/api/access/authorize", {}, current.token);
@@ -253,4 +256,4 @@ async function authorization() {
   return r.data;
 }
 
-module.exports = { browserSkipReason, authorization, login, logout, status, origin, readSession, verifyAuthorization, call, compiled, ACCESS_PUBLIC_KEY };
+module.exports = { FREE_LINE, SIGN_IN_ADDS, browserSkipReason, authorization, login, logout, status, origin, readSession, verifyAuthorization, call, compiled, ACCESS_PUBLIC_KEY };

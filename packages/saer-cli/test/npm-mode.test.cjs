@@ -83,7 +83,7 @@ test("a signed-out `saer scan` runs the free preview and prints the findings", {
     assert.match(r.stdout, /FREE scan --free/);
     assert.match(r.stdout, /2 hard-coded colours already have tokens/);
     assert.match(r.stdout, /#8458d8/);
-    assert.match(r.stderr, /Running the free colour preview \(no account needed\)/);
+    assert.match(r.stderr, /Running the free scan \(no account needed\)\.$/m);
     assert.ok(fs.existsSync(path.join(w.proj, ".saer/summary.json")));
   } finally { await w.close(); }
 });

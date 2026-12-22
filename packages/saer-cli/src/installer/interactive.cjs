@@ -17,7 +17,7 @@ const term = require("./term.cjs");
 
 const COMMANDS = {
   "/scan": "Run a full scan · optional project folder",
-  "/free": "Run the free offline preview",
+  "/free": "Run the free offline scan",
   "/init": "First run: scan, connect agents, guard pull requests",
   "/overview": "See the system, coverage and top issues",
   "/tokens": "Explore tokens · /tokens colour brand",
@@ -28,7 +28,7 @@ const COMMANDS = {
   "/changes": "Check changed lines and review token changes",
   "/ci": "Run a CI check · /ci main",
   "/report": "Open your latest local report",
-  "/fix": "Preview supported CSS token edits, then approve",
+  "/fix": "Preview the certain fixes and the suggestions, then approve",
   "/undo": "Review and restore a fix backup · /undo BACKUP_ID",
   "/cloud": "Review scan summaries and project history",
   "/preview": "Prepare a local summary for review",
@@ -272,22 +272,31 @@ function formatResult(r) {
   return out.length >= 100 ? [...out.slice(0, 100), "View capped at 100 lines. Narrow the query or open /report for the full evidence."] : out;
 }
 
-/** Runs `node <launcher> …args` and resolves {status, stdout, stderr}; output over 4 MB or a timeout stops it. */
-function run(launcher, args, { input, cwd = process.cwd(), capture = false, onProgress, env, timeoutMs = 300 * 1000, forwardSignals = false, inherit = false } = {}) {
+/**
+ * Runs `node <launcher> …args` and resolves {status, stdout, stderr, interrupted}; output over `maxBytes` or a timeout stops it.
+ * With `forwardSignals` a Ctrl-C, SIGTERM or closed terminal is passed on and named in `interrupted`. `stop(child, signal)` says how
+ * the child is stopped (default: the signal is sent to it).
+ */
+function run(launcher, args, { input, cwd = process.cwd(), capture = false, onProgress, env, timeoutMs = 300 * 1000, forwardSignals = false, inherit = false, maxBytes = 4 * 1024 * 1024, stop = (child, signal) => child.kill(signal) } = {}) {
   return new Promise((resolve) => {
     const child = spawn(process.execPath, [launcher, ...args], {
       cwd, env: { ...process.env, ...env }, stdio: inherit ? "inherit" : ["pipe", "pipe", "pipe"], shell: false,
       detached: forwardSignals && process.platform !== "win32",
     });
+    let interrupted = null;
+    const end = (sig) => {
+      try {
+        stop(child, sig);
+      } catch {
+        /* gone */
+      }
+    };
     const forwarded = [];
     if (forwardSignals) {
-      for (const sig of ["SIGINT", "SIGTERM"]) {
+      for (const sig of ["SIGINT", "SIGTERM", "SIGHUP"]) {
         const h = () => {
-          try {
-            child.kill(sig);
-          } catch {
-            /* gone */
-          }
+          interrupted = interrupted || sig;
+          end(sig);
         };
         process.on(sig, h);
         forwarded.push([sig, h]);
@@ -298,7 +307,7 @@ function run(launcher, args, { input, cwd = process.cwd(), capture = false, onPr
     };
     if (inherit) {
       child.on("error", (e) => { release(); resolve({ status: 1, stdout: "", stderr: clean(e.message) }); });
-      child.on("close", (code) => { release(); resolve({ status: code ?? 1, stdout: "", stderr: "" }); });
+      child.on("close", (code) => { release(); resolve({ status: code ?? 1, stdout: "", stderr: "", interrupted }); });
       return;
     }
     child.stdout.setEncoding("utf8");
@@ -309,9 +318,9 @@ function run(launcher, args, { input, cwd = process.cwd(), capture = false, onPr
     let overflow = false;
     const take = (chunk, isErr) => {
       total += chunk.length;
-      if (total > 4 * 1024 * 1024) {
+      if (total > maxBytes) {
         overflow = true;
-        child.kill("SIGTERM");
+        end("SIGTERM");
         return;
       }
       if (isErr) stderr += chunk;
@@ -320,7 +329,7 @@ function run(launcher, args, { input, cwd = process.cwd(), capture = false, onPr
     };
     child.stdout.on("data", (c) => take(c, false));
     child.stderr.on("data", (c) => take(c, true));
-    const timer = setTimeout(() => child.kill("SIGTERM"), timeoutMs);
+    const timer = setTimeout(() => end("SIGTERM"), timeoutMs);
     child.on("error", (e) => {
       clearTimeout(timer);
       release();
@@ -329,7 +338,7 @@ function run(launcher, args, { input, cwd = process.cwd(), capture = false, onPr
     child.on("close", (code, signal) => {
       clearTimeout(timer);
       release();
-      resolve({ status: code ?? 1, stdout, stderr: overflow ? "The answer exceeded the display limit; narrow your query." : signal ? "The operation was interrupted or timed out. No clean verdict was produced." : stderr });
+      resolve({ status: code ?? 1, stdout, stderr: overflow ? "The answer exceeded the display limit; narrow your query." : signal ? "The operation was interrupted or timed out. No clean verdict was produced." : stderr, interrupted });
     });
     child.stdin.on("error", () => {});
     child.stdin.end(input || "");
@@ -399,7 +408,7 @@ async function interactive(launcher, { hasFullEngine = () => true } = {}) {
     const scanned = fs.existsSync(path.join(project, ".saer/system.json"));
     const full = hasFullEngine();
     const state = full ? (scanned ? `${p.lime("\u25CF")} Scanned \u00B7 start with ${p.lime("/overview")}` : `${p.lavender("\u25CB")} Not scanned yet \u00B7 run ${p.lime("/scan")}, or ${p.lime("/init")} for guided setup`)
-      : `${p.lavender("\u25CB")} Free preview \u00B7 run ${p.lime("/free")}, then ${p.lime("/report")}`;
+      : `${p.lavender("\u25CB")} Free scan \u00B7 run ${p.lime("/free")}, then ${p.lime("/report")}`;
     console.log([
       "",
       `  ${require("./brand.cjs").wordmark(process.stdout)}  ${p.dim("your design system, understood")}`,
@@ -408,7 +417,7 @@ async function interactive(launcher, { hasFullEngine = () => true } = {}) {
       `  ${p.dim("Scan".padEnd(10))}${state}`,
       "",
       ...table(commandRows(full ? GROUPS.slice(0, 5).map(([g, c]) => [g, c.filter((x) => !["/free", "/init", "/ci", "/report"].includes(x))])
-        : [["Discover", ["/free", "/report"]], ["Go deeper", ["/login", "/docs"]]], true)).map((r) => r.raw),
+        : [["Discover", ["/free", "/report"]], ["Improve", ["/fix", "/undo"]], ["Go deeper", ["/login", "/docs"]]], true)).map((r) => r.raw),
       "",
       p.dim(`  Tab completes \u00B7 \u2191 history \u00B7 ${"/help"} every command \u00B7 ${"/exit"} leave`),
       p.dim("  Local analysis. No model credits. Your code stays on your Mac."),
@@ -480,8 +489,9 @@ async function interactive(launcher, { hasFullEngine = () => true } = {}) {
       try {
         if (c.fix) {
           const fix = require("./fix.cjs");
-          const args = ["fix", "--json", ...(c.fix.file ? ["--file", c.fix.file] : []), ...(c.fix.restore ? ["--restore", c.fix.restore] : [])];
-          const r = await run(launcher, args, { cwd: project, capture: true, timeoutMs: 900 * 1000 });
+          const args = ["fix", "--json", "--text", colour ? "colour" : "plain", ...(c.fix.file ? ["--file", c.fix.file] : []), ...(c.fix.restore ? ["--restore", c.fix.restore] : [])];
+          const long = { cwd: project, capture: true, timeoutMs: 900 * 1000, maxBytes: 256 * 1024 * 1024 };
+          const r = await run(launcher, args, long);
           let data;
           try {
             data = JSON.parse(r.stdout);
@@ -489,33 +499,41 @@ async function interactive(launcher, { hasFullEngine = () => true } = {}) {
             throw new Error(r.stderr || "No complete fix preview was returned. No apply request was made.");
           }
           stopSpinner();
-          show("Review your changes", fix.lines({ ...data, diff: undefined }));
-          if (data.diff) console.log(clean(data.diff));
+          if (Array.isArray(data.text)) console.log(fix.lines(data).join("\n") + "\n");
+          else {
+            show("Review your changes", fix.lines({ ...data, diff: undefined }));
+            if (data.diff) console.log(clean(data.diff));
+          }
+          if (r.stderr.trim()) console.log(grey(clean(r.stderr).trim()) + "\n");
           if (r.status === 0 && ["PREVIEW", "RESTORE_PREVIEW"].includes(data.status) && /^[a-f0-9]{64}$/.test(data.reviewedSHA) && data.sourceWritten === false && data.counts?.edits > 0) {
             rl.resume();
             let answer;
             try {
-              answer = await rl.question(green(c.fix.restore ? "Restore exactly these changes? [y/N] " : "Apply exactly these changes? [y/N] "));
+              const every = Array.isArray(data.text) && data.diff ? ", or d for every changed line" : "";
+              const question = green(`${c.fix.restore ? "Restore" : "Apply"} exactly these changes? [y/N${every}] `);
+              while (/^d(?:iff)?$/i.test((answer = await rl.question(question)).trim()) && every) console.log(clean(data.diff));
             } finally {
               rl.pause();
             }
             if (!/^y(?:es)?$/i.test(answer?.trim() || "")) show("Left as-is", ["No source changes were requested."]);
             else {
               console.log(grey("Applying the reviewed changes, then rescanning. Large projects can take a few minutes."));
-              const applied = await run(launcher, [...args, "--apply", "--reviewed", data.reviewedSHA], { cwd: project, capture: true, timeoutMs: 900 * 1000 });
+              const applied = await run(launcher, [...args, "--apply", "--reviewed", data.reviewedSHA], long);
               let result;
               try {
                 result = JSON.parse(applied.stdout);
               } catch {
                 throw new Error("No complete apply result was returned. Inspect the source and backups before retrying; do not assume it was unchanged.");
               }
-              show(applied.status === 0 ? "Changes complete" : "Check the result before continuing", fix.lines(result));
-              if (applied.status === 0) console.log(grey("Next: inspect your UI, run its build and tests, then /changes. Keep the backup ID if you want /undo."));
+              if (Array.isArray(result.text)) console.log(fix.lines(result).join("\n") + "\n");
+              else show(applied.status === 0 ? "Changes complete" : "Check the result before continuing", fix.lines(result));
+              if (applied.status === 0) console.log(grey(`Next: inspect your UI, run its build and tests, then ${hasFullEngine() ? "/changes" : "/free"}.`
+                + (!c.fix.restore && /^[a-f0-9]{32}$/.test(result.backupId) ? ` To take these changes back: /undo ${result.backupId}` : "")));
             }
           }
         } else if (c.url || c.report) {
           const target = c.url || path.join(project, ".saer/report.html");
-          if (c.report && !fs.existsSync(target)) throw new Error("No report in this project yet. Run /free for a preview, or /scan for full analysis.");
+          if (c.report && !fs.existsSync(target)) throw new Error("No report in this project yet. Run /free for the free scan, or /scan for full analysis.");
           stopSpinner();
           const opened = await openUrl(target);
           show(opened ? "Opened for you" : "Open this page", [target]);
@@ -549,7 +567,7 @@ async function interactive(launcher, { hasFullEngine = () => true } = {}) {
             }
           }
           if (args[0] === "scan" && r.status === 0) {
-            console.log(term.paint(args.includes("--free") ? "  Next: /report to explore your preview \u00B7 /login for full beta access" : "  Next: /overview \u00B7 /tokens colour \u00B7 /recommend your task \u00B7 /report", p, "hint") + "\n");
+            console.log(term.paint(args.includes("--free") ? "  Next: /report to read it \u00B7 /fix to preview the free fixes" : "  Next: /overview \u00B7 /tokens colour \u00B7 /recommend your task \u00B7 /report", p, "hint") + "\n");
           }
         }
       } catch (error) {

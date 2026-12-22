@@ -5,7 +5,7 @@
  * ~/.local/bin/saer shim. It installs and updates the verified packages, signs in, runs the interactive workspace and
  * agent setup, keeps approved cloud history and usage events in step with scans, sends the anonymous adoption counts
  * (telemetry.cjs: off with SAER_NO_TELEMETRY=1 or DO_NOT_TRACK=1), and hands every analysis command to
- * the installed full package (or the free preview). The site builds it with scripts/build-installer.mjs (and this
+ * the installed full package (or the free engine). The site builds it with scripts/build-installer.mjs (and this
  * repository with release/build-hosted.sh); every signed manifest names its SHA-256 and size.
  *
  * Rebuilt for 0.2.0-beta.4 from the launcher the beta.3 site served; the on-disk layout is unchanged, so a beta.3
@@ -95,9 +95,9 @@ async function refreshLauncher(m) {
   fs.renameSync(tmp, file);
 }
 
-async function installFree() {
+async function installFree(options = {}) {
   requirePlatform();
-  return free.installFree({ privateDirectory, refreshLauncher });
+  return free.installFree({ privateDirectory, refreshLauncher, ...options });
 }
 
 /** Signs in if needed, then installs or updates the full package (and the launcher the manifest names). */
@@ -138,7 +138,7 @@ async function install() {
   console.log("Saer installed. Run saer scan --full in your project.");
 }
 
-/** `saer self-install` (run by https://saer.app/install): the launcher, the shim, PATH, then the free preview. */
+/** `saer self-install` (run by https://saer.app/install): the launcher, the shim, PATH, then the free engine. */
 async function selfInstall() {
   if (NPM_MODE) {
     console.error("saer self-install is for the saer.app installer. This copy was installed with npm and is already on your PATH, so nothing was written.");
@@ -174,7 +174,7 @@ async function selfInstall() {
   telemetry.afterSelfInstall();
   console.log(`\n${require("./brand.cjs").wordmark()}  installed\n`);
   console.log(p.ready ? "Saer is ready. Run saer scan in your project, or saer to open the workspace."
-    : p.restart ? "Open a new Terminal tab, then run saer scan in your project. saer login starts a free trial of everything."
+    : p.restart ? "Open a new Terminal tab, then run saer scan in your project."
       : "Add ~/.local/bin to your command path, or run ~/.local/bin/saer scan directly.");
 }
 
@@ -182,7 +182,7 @@ const HELP = () => `${require("./brand.cjs").wordmark()}  your design system, un
 
 saer                     Open the interactive workspace
 saer scan --full         Scan locally and sync connected history
-saer scan --free         Offline preview without sign-in
+saer scan --free         Offline scan and report, no sign-in
 saer init                First run: scan, connect agents, guard pull requests
 saer agent codex         Connect Codex once for this project
 saer agent claude        Connect Claude Code once
@@ -190,13 +190,16 @@ saer agent cursor        Connect Cursor once
 saer mcp PROJECT         Run the local agent server
 saer ci --base main      Check introduced drift in CI
 saer ci connect          Create this repository's CI runner key and store it as its secret
-saer fix                 Preview supported CSS token edits
+saer fix                 Fix what has one certain repair, suggest the rest (free)
 saer cloud connect       Connect a local project once
 saer audit-url URL       Audit a live website's public CSS and HTML
-saer login               Start a free trial (installs the full engine)
+saer login               Sign in (installs the full engine)
 saer update              Update the launcher and engine
 saer whoami              Check account access
 saer logout              Revoke this personal sign-in
+
+${account.FREE_LINE}
+${account.SIGN_IN_ADDS}
 
 Guides and feedback: https://saer.app/docs
 
@@ -207,19 +210,17 @@ Beta: Apple Silicon Mac, Node 18+. No Python or repository access needed.${NPM_M
 const signedOut = () => process.env.SAER_CI_TOKEN === undefined && !account.readSession()?.token;
 
 /**
- * Premium commands asked for while signed out (with only the free preview installed, or no package after a sign-out).
+ * Premium commands asked for while signed out (with only the free engine installed, or no package after a sign-out).
  * Each says plainly that it needs sign-in and uses the exit code the full engine gives for the same thing: 3 for
- * premium access (`saer scan --full`, `saer fix`; the agent server has no code of its own, as the full engine answers
+ * premium access (`saer scan --full`; the agent server has no code of its own, as the full engine answers
  * each call with ACCESS_REQUIRED, so it takes the same 3) and 1 for the rest. `saer ci` has its own wording and exit
  * code 2 (installer/workflow.cjs) and never asks anything.
  */
 const SIGN_IN_COMMANDS = new Set(["mcp", "init", "summary", "scan-folder", "wrong", "audit-url", "import-url", "import-design",
   "baseline", "exceptions", "policy", "proposals", "preview", "board", "start", "canvas", "create"]);
-const FIX_NEEDS_ACCESS = "Reviewed fixes need premium access. Run `saer login`; free scans remain available with `saer scan --free`.";
 const LOGIN = " Run `saer login`.";
 const GATES = {
   scan: { reason: "Full reports and exports need premium access.", plain: free.FULL_NEEDS_ACCESS, code: 3 },
-  fix: { reason: "Reviewed fixes need premium access.", plain: FIX_NEEDS_ACCESS, code: 3 },
   mcp: { reason: "The agent server needs you to sign in first.", code: 3 },
   init: { reason: "First-run setup needs you to sign in first.", plain: "First-run setup needs you to sign in first. Run `saer login`; `saer scan --free` works without an account.", code: 1 },
   agent: { reason: "Agent tools need you to sign in first.", plain: "Agent tools need you to sign in first. Run `saer login`; `saer scan --free` works without an account.", code: 1 },
@@ -257,16 +258,13 @@ function ask(question) {
 
 function printGate(command, args) {
   const gate = GATES[command] || { plain: `saer ${command} needs you to sign in first.${LOGIN}`, code: 1 };
-  if (command === "fix") {
-    if (args.includes("--json")) console.log(JSON.stringify({ message: FIX_NEEDS_ACCESS, sourceWritten: false, status: "ACCESS_REQUIRED" }));
-    else console.log("ACCESS REQUIRED\n" + FIX_NEEDS_ACCESS);
-  } else console.error(gate.plain || gate.reason + LOGIN);
+  console.error(gate.plain || gate.reason + LOGIN);
   process.exitCode = gate.code;
 }
 
 /**
  * A signed-out person asked for something that needs sign-in. In an interactive terminal: the one-line reason, then
- * "Sign in now to start your free trial? [Y/n]"; yes runs the `saer login` flow and returns true, so the caller runs the
+ * "Sign in now? [Y/n]"; yes runs the `saer login` flow and returns true, so the caller runs the
  * original command again. Anywhere else, or on no: the plain message, the same exit code as before, and false.
  */
 async function needsSignIn(command, args) {
@@ -276,7 +274,7 @@ async function needsSignIn(command, args) {
     return false;
   }
   console.error(gate.reason);
-  const answer = await ask("Sign in now to start your free trial? [Y/n] ");
+  const answer = await ask("Sign in now? [Y/n] ");
   if (answer === null || /^\s*n/i.test(answer)) {
     if (answer === null) console.error("");
     printGate(command, args);
@@ -290,6 +288,44 @@ async function needsSignIn(command, args) {
 /** Runs `main` again for the original command after a sign-in that just succeeded. */
 async function retry(args) {
   return main(args);
+}
+
+/**
+ * `saer fix` is free. Signed out it is the free engine's, with no question asked, and nothing is fetched unless no free engine
+ * is on this machine. Signed in it is the full engine's, which refreshes the full report after a write. A signed-in person
+ * whose full engine is missing or changed is told so, and gets the free one.
+ */
+async function runFix(args) {
+  const fix = require("./fix.cjs");
+  if (args.includes("--help") || args.includes("-h")) return console.log(fix.HELP);
+  const full = signedOut() ? null : installed();
+  if (full) {
+    const started = Date.now();
+    process.exitCode = await fix.main(full, args, {
+      onFreshScan: async (project) => {
+        const ci = process.env.SAER_CI_TOKEN !== undefined;
+        const where = { cwd: project, scanFile: path.join(project, ".saer/system.json"), source: ci ? "ci" : "cli", started };
+        await cloud.afterScan(where);
+        if (!ci) await usage.afterScan(where);
+      },
+    });
+    return;
+  }
+  if (!signedOut()) console.error("The full engine is missing or its files changed, so saer fix is using the free engine. Run saer login to install the full engine again.");
+  let engine = free.installedFree();
+  if (!engine) {
+    try {
+      await installFree({ progress: (line) => console.error(line), closing: false }); // stdout is kept for the result
+      engine = free.installedFree();
+      if (!engine) throw new Error("The free engine could not be installed. Run saer update, then saer fix again.");
+    } catch (error) {
+      if (!args.includes("--json")) throw error;
+      console.log(JSON.stringify({ status: "REFUSED", message: error.message, sourceWritten: false }));
+      process.exitCode = 1;
+      return;
+    }
+  }
+  process.exitCode = await fix.main(engine, args, { free: true });
 }
 
 async function main(args) {
@@ -312,23 +348,7 @@ async function main(args) {
     process.exitCode = await require("./workflow.cjs").ci(__filename, args.slice(1), { packageLauncher: full });
     return;
   }
-  if (args[0] === "fix") {
-    const full = installed();
-    if (!full && !args.includes("--help") && !args.includes("-h")) {
-      if (signedOut()) return (await needsSignIn("fix", args)) ? retry(args) : undefined;
-      throw new Error("Reviewed fixes need the verified full-beta engine. Run saer login.");
-    }
-    const started = Date.now();
-    process.exitCode = await require("./fix.cjs").main(full || __filename, args.slice(1), {
-      onFreshScan: async (project) => {
-        const ci = process.env.SAER_CI_TOKEN !== undefined;
-        const where = { cwd: project, scanFile: path.join(project, ".saer/system.json"), source: ci ? "ci" : "cli", started };
-        await cloud.afterScan(where);
-        if (!ci) await usage.afterScan(where);
-      },
-    });
-    return;
-  }
+  if (args[0] === "fix") return runFix(args.slice(1));
   if (args[0] === "login" || args[0] === "install") return installed() ? account.login({ noBrowser: args.includes("--no-browser") || args.includes("--json") }) : install();
   if (args[0] === "update") {
     if (RUNNER.test(process.env.SAER_CI_TOKEN || "")) return install();
@@ -337,12 +357,12 @@ async function main(args) {
     if (NPM_MODE) console.log("The launcher itself is updated by npm: npm install -g saer-cli@latest");
     return;
   }
-  // Someone without an account types `saer scan` first: give them the free preview rather than an error. A signed-in
+  // Someone without an account types `saer scan` first: give them the free scan rather than an error. A signed-in
   // user whose full package is missing or changed still gets the reinstall message below.
   const freeFallback = args[0] === "scan" && !args.includes("--free") && !installed() && !account.readSession()?.token;
   if ((args[0] === "scan" && args.includes("--free")) || freeFallback || (args[0] === "--version" && !installed())) {
     // The free engine has no premium options: --full says what it needs, and the others are taken out (with a note)
-    // so the preview never ends in a raw argument-parser error.
+    // so the free scan never ends in a raw argument-parser error.
     let dropped = [];
     let freeArgs = args;
     if (args[0] === "scan") {
@@ -366,7 +386,7 @@ async function main(args) {
     if (preview) {
       const run = freeFallback ? [...freeArgs, "--free"] : freeArgs;
       if (freeFallback && !args.some((a) => ["--help", "-h", "--json"].includes(a))) {
-        console.error("Running the free colour preview (no account needed). saer login starts a free trial of everything.");
+        console.error("Running the free scan (no account needed).");
       }
       if (dropped.length) console.error(free.droppedNote(dropped));
       // `saer --version` says which launcher and which engine answered: the npm version and the free engine's own version.

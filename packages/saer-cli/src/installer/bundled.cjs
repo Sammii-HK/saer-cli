@@ -1,5 +1,5 @@
 /**
- * The free preview engine that npm installs beside this launcher, in a per platform package
+ * The free engine that npm installs beside this launcher, in a per platform package
  * (@lunar-computing/saer-darwin-arm64 and its Linux siblings, listed as optionalDependencies of saer-cli). When one is
  * present and built for this machine, the launcher runs it and nothing is downloaded. When none is present (npm skipped
  * it, an offline mirror lacks it, a platform has no build yet), `null` is returned and the launcher does what it always

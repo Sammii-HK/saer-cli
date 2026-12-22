@@ -73,7 +73,7 @@ function commonFields(p, version) {
   return {
     name: packageName(p),
     version,
-    description: `The compiled free preview engine of Saer for ${p.label}. Installed automatically by saer-cli; you do not install this package yourself.`,
+    description: `The compiled free engine of Saer for ${p.label}. Installed automatically by saer-cli; you do not install this package yourself.`,
     keywords: ["saer", "design-system", "saer-cli"],
     homepage: "https://saer.app",
     bugs: s.bugs,
@@ -90,7 +90,7 @@ function commonFields(p, version) {
 function builtReadme(p, version, { placeholder, engineVersion, sourceSha }) {
   return `# ${packageName(p)}
 
-The compiled free preview engine of Saer for ${p.label}, version ${version}. It is installed for you by [saer-cli](https://www.npmjs.com/package/saer-cli) (as an optional dependency, so npm picks only the package that fits your machine). You do not install or run it yourself.
+The compiled free engine of Saer for ${p.label}, version ${version}. It is installed for you by [saer-cli](https://www.npmjs.com/package/saer-cli) (as an optional dependency, so npm picks only the package that fits your machine). You do not install or run it yourself.
 
 ${placeholder ? `## ${STAND_IN_WORD} BUILD, NOT A RELEASE
 

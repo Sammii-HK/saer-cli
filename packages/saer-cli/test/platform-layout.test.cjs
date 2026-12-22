@@ -216,7 +216,7 @@ test("with a platform package installed beside the launcher, nothing is download
     assert.equal(v.stdout.trim(), `saer-cli ${pkg.version}\nengine BUNDLED --version`, "both versions, the launcher first");
     const scan = await w.run(["scan"]);
     assert.match(scan.stdout, /BUNDLED scan --free/);
-    assert.match(scan.stderr, /Running the free colour preview \(no account needed\)/);
+    assert.match(scan.stderr, /Running the free scan \(no account needed\)\.$/m);
     assert.deepEqual(w.server.paths().filter((p) => p !== "/api/telemetry"), [], "no manifest or package was requested");
     assert.deepEqual(w.tree().filter((f) => f.includes("free-")), [], "no free engine was installed in the private folder");
   } finally { await w.close(); }
