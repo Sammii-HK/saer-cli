@@ -140,7 +140,7 @@ Open under the MIT licence: this launcher package, the [GitHub Action](https://g
 - The free scan reports fewer things that are not problems: image alt text, colour matches, contrast, focus styles, spacing matches and keyboard access were all tightened.
 - The free scan no longer lists contrast pairs held to the 3:1 non text ratio, which were often wrong.
 - `saer --version` shows the engine version (`0.2.0-free.10`) on its second line.
-- Every release's changes, newest first, are in [CHANGELOG.md](CHANGELOG.md). The same file is inside the installed package, at `node_modules/saer-cli/CHANGELOG.md`. The link on this page works once the public repository holds this release.
+- Every release's changes, newest first, are in [CHANGELOG.md](CHANGELOG.md). The same file is inside the installed package, at `node_modules/saer-cli/CHANGELOG.md`.
 
 ## Star, contribute, report
 
