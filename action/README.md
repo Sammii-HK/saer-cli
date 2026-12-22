@@ -6,7 +6,7 @@ Fails a pull request only when it brings in a new design token or accessibility 
 - uses: actions/checkout@v7
   with:
     fetch-depth: 2
-- uses: Sammii-HK/saer-cli/action@v0.2.0
+- uses: Sammii-HK/saer-cli/action@action-v1.0.0
 ```
 
 [`examples/saer.yml`](examples/saer.yml) is a complete workflow, ready to copy. [Back to the main README](../README.md).
@@ -70,11 +70,15 @@ A check that could not run fails the job and says so. It is never shown as a pas
 
 Nothing is sent to Saer. The check downloads `saer-cli` from npm and reads your code on the runner. The summary, the report and the comment go to your own repository on GitHub, and they quote the lines with problems.
 
+## Which version to use
+
+Use an exact tag, `action-v1.0.0`, or a full commit SHA, which is stricter still. A new version of this Action gets a new `action-v` tag, and Dependabot can offer it to you. Apart from the old `v0.1.0`, tags that start with `v` are releases of the `saer-cli` command, not of this Action.
+
 ## Coming from v0.1.0
 
-`Sammii-HK/saer-cli/action@v0.1.0` keeps working as it is. It is the Team check, which needs an account and a runner key. From v0.2.0 that Action is [`Sammii-HK/saer-cli/action/team`](team/README.md), and this one is the free check.
+`Sammii-HK/saer-cli/action@v0.1.0` keeps working as it is. It is the Team check, which needs an account and a runner key. From `action-v1.0.0` that Action is [`Sammii-HK/saer-cli/action/team`](team/README.md), and this one is the free check.
 
-If you change only the version and leave `token` in place, this Action stops with exit code 2 and tells you which one to use. It never runs the free check in place of the Team check.
+If you change only the tag and leave `token` in place, this Action stops with exit code 2 and tells you which one to use. It never runs the free check in place of the Team check.
 
 ## Tests
 

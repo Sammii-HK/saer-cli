@@ -18,6 +18,6 @@ jobs:
         with:
           fetch-depth: 2 # the pull request and the commit it is compared with
           persist-credentials: false
-      - uses: Sammii-HK/saer-cli/action@v0.2.0 # a release tag; a full commit SHA is stricter still
+      - uses: Sammii-HK/saer-cli/action@action-v1.0.0 # a release tag; a full commit SHA is stricter still
         # with:
         #   comment: 'true'   # keep one comment on the pull request up to date

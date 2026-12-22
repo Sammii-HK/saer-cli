@@ -136,7 +136,10 @@ test("pinned, asks for little, and the example is one job that uses this Action"
   assert.match(read("action.yml"), /head\.repo\.full_name == github\.repository/);
   const example = read("examples/saer.yml");
   assert.deepEqual(example.split("\njobs:\n")[1].match(/^ {2}[\w-]+:$/gm), ["  check:"]);
-  assert.match(example, /uses: Sammii-HK\/saer-cli\/action@v\d+\.\d+\.\d+ /);
+  assert.match(example, /uses: Sammii-HK\/saer-cli\/action@action-v\d+\.\d+\.\d+ /);
+  // Tags that start with v are releases of the launcher. Only the old v0.1.0 was ever one of this Action; "ref" is a placeholder.
+  for (const f of ["README.md", "examples/saer.yml", "team/README.md", "team/examples/saer.yml"])
+    for (const [, tag] of read(f).matchAll(/Sammii-HK\/saer-cli\/action(?:\/team)?@([\w.-]+)/g)) assert.match(tag, /^(action-v\d+\.\d+\.\d+|v0\.1\.0|ref)$/, f);
   assert.match(example, /\npermissions:\n {2}contents: read\n/);
   for (const f of ["action.yml", "examples/saer.yml"]) assert.doesNotMatch(read(f), /pull_request_target/);
 });

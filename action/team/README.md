@@ -5,7 +5,7 @@ For teams with a Saer account: it follows your team's policy and checks componen
 Checks a pull request against the design system Saer reconstructed from your code, and fails the job on new drift.
 
 ```yaml
-- uses: Sammii-HK/saer-cli/action/team@v0.2.0
+- uses: Sammii-HK/saer-cli/action/team@action-v1.0.0
   with:
     token: ${{ secrets.SAER_CI_TOKEN }}
 ```
@@ -25,14 +25,14 @@ Today it needs a macOS arm64 (Apple Silicon) runner, for example `macos-15`, bec
 
 ## Moving from v0.1.0
 
-`Sammii-HK/saer-cli/action@v0.1.0` keeps working as it is. It is this same Action: from v0.2.0 it is in `action/team`, and `action` is the free check. To move, change the `uses` line and nothing else.
+`Sammii-HK/saer-cli/action@v0.1.0` keeps working as it is. It is this same Action: from `action-v1.0.0` it is in `action/team`, and `action` is the free check. To move, change the `uses` line and nothing else.
 
 ## Use it
 
 [`examples/saer.yml`](examples/saer.yml) is a complete workflow:
 
 ```yaml
-- uses: Sammii-HK/saer-cli/action/team@v0.2.0   # a release tag; a full commit SHA is stricter still
+- uses: Sammii-HK/saer-cli/action/team@action-v1.0.0   # a release tag; a full commit SHA is stricter still
   with:
     token: ${{ secrets.SAER_CI_TOKEN }}
 ```
