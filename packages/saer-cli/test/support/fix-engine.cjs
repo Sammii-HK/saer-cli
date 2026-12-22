@@ -18,12 +18,15 @@ const sha = (b) => createHash("sha256").update(b).digest("hex");
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, Number(ms || 0)));
 const env = process.env;
 if (env.FIX_LOG) fs.appendFileSync(env.FIX_LOG, JSON.stringify(args) + "\\n");
+if (env.FIX_ENV) fs.appendFileSync(env.FIX_ENV, [env.SAER_COMMAND, env.SAER_STDOUT_TTY].join("|") + "\\n");
 const say = (o, code = 0) => { process.stdout.write(JSON.stringify(o) + "\\n"); process.exitCode = code; };
 const known = ["fix", "--json", "--write", "--branch", "--matches", "--suggestions", "--diff", "--px-to-rem", "--changed", "--allow-dirty", "--force", "--apply", "--file", "--base", "--text", "--reviewed", "--restore"];
+if (args[0] === "scan" && env.SCAN_ANSWER) { const [code, out] = JSON.parse(env.SCAN_ANSWER); console.log(JSON.stringify(out)); process.exit(code); }
 if (args[0] !== "fix") { console.log("ENGINE " + args.join(" ")); process.exit(0); }
 const bad = args.filter((a) => a.startsWith("--") && !known.includes(a));
 if (bad.length) { console.error("usage: saer fix [project]\\nsaer fix: error: unrecognized arguments: " + bad.join(" ")); process.exit(2); }
-process.on("SIGINT", () => { say({ status: "FAILED", sourceWritten: "unknown", message: "interrupted" }, 1); process.exit(1); });
+let writing = false, stopped = false;
+process.on("SIGINT", () => { if (env.FIX_FINISHES && writing) return void (stopped = true); if (env.FIX_FINISHES) { say({ status: "CANCELLED", sourceWritten: false, message: "Stopped. No source file was changed." }); process.exit(130); } say({ status: "FAILED", sourceWritten: "unknown", message: "interrupted" }, 1); process.exit(1); });
 const value = (name) => (args.includes(name) ? args[args.indexOf(name) + 1] : undefined);
 const text = value("--text") ? { text: ["TEXT " + value("--text")] } : {};
 const root = process.cwd();
@@ -48,12 +51,14 @@ const root = process.cwd();
     manifest.files.push({ n: i + 1, relative: f, beforeSHA: sha(before), afterSHA: sha(after), mode: fs.statSync(f).mode & 0o7777 });
   });
   fs.writeFileSync(path.join(dir, "manifest.json"), JSON.stringify(manifest));
+  writing = true;
   for (const f of files) {
     fs.writeFileSync(f, fs.readFileSync(f, "utf8").replace("red", "blue"));
     if (env.FIX_DIE) process.kill(process.pid, "SIGKILL");
     await wait(env.FIX_SLOW_WRITE);
   }
-  say({ status: "APPLIED", sourceWritten: true, backupId: id, ...text });
+  if (!stopped) await wait(env.FIX_SLOW_RESCAN);
+  say({ status: "APPLIED", sourceWritten: true, backupId: id, rescan: { status: stopped ? "STOPPED" : "COMPLETED" }, ...text }, stopped ? 130 : 0);
 })();
 `;
 

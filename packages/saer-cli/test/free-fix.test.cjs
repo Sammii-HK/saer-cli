@@ -26,7 +26,7 @@ const FULL = `#!/usr/bin/env node
 console.log(JSON.stringify({ status: "PREVIEW", sourceWritten: false, message: "FULL ENGINE", args: process.argv.slice(2) }));
 `;
 const SIGN_IN = /sign.?in|log.?in|account|trial|premium|ACCESS REQUIRED/i;
-const NOTE = /The full engine is missing or its files changed, so saer fix is using the free engine\. Run saer login to install the full engine again\./;
+const NOTE = /The full engine is missing or its files changed, so this is the free engine's fix\. Run saer login to install the full engine again\./;
 const ID = "0123456789abcdef".repeat(2);
 
 async function project(options, fn) {
@@ -273,5 +273,5 @@ test("help, whoami and the gates say what is free and what signing in adds, with
     for (const flag of ["--write", "--branch", "--restore", "--suggestions", "--matches", "--json", "--diff"]) assert.ok(fixHelp.stdout.includes(flag), flag);
   });
   const shipped = [path.join(pkgDir, "README.md"), path.resolve(pkgDir, "../../README.md"), DEV].map((f) => fs.readFileSync(f, "utf8")).join("\n");
-  assert.doesNotMatch(shipped, /colour preview|free preview|free trial|npx saer(?!-cli@latest)|scan --free/i);
+  assert.doesNotMatch(shipped, /colour preview|free preview|free trial|npx saer(?!-cli\b)|scan --free/i);
 });

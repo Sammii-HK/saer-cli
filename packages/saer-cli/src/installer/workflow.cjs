@@ -54,7 +54,7 @@ function fail(args, message, { reason, bare } = {}) {
         console.error("Saer could not write the GitHub summary.");
       }
     }
-    console.error(bare ? message : "Saer CI could not check this change: " + message);
+    console.error(require("./commands.cjs").say(bare ? message : "Saer CI could not check this change: " + message));
   }
   return 2;
 }
@@ -287,10 +287,10 @@ async function connect(args, { cwd = process.cwd(), log = console.log } = {}) {
       throw new Error(`The key was created but GitHub did not store it (${why || "gh failed"}). Revoke the key "${label}" at saer.app/cloud, then retry.`);
     }
     log(`Stored SAER_CI_TOKEN in ${repo}. Key "${label}" ${key.data.expiresAt ? "expires " + String(key.data.expiresAt).slice(0, 10) : "lasts while your paid access does"}; revoke it at saer.app/cloud.`);
-    log("Next: add the workflow (saer init writes it, or copy https://saer.app/install/saer-github.yml to .github/workflows/saer.yml) and open a pull request.");
+    log(require("./commands.cjs").say("Next: add the workflow (saer init writes it, or copy https://saer.app/install/saer-github.yml to .github/workflows/saer.yml) and open a pull request."));
     return 0;
   } catch (error) {
-    console.error("saer ci connect: " + error.message);
+    console.error("saer ci connect: " + require("./commands.cjs").say(error.message));
     return 1;
   }
 }

@@ -140,8 +140,9 @@ Open under the MIT licence: this launcher package, the [GitHub Action](https://g
 
 - `saer fix` is free, with no sign-in. It previews first, and can be undone.
 - `npx saer-cli@latest scan` is the one command to start with. A mistyped command names the nearest one, and help fits one screen.
-- Large projects scan much faster.
+- Scans are faster: a project of 3,512 files went from 64 seconds to 40, and one of 162 files from 4.6 to 3.2.
 - The report groups the same problem into one entry, and lists possible colour matches apart.
+- Every next step can be copied, also when you use npx, and the counts in the report add up.
 - Fewer false alarms on clicks, focus, contrast, names and copied-in libraries.
 - Every release's changes, newest first, are in [CHANGELOG.md](CHANGELOG.md). The same file is inside the installed package, at `node_modules/saer-cli/CHANGELOG.md`.
 

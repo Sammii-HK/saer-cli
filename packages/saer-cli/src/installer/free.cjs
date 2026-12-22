@@ -203,7 +203,7 @@ function printFindings(args, started, { out = process.stdout, env = process.env 
     if (fs.statSync(file).mtimeMs < started - 1000) return;
     const summary = JSON.parse(fs.readFileSync(file, "utf8"));
     const colour = Boolean(out.isTTY) && env.NO_COLOR === undefined && /truecolor|24bit/i.test(env.COLORTERM || "");
-    for (const line of findingLines(summary, { colour })) out.write(line + "\n");
+    for (const line of findingLines(summary, { colour })) out.write(require("./commands.cjs").say(line) + "\n");
   } catch {
     // No fresh summary (an older engine, a failed scan, an unreadable file): the engine's own lines stand.
   }

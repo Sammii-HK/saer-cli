@@ -5,10 +5,24 @@
 "use strict";
 
 const { wordmark } = require("./brand.cjs");
-const { NPM_MODE, inNpxCache } = require("./mode.cjs");
+const { NPM_MODE, inNpxCache, inProject } = require("./mode.cjs");
 
-/** The command as this person has to type it: npx puts no `saer` on the PATH. */
-const typed = (file = __filename) => (NPM_MODE && inNpxCache(file) ? "npx saer-cli@latest" : "saer");
+const FORMS = ["npx saer-cli@latest", "npx saer-cli", "saer"];
+/**
+ * The command as this person has to type it. npx and an install in a project put no `saer` on the PATH. Never `npx saer`: without
+ * saer-cli in the project that is somebody else's package. The workspace's own runs keep the form the workspace was started with.
+ */
+function typed(file = __filename, cwd = process.cwd(), env = process.env) {
+  if (FORMS.includes(env.SAER_COMMAND)) return env.SAER_COMMAND;
+  if (!NPM_MODE) return "saer";
+  return inNpxCache(file) ? FORMS[0] : inProject(file, cwd) ? FORMS[1] : FORMS[2];
+}
+/** What the engine is told about this run: how to write the commands in its next steps, and that a person reads what it prints. */
+const engineEnv = (args = [], env = process.env) => ({
+  SAER_COMMAND: typed(),
+  // the workspace holds the terminal for the fix it runs, and asks for the text to show there
+  SAER_STDOUT_TTY: process.stdout.isTTY || (env.SAER_STDOUT_TTY === "1" && args.includes("--text")) ? "1" : "",
+});
 
 /** What each command that needs an account does. The free ones have a page of their own below. */
 const ACCOUNT = {
@@ -46,6 +60,13 @@ const UPKEEP = {
 };
 const FREE = ["scan", "fix", "telemetry"];
 const COMMANDS = [...FREE, ...Object.keys(ACCOUNT), ...Object.keys(UPKEEP), "help", "version", "self-install"];
+
+const NAMED = new RegExp(`(?<![\\w@./-])saer (?=(?:${COMMANDS.join("|")})\\b)`, "g");
+/** A sentence with its `saer <command>` written the way this person has to type it. */
+const say = (text, command = typed()) => (command === "saer" ? text : String(text).replace(NAMED, command + " "));
+
+/** Under npx, or in a project, `saer` alone is not a command: say so once, above a page that uses the short form. */
+const short = (page, command = typed()) => (command === "saer" ? page : `Type ${command} where this page says saer.\n\n${page}`);
 
 const HELP = () => `${wordmark()}  your design system, understood
 
@@ -90,7 +111,8 @@ Writes .saer/report.html, report.md and summary.json.
 Exit codes
   0  The scan finished, with or without findings
   1  It could not scan. The message says why
-  2  It read too little to trust the numbers
+  2  It read too little to trust the numbers, or found
+     no front-end files
   3  --full needs an account
 
 Saer counts anonymous use, with no code, names or paths,
@@ -141,4 +163,4 @@ function start(command = typed()) {
   return `${wordmark()}  your design system, understood\n\nStart in your project folder:\n\n${rows.map(([c, what]) => `  ${`${command} ${c}`.padEnd(width)}${what}`).join("\n")}\n\nNo account needed. Your code stays on your machine.`;
 }
 
-module.exports = { typed, COMMANDS, HELP, SCAN_HELP, helpFor, nearest, unknown, start };
+module.exports = { typed, engineEnv, say, short, COMMANDS, HELP, SCAN_HELP, helpFor, nearest, unknown, start };

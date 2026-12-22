@@ -453,7 +453,7 @@ async function hook(args, { cwd, log, confirm }) {
   log(`This writes ${s.file}:\n\n${script}\nIt runs on commits in every worktree that uses this hooks folder. \`git commit --no-verify\` skips it.`);
   if (s.tracked) log("That folder is in the working tree: commit the file for other checkouts to have it.");
   if (!yes && !(await confirm("Install it? [y/N] "))) {
-    log("Nothing was written. Run saer agent hook install --yes to install it.");
+    log(require("./commands.cjs").say("Nothing was written. Run saer agent hook install --yes to install it."));
     return;
   }
   fs.mkdirSync(path.dirname(s.file), { recursive: true });

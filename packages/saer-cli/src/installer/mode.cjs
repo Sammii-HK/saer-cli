@@ -25,4 +25,21 @@ function inNpxCache(file) {
   }
 }
 
-module.exports = { NPM_MODE, PLATFORM_MESSAGE, inNpxCache };
+/**
+ * True when `file` is the saer-cli that npm put in this project: the nearest node_modules/saer-cli at or above `cwd` leads to it. That is
+ * the copy `npx saer-cli` runs there.
+ */
+function inProject(file, cwd = process.cwd()) {
+  try {
+    const real = fs.realpathSync(file);
+    for (let dir = path.resolve(cwd); ; dir = path.dirname(dir)) {
+      const pkg = path.join(dir, "node_modules/saer-cli");
+      if (fs.existsSync(pkg)) return !path.relative(fs.realpathSync(pkg), real).startsWith("..");
+      if (path.dirname(dir) === dir) return false;
+    }
+  } catch {
+    return false;
+  }
+}
+
+module.exports = { NPM_MODE, PLATFORM_MESSAGE, inNpxCache, inProject };

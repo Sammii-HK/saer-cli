@@ -21,15 +21,17 @@ const os = require("os");
 const path = require("path");
 const { spawn } = require("child_process");
 const { randomBytes, createHash, createPublicKey, verify } = require("crypto");
+const { say } = require("../installer/commands.cjs");
 
 const compiled = fs.existsSync(path.join(__dirname, "..", "engine-bin"));
 const ORIGIN = "https://saer.app";
 const ACCESS_PUBLIC_KEY = "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAJZDKruJpZdU1Q/C/0cgxPk7LPzX+2tB6BnlsxrR1bE4=\n-----END PUBLIC KEY-----\n";
 const RUNNER_KEY = /^saer_run_[A-Za-z0-9_-]{43}$/;
 const SESSION_TOKEN = /^[A-Za-z0-9._~-]{16,4096}$/;
-/** What a signed-in account on the free plan gets (the same words `saer whoami` has always used). */
 // What needs no account, and what signing in adds: one wording for the launcher, the installer and `saer whoami`.
 const FREE_LINE = "Free with no sign-in: saer scan, its report and saer fix.";
+/** What a grant holds, in the words of the site. An id this launcher does not know is left out. */
+const HOLDS = [["scan.full", "full scans"], ["report.export", "their reports"], ["agents.local", "agent tools, CI checks and cloud history"], ["registry.team", "the Team features"]];
 const SIGN_IN_ADDS = "Signing in (saer login) adds which findings to act on first, component checks, agent tools and saer ci.";
 const FREE_PLAN_LINE = "Free plan: full local scans and reports. Agent tools, CI and cloud history need Pro: saer.app/billing";
 /** Why the account service refused a status check, in words a first-time user can act on. */
@@ -234,17 +236,18 @@ async function logout({ log = console.log } = {}) {
 async function status({ log = console.log } = {}) {
   const current = readSession();
   if (!current) {
-    log(`Not signed in. ${FREE_LINE}\n${SIGN_IN_ADDS}`);
+    log(say(`Not signed in.\n\n${FREE_LINE}\nSigning in adds which findings to act on first, component\nchecks, agent tools and CI checks:\n\n  saer login`));
     return;
   }
   const r = await call("/api/access/authorize", {}, current.token);
   if (!r.ok) throw new Error(REFUSAL_REASONS[r.data.error] || `Premium access is unavailable (${r.data.error || "unknown"}). Run saer login or visit saer.app/beta.`);
   if (r.data.plan === "free") {
-    log(`${FREE_PLAN_LINE}\n` +
-      `Features: ${r.data.features.join(", ")}`);
+    log(`Signed in, on the Free plan.\n\nYou have full scans and their reports. Agent tools, CI checks\nand cloud history need Pro: https://saer.app/billing`);
     return;
   }
-  log(`${r.data.source === "beta" ? "Trial" : "Paid"} access until ${String(r.data.expiresAt).slice(0, 10)}.\nFeatures: ${r.data.features.join(", ")}`);
+  const held = HOLDS.filter(([id]) => (r.data.features || []).includes(id)).map(([, words]) => words);
+  log(`Signed in. Your ${r.data.source === "beta" ? "trial" : "paid access"} runs until ${String(r.data.expiresAt).slice(0, 10)}.` +
+    (held.length ? `\n\nYou have ${held.length > 1 ? `${held.slice(0, -1).join(", ")} and ${held[held.length - 1]}` : held[0]}.` : ""));
 }
 
 /** The verified access grant (for commands that must confirm access before changing anything). */

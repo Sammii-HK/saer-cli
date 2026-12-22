@@ -10,6 +10,8 @@
 const fs = require("fs");
 const path = require("path");
 const { createHash, randomBytes } = require("crypto");
+const commands = require("./commands.cjs");
+const { compareFree } = require("./bundled.cjs");
 
 const clean = (s) => String(s ?? "").replace(/\x1b\[[0-?]*[ -/]*[@-~]/g, "").replace(/[\x00-\x08\x0b-\x1f\x7f-\x9f]/g, "");
 
@@ -159,12 +161,24 @@ function settle({ root, id }) {
   return other ? "partial" : "undone";
 }
 
+/** The first free engine that finishes a write, and its commit, by itself when it is told to stop, and then skips the scan after it. */
+const FINISHES = "0.2.0-free.11";
+function finishesItself(entry) {
+  try {
+    const pkg = JSON.parse(fs.readFileSync(path.join(path.dirname(entry), "../package.json"), "utf8"));
+    return compareFree(pkg.saerEngineVersion || pkg.version, FINISHES) >= 0;
+  } catch {
+    return false;
+  }
+}
+
 /**
  * What a stop request (Ctrl-C, a closed terminal, a time limit) does to a running engine: it ends at once while it is
- * still reading, and is left to finish once it is writing. The free engine sits behind a small script of its own, so the
- * whole process group is held still while that is decided, then told together.
+ * still reading, and finishes once it is writing. An engine that sees to that itself is only told; an older one is left alone
+ * until it is done. The free engine sits behind a small script of its own, so the whole process group is held still while that is
+ * decided, then told together.
  */
-function stopper({ writing, group, say }) {
+function stopper({ writing, group, say, told }) {
   let said = false;
   const hold = () => {
     if (!said) say(HOLDING);
@@ -175,8 +189,9 @@ function stopper({ writing, group, say }) {
     process.kill(-child.pid, "SIGSTOP");
     try {
       Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 20); // let the stop take effect before looking
-      if (writing()) hold();
-      else process.kill(-child.pid, "SIGINT");
+      const busy = writing();
+      if (busy) hold();
+      if (!busy || told) process.kill(-child.pid, "SIGINT");
     } finally {
       process.kill(-child.pid, "SIGCONT");
     }
@@ -207,7 +222,7 @@ async function command(launcher, args, { cwd = process.cwd(), runner, onFreshSca
   const made = backupWatch(asked, cwd);
   // a restore writes straight away and makes no backup of its own, so it always finishes
   const restoring = asked.includes("--apply") && asked.some((a) => a === "--restore" || a.startsWith("--restore="));
-  const stop = stopper({ writing: () => restoring || made().length > 0, group: free && process.platform !== "win32", say });
+  const stop = stopper({ writing: () => restoring || made().length > 0, group: free && process.platform !== "win32", told: free && finishesItself(launcher), say });
   const go = (more) => run(launcher, ["fix", ...asked, "--json", ...more], { cwd, capture: true, timeoutMs: 900 * 1000, forwardSignals: true, stop, env, maxBytes: 256 * 1024 * 1024 });
   let r = await go(text ? ["--text", text] : []);
   if (text && !r.interrupted && !r.stdout && /unrecognized arguments:.*--text/.test(r.stderr || "")) r = await go([]); // an engine from before these lines
@@ -254,13 +269,13 @@ async function main(launcher, args, { onFreshScan, onDone, free, edition, reason
   if (tty) wait();
   const r = await command(launcher, args, {
     onFreshScan, free, text: json ? undefined : require("./brand.cjs").colourOn() ? "colour" : "plain",
-    env: process.stdout.columns ? { COLUMNS: String(process.stdout.columns) } : {},
+    env: { ...(process.stdout.columns ? { COLUMNS: String(process.stdout.columns) } : {}), ...commands.engineEnv(args) },
     say: (line) => process.stderr.write((tty ? "\r\x1b[K" : "") + line + "\n"),
   });
   if (tty) process.stderr.write("\r\x1b[K");
   if (r.help) console.log(r.help);
   else if (json) console.log(JSON.stringify({ ...r.data, ...(edition ? { edition } : {}), ...(reason ? { editionReason: reason } : {}) }));
-  else console.log(lines(r.data).join("\n"));
+  else console.log(lines(r.data).map((l) => (Array.isArray(r.data.text) ? l : commands.say(l))).join("\n")); // the engine already wrote its own
   if (r.stderr) console.error(clean(r.stderr));
   if (r.status === 0 && r.data && onDone) onDone(r.data);
   return r.status;

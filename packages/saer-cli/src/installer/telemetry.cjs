@@ -193,19 +193,19 @@ const quietly = (what, options) => record(what, options).catch(() => []);
 /** After a completed `saer self-install`. */
 const afterSelfInstall = (options) => quietly({ installed: true }, options);
 
-/** After a free scan: counts only when that run wrote a fresh summary.json (a real, successful scan). */
+/** After a free scan: counts only when that run wrote a fresh summary.json and read at least one file. */
 async function afterFreeScan(summaryFile, started, options) {
   try {
     const st = fs.statSync(summaryFile);
-    if (!st.isFile() || st.mtimeMs < started - 1000) return [];
+    if (!st.isFile() || st.mtimeMs < started - 1000 || JSON.parse(fs.readFileSync(summaryFile, "utf8")).scan?.filesRead === 0) return [];
   } catch {
     return [];
   }
   return quietly({}, options);
 }
 
-/** After a `saer fix` of the free edition that ended well: a preview is a use too, and `applied` means it wrote to source. */
-const afterFix = (result, options) => quietly({ applied: result.status === "APPLIED" && result.sourceWritten === true }, options);
+/** After a `saer fix` of the free edition that ended well: a preview is a use too, and `applied` means it wrote to source. Not one that found no file to read. */
+const afterFix = async (result, options) => (result.findings?.read === 0 && !result.sourceWritten) ? [] : quietly({ applied: result.status === "APPLIED" && result.sourceWritten === true }, options);
 
 const COUNTED = `What is counted, once each: the first use on a computer, the
 first fix applied, the first use of a day and of a week, and

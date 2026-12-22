@@ -31,6 +31,7 @@ const usage = require("./usage.cjs");
 const telemetry = require("./telemetry.cjs");
 const commands = require("./commands.cjs");
 const { NPM_MODE, PLATFORM_MESSAGE } = require("./mode.cjs");
+const { say } = commands;
 
 const PUBLIC_KEY = '';
 const RUNNER = /^saer_run_[A-Za-z0-9_-]{43}$/;
@@ -136,7 +137,7 @@ async function install() {
     },
   });
   await refreshLauncher(m);
-  console.log("Saer installed. Run saer scan --full in your project.");
+  console.log(say("Saer installed. Run saer scan --full in your project."));
 }
 
 /** `saer self-install` (run by https://saer.app/install): the launcher, the shim, PATH, then the free engine. */
@@ -232,7 +233,7 @@ function ask(question) {
 
 function printGate(command, args) {
   const gate = GATES[command] || { plain: `saer ${command} needs you to sign in first.${LOGIN}`, code: 1 };
-  console.error(gate.plain || gate.reason + LOGIN);
+  console.error(say(gate.plain || gate.reason + LOGIN));
   process.exitCode = gate.code;
 }
 
@@ -247,7 +248,7 @@ async function needsSignIn(command, args) {
     printGate(command, args);
     return false;
   }
-  console.error(gate.reason);
+  console.error(say(gate.reason));
   const answer = await ask("Sign in now? [Y/n] ");
   if (answer === null || /^\s*n/i.test(answer)) {
     if (answer === null) console.error("");
@@ -278,7 +279,7 @@ const UNCHECKED = (what) => `Saer could not check your access just now, so this 
 async function editionFor(what) {
   if (signedOut()) return { edition: "free", reason: "signed-out", note: what === "scan" ? "Running the free scan (no account needed)." : null };
   if (!installed()) {
-    return { edition: "free", reason: "full-engine-missing", note: `The full engine is missing or its files changed, so ${what === "scan" ? "this is the free scan" : "saer fix is using the free engine"}. Run saer login to install the full engine again.` };
+    return { edition: "free", reason: "full-engine-missing", note: `The full engine is missing or its files changed, so ${what === "scan" ? "this is the free scan" : "this is the free engine's fix"}. Run saer login to install the full engine again.` };
   }
   const access = await account.fullAccess();
   if (access.state === "granted") return { edition: "full" };
@@ -293,7 +294,7 @@ async function editionFor(what) {
 /** Runs an engine. Under `saer scan --json` the result also says which edition ran, and why it was the free one. */
 function runEngine(entry, args, { edition, reason }) {
   const json = args[0] === "scan" && args.includes("--json") && !args.some((a) => ["--help", "-h"].includes(a));
-  const r = spawnSync(process.execPath, [entry, ...args], { stdio: ["inherit", json ? "pipe" : "inherit", "inherit"], encoding: "utf8", maxBuffer: 1024 * 1024 * 1024 });
+  const r = spawnSync(process.execPath, [entry, ...args], { env: { ...process.env, ...commands.engineEnv(args) }, stdio: ["inherit", json ? "pipe" : "inherit", "inherit"], encoding: "utf8", maxBuffer: 1024 * 1024 * 1024 });
   if (r.error) throw r.error;
   if (json && r.stdout) {
     let out = r.stdout;
@@ -327,16 +328,16 @@ async function runFree(args, split, { reason, note }) {
   let engine = free.installedFree() || installed();
   if (!engine) {
     try {
-      await installFree({ progress: (line) => console.error(line), closing: false }); // stdout is kept for the result
+      await installFree({ progress: (line) => console.error(say(line)), closing: false }); // stdout is kept for the result
     } catch (error) {
-      return refuse(args, error.message);
+      return refuse(args, error.message, "ENGINE_UNAVAILABLE");
     }
     engine = free.installedFree();
-    if (!engine) return refuse(args, "The free engine could not be installed. Run saer update, then try again.");
+    if (!engine) return refuse(args, "The free engine could not be installed. Run saer update, then try again.", "ENGINE_UNAVAILABLE");
   }
   const run = args[0] === "scan" && !split.args.includes("--free") ? ["scan", "--free", ...split.args.slice(1)] : split.args;
-  if (note) console.error(note);
-  if (split.dropped.length) console.error(free.droppedNote(split.dropped));
+  if (note) console.error(say(note));
+  if (split.dropped.length) console.error(say(free.droppedNote(split.dropped)));
   // `saer --version` says which launcher and which engine answered: the npm version and the free engine's own version.
   if (run.length === 1 && run[0] === "--version" && typeof __SAER_LAUNCHER_VERSION__ === "string") {
     const v = spawnSync(process.execPath, [engine, "--version"], { encoding: "utf8" });
@@ -375,15 +376,15 @@ async function runFix(args) {
     });
     return;
   }
-  if (pick.note) console.error(pick.note);
+  if (pick.note) console.error(say(pick.note));
   let engine = free.installedFree();
   if (!engine) {
     try {
-      await installFree({ progress: (line) => console.error(line), closing: false }); // stdout is kept for the result
+      await installFree({ progress: (line) => console.error(say(line)), closing: false }); // stdout is kept for the result
       engine = free.installedFree();
       if (!engine) throw new Error("The free engine could not be installed. Run saer update, then saer fix again.");
     } catch (error) {
-      return refuse(["fix", ...args], error.message);
+      return refuse(["fix", ...args], error.message, "ENGINE_UNAVAILABLE");
     }
   }
   process.exitCode = await fix.main(engine, args, {
@@ -394,10 +395,10 @@ async function runFix(args) {
 
 const supported = () => process.platform === "darwin" && process.arch === "arm64";
 
-/** A run that could not start: one plain message, exit 1, and under --json an object on stdout too. */
-function refuse(args, message) {
-  if (args.includes("--json")) console.log(JSON.stringify({ status: args[0] === "fix" ? "REFUSED" : "FAILED", message, ...(args[0] === "fix" ? { sourceWritten: false } : {}) }));
-  else console.error(`saer: ${message}`);
+/** A run that could not start: one plain message, exit 1. Under --json an object on stdout instead, in the shape the engine's own errors have. */
+function refuse(args, message, reason) {
+  if (args.includes("--json")) console.log(JSON.stringify(args[0] === "fix" ? { status: "REFUSED", reason, message, sourceWritten: false } : { access: "free", status: "FAILED", reason, message }));
+  else console.error(`saer: ${say(message)}`);
   process.exitCode = 1;
 }
 
@@ -406,7 +407,7 @@ async function main(args) {
   if (args[0] === "version" || args[0] === "-v" || args[0] === "-V") args = ["--version"];
   const wantsHelp = args.slice(1).some((a) => ["--help", "-h"].includes(a));
   if (["--help", "-h", "help"].includes(args[0])) {
-    console.log((args[1] && commands.helpFor(args[1])) || commands.HELP());
+    console.log(commands.short((args[1] && commands.helpFor(args[1])) || commands.HELP()));
     return;
   }
   // Help never runs the command it is about, and needs no account and no engine. Signed in, the full engine has longer pages.
@@ -415,7 +416,7 @@ async function main(args) {
     const full = !signedOut() && !args.includes("--free") && installed();
     const page = commands.helpFor(args[0]);
     if (page && (!full || ["fix", "login", "install", "logout", "whoami", "update", "cloud", "telemetry"].includes(args[0]))) {
-      console.log(page);
+      console.log(commands.short(page));
       return;
     }
   }
@@ -425,7 +426,7 @@ async function main(args) {
     return;
   }
   // One plain sentence on a machine the engine does not run on, before any question or download. saer ci has its own exit code.
-  if ((["scan", "fix"].includes(args[0]) || SIGN_IN_COMMANDS.has(args[0])) && !supported()) return refuse(args, PLATFORM_MESSAGE);
+  if ((["scan", "fix"].includes(args[0]) || SIGN_IN_COMMANDS.has(args[0])) && !supported()) return refuse(args, PLATFORM_MESSAGE, "PLATFORM");
   if (args[0] === "self-install") return selfInstall();
   if (args[0] === "telemetry") {
     process.exitCode = telemetry.command(args.slice(1));
@@ -448,7 +449,7 @@ async function main(args) {
   if (args[0] === "login" || args[0] === "install") return installed() ? account.login({ noBrowser: args.includes("--no-browser") || args.includes("--json") }) : install();
   if (args[0] === "update") {
     if (RUNNER.test(process.env.SAER_CI_TOKEN || "")) return install();
-    await installFree();
+    await installFree({ progress: (line) => console.log(say(line)) });
     if (installed() && account.readSession()?.token) await install();
     if (NPM_MODE) console.log("The launcher itself is updated by npm: npm install -g saer-cli@latest");
     return;
@@ -492,7 +493,7 @@ async function main(args) {
 
 if (require.main === module) {
   main(process.argv.slice(2)).catch((error) => {
-    console.error(`saer: ${error.message}`);
+    console.error(`saer: ${say(error.message)}`);
     process.exitCode = 1;
   });
 }

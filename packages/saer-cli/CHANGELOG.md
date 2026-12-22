@@ -2,33 +2,39 @@
 
 What changed in each release of the Saer command line launcher, in plain language, newest first. The analysis engine has its own notes on saer.app.
 
-## 0.2.0-beta.13 (unreleased)
+## 0.2.0-beta.13
 
-Safe fixes are free with no account, large projects scan much faster, and the report groups the same problem into one entry.
+Released 22 December 2026. Safe fixes are free with no account, scans take about a third less time, and the report groups the same problem into one entry.
 
 ### Added
 
 * `saer fix` is free, with no account, and it works offline. It previews first and writes nothing until you add `--write`. `--write --branch` puts the edits on a new branch as one commit and never pushes. `--restore` puts a backup back. In the workspace, `/fix` and `/undo` do the same with no account.
 * It repairs labels tied to no field, controls that lost their focus ring, animation with no reduced-motion fallback, and spacing or radius values that equal a token. Names, alt text and contrast are suggestions, and are never written.
-* Pressing Ctrl-C during `saer fix` never leaves a write half done. It stops before anything is written, or lets a write that has started finish.
+* Pressing Ctrl-C during `saer fix` never leaves a write half done. Before the first edit it changes nothing and leaves no branch. After it, Saer finishes the write and its commit, then stops.
 * Possible matches. A colour written by hand that equals a token, or comes close, has its own section, outside the count. `saer fix --matches` swaps the ones that will look the same.
 * `saer telemetry` shows what Saer counts, and `saer telemetry off` stops it on this computer. It needs no account.
 * A grouped report. The same problem in five places is one entry with five places, shown in your code, with the fix and a prompt to copy for your coding agent.
 
 ### Changed
 
-* Faster. On our test project of 3,512 files a free scan took 66 seconds in the last version and takes 38 in this one, on the same Mac: over 40% faster, or 1.7 times as fast. A small one of 162 files went from 5.2 seconds to 4.0.
+* Faster. On our test project of 3,512 files a free scan took 64 seconds in the last version and takes 40 in this one, on the same Mac: 37% less time. A small one of 162 files went from 4.6 seconds to 3.2, which is 30% less. Each is the middle one of five runs.
 * The speed work changed no findings on our 11 test projects.
 * A page with one very long line, such as a saved or minified one, no longer holds the scan up for minutes. A file too large to read is named.
+* The engine in the platform package is `0.2.0-free.11`. `saer --version` prints it on the second line.
 * `saer scan` is the one command to start with. With no account it runs the free scan, so there is no option to remember.
 * `saer scan` and `saer fix` never stop at a sign-in. Signed out, or once a sign-in or access has ended, they run the free edition and one line says why. If access could not be checked, for example offline, the line says that instead. With `--json`, `edition` says which one ran.
 * The anonymous counts now include people who use npx, and `saer fix`. Saer counts the first use on a computer, the first use of each day and week, a return in a later week, and the first fix applied. It sends only the name of the count: no code, paths, names, findings or ID. It says so in the terminal before it sends anything, never counts CI runs or containers, and remembers what it counted in a private file on your computer.
+* Commands you can copy. Started with npx, every next step in the terminal and in the report begins with `npx saer-cli@latest`. Installed in a project, it begins with `npx saer-cli`.
+* A folder with no front-end files says so and exits 2. It used to exit 0. A folder that cannot be written to, or does not exist, is named. With `--json`, these errors are JSON too, with a `reason`.
+* Lower confidence is explained in words. The percentages are gone from the report and from `summary.json`, because they were measured on earlier versions.
+* `saer whoami` says in plain words what you can use.
 * `saer --help` fits one screen and splits what is free from what needs an account. `saer scan --help` and the other command pages work with no account.
 * `saer` with no terminal, in a script or a CI job, prints the commands to run instead of the workspace menu.
 * With `--json`, a scan that has to download the engine first keeps its progress out of the result.
 
 ### Fixed
 
+* Counts add up. A finding that sits in two files is counted once, so the numbers beside the files add up to the total.
 * A mistyped command, such as `saer scna`, is named as unknown with the nearest real one. It used to say that Saer was not installed.
 * Asking for help on a command, such as `saer logout --help`, no longer runs it.
 * An older Node gets one sentence that says which version is needed.

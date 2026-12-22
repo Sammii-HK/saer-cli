@@ -110,6 +110,6 @@ test("a network error or an outage is not called access ended: it says which sca
 test("signed in with the full engine missing: the free scan, and how to get the full one back", { skip, timeout: 60000 }, async () => {
   await installed(async (w) => {
     fs.rmSync(path.join(w.home, ".local/share/saer/current.json"));
-    await isFree(w, "full-engine-missing", /^The full engine is missing or its files changed, so this is the free scan\. Run saer login /, /saer fix is using the free engine/);
+    await isFree(w, "full-engine-missing", /^The full engine is missing or its files changed, so this is the free scan\. Run saer login /, /this is the free engine's fix/);
   });
 });

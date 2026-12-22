@@ -14,6 +14,7 @@ const path = require("path");
 const { createInterface } = require("node:readline/promises");
 const { spawn } = require("child_process");
 const term = require("./term.cjs");
+const { typed } = require("./commands.cjs");
 
 const COMMANDS = {
   "/scan": "Scan this project · optional project folder",
@@ -482,7 +483,7 @@ async function interactive(launcher, { hasFullEngine = () => true } = {}) {
       }
       rl.pause();
       if (c.init) {
-        await run(launcher, ["init", project], { cwd: project, inherit: true, timeoutMs: 1800 * 1000 });
+        await run(launcher, ["init", project], { cwd: project, inherit: true, env: { SAER_COMMAND: typed() }, timeoutMs: 1800 * 1000 });
         if (!closed) rl.resume();
         continue;
       }
@@ -498,7 +499,7 @@ async function interactive(launcher, { hasFullEngine = () => true } = {}) {
         if (c.fix) {
           const fix = require("./fix.cjs");
           const args = ["fix", "--json", "--text", colour ? "colour" : "plain", ...(c.fix.file ? ["--file", c.fix.file] : []), ...(c.fix.restore ? ["--restore", c.fix.restore] : [])];
-          const long = { cwd: project, capture: true, timeoutMs: 900 * 1000, maxBytes: 256 * 1024 * 1024, env: { COLUMNS: String(columns()) } };
+          const long = { cwd: project, capture: true, timeoutMs: 900 * 1000, maxBytes: 256 * 1024 * 1024, env: { COLUMNS: String(columns()), SAER_COMMAND: typed(), SAER_STDOUT_TTY: "1" } };
           const r = await run(launcher, args, long);
           let data;
           try {
@@ -571,7 +572,7 @@ async function interactive(launcher, { hasFullEngine = () => true } = {}) {
           // the free scan draws its own live progress and first screen, at this terminal's width and in colour
           const drawsItself = args[0] === "scan" && args.includes("--free");
           if (drawsItself) stopSpinner();
-          const r = await run(launcher, args, { cwd: project, capture: true, inherit: drawsItself });
+          const r = await run(launcher, args, { cwd: project, capture: true, inherit: drawsItself, env: { SAER_COMMAND: typed() } });
           stopSpinner();
           if (!drawsItself) show(r.status === 0 ? "Done" : "Could not complete that", [r.stdout, r.stderr].filter(Boolean), r.status === 0 ? "lime" : "red");
           if (args[0] === "scan" && r.status === 0 && args[1]) {
@@ -596,7 +597,7 @@ async function interactive(launcher, { hasFullEngine = () => true } = {}) {
   } finally {
     rl.close();
   }
-  console.log(grey("\nYour work stays here. Run saer whenever you want to return.\n"));
+  console.log(grey(`\nYour work stays here. Run ${typed()} whenever you want to return.\n`));
 }
 
 module.exports = { interactive, commandFor, COMMANDS, GROUPS, panel, formatResult, tokenReviewLines, callTool, run, paletteLines };
