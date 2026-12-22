@@ -19,7 +19,7 @@
 
 7. The first run (`src/installer/commands.cjs`): help, help for one command, an unknown command, and `saer` with no terminal. `scripts/build.mjs` puts the Node version check in front of the bundle.
 
-Everything that checks something is unchanged: the signed manifests (`SAERFREE1`, `SAERPKG1`, `SAERA1`), the SHA-256 and size checks, the ranged download, the archive unpacker's limits, the private engine folder, sign-in, and telemetry with its opt-outs.
+Everything that checks something is unchanged: the signed manifests (`SAERFREE1`, `SAERPKG1`, `SAERA1`), the SHA-256 and size checks, the ranged download, the archive unpacker's limits, the private engine folder, and sign-in. The anonymous counts keep their names and opt-outs. In this package they also cover npx, `saer fix`, the first use of a week and a return, and wait until the notice was shown in a terminal; `saer telemetry` shows them and turns them off.
 
 ## The build
 

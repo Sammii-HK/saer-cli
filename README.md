@@ -166,7 +166,7 @@ macOS on Apple Silicon today, with Node 18 or newer. Linux is next and its build
 <details>
 <summary><b>Does it upload my code?</b></summary>
 
-No. Scans read local files and do not upload them. Free scans and `saer fix` run offline once installed. Signed-in commands send only your sign-in and a random nonce to check access. The launcher can count anonymous free scans per day (no code, paths, names or identifiers) and says so once; set `SAER_NO_TELEMETRY=1` or `DO_NOT_TRACK=1` to turn that off. CI runs send nothing. More in [how Saer handles your code](docs/privacy-and-security.md).
+No. Scans read local files and do not upload them. Free scans and `saer fix` run offline once installed. Signed-in commands send only your sign-in and a random nonce to check access. The launcher counts anonymous use: the first scan or fix on a computer, the first of each day and week, a return in a later week, and the first fix applied. It sends only the name of the count, never code, paths, names, findings or an identifier. It tells you in the terminal before it sends anything, and `saer telemetry off`, `SAER_NO_TELEMETRY=1` or `DO_NOT_TRACK=1` stops it. CI runs send nothing. More in [how Saer handles your code](docs/privacy-and-security.md).
 </details>
 
 <details>

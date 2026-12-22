@@ -8,10 +8,11 @@ Safe fixes are free with no account, large projects scan much faster, and the re
 
 ### Added
 
-* `saer fix` is free, with no account and no network. It previews first and writes nothing until you add `--write`. `--write --branch` puts the edits on a new branch as one commit and never pushes. `--restore` puts a backup back. In the workspace, `/fix` and `/undo` do the same with no account.
+* `saer fix` is free, with no account, and it works offline. It previews first and writes nothing until you add `--write`. `--write --branch` puts the edits on a new branch as one commit and never pushes. `--restore` puts a backup back. In the workspace, `/fix` and `/undo` do the same with no account.
 * It repairs labels tied to no field, controls that lost their focus ring, animation with no reduced-motion fallback, and spacing or radius values that equal a token. Names, alt text and contrast are suggestions, and are never written.
 * Pressing Ctrl-C during `saer fix` never leaves a write half done. It stops before anything is written, or lets a write that has started finish.
 * Possible matches. A colour written by hand that equals a token, or comes close, has its own section, outside the count. `saer fix --matches` swaps the ones that will look the same.
+* `saer telemetry` shows what Saer counts, and `saer telemetry off` stops it on this computer. It needs no account.
 * A grouped report. The same problem in five places is one entry with five places, shown in your code, with the fix and a prompt to copy for your coding agent.
 
 ### Changed
@@ -21,6 +22,7 @@ Safe fixes are free with no account, large projects scan much faster, and the re
 * A page with one very long line, such as a saved or minified one, no longer holds the scan up for minutes. A file too large to read is named.
 * `saer scan` is the one command to start with. With no account it runs the free scan, so there is no option to remember.
 * `saer scan` and `saer fix` never stop at a sign-in. Signed out, or once a sign-in or access has ended, they run the free edition and one line says why. If access could not be checked, for example offline, the line says that instead. With `--json`, `edition` says which one ran.
+* The anonymous counts now include people who use npx, and `saer fix`. Saer counts the first use on a computer, the first use of each day and week, a return in a later week, and the first fix applied. It sends only the name of the count: no code, paths, names, findings or ID. It says so in the terminal before it sends anything, never counts CI runs or containers, and remembers what it counted in a private file on your computer.
 * `saer --help` fits one screen and splits what is free from what needs an account. `saer scan --help` and the other command pages work with no account.
 * `saer` with no terminal, in a script or a CI job, prints the commands to run instead of the workspace menu.
 * With `--json`, a scan that has to download the engine first keeps its progress out of the result.

@@ -10,6 +10,7 @@ const os = require("os");
 const path = require("path");
 const { execFileSync } = require("child_process");
 const { world, esbuild, buildDev, pkgDir, FREE_VERSION, FULL_VERSION } = require("./support/world.cjs");
+const { inTerminal, noTerminal } = require("./support/terminal.cjs");
 
 const skip = esbuild() ? false : "no esbuild (set ESBUILD or run npm install): the launcher cannot be bundled";
 const PLATFORM_SENTENCE = "Saer's beta runs on macOS with Apple Silicon today. Linux and other platforms are coming.";
@@ -88,17 +89,19 @@ test("a signed-out `saer scan` runs the free preview and prints the findings", {
   } finally { await w.close(); }
 });
 
-test("telemetry: counts as before, with the one-time notice; opt-outs, CI and runner keys send nothing", { skip }, async () => {
+test("telemetry: the names it always had, with the one-time notice; opt-outs, CI and runner keys send nothing", { skip: skip || noTerminal }, async () => {
+  const summary = { FAKE_FREE_SUMMARY: JSON.stringify({ counts: { exact_drift: 0 }, topFindings: [] }) };
   const w = await world({ launcher: DEV });
   try {
-    const first = await w.run(["scan", "--free"], { extra: { FAKE_FREE_SUMMARY: JSON.stringify({ counts: { exact_drift: 0 }, topFindings: [] }) } });
-    assert.match(first.stderr, /SAER_NO_TELEMETRY=1/);
-    assert.deepEqual(telemetryEvents(w), ["free_scan_first", "free_scan_day"]);
+    const first = await inTerminal(w, DEV, ["scan", "--free"], summary);
+    assert.match(first.plain, /SAER_NO_TELEMETRY=1/);
+    assert.deepEqual(telemetryEvents(w).filter((e) => /^free_scan/.test(e)).sort(), ["free_scan_day", "free_scan_first"]);
     for (const [name, extra] of [["SAER_NO_TELEMETRY", { SAER_NO_TELEMETRY: "1" }], ["DO_NOT_TRACK", { DO_NOT_TRACK: "1" }], ["CI", { CI: "true" }],
       ["a runner key", { SAER_CI_TOKEN: "saer_run_" + "A".repeat(43) }]]) {
       const v = await world({ launcher: DEV });
       try {
-        await v.run(["scan", "--free"], { extra: { ...extra, FAKE_FREE_SUMMARY: JSON.stringify({ counts: { exact_drift: 0 }, topFindings: [] }) } });
+        const r = await inTerminal(v, DEV, ["scan", "--free"], { ...extra, ...summary });
+        assert.match(r.plain, /FREE scan/, name);
         assert.deepEqual(telemetryEvents(v), [], `${name} must send nothing`);
       } finally { await v.close(); }
     }

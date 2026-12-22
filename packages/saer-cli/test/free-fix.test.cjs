@@ -251,7 +251,9 @@ exit 0
     const applied = w.calls().filter((a) => a.includes("--apply"));
     assert.deepEqual(applied.map((a) => a.includes("--restore")), [false, true], "nothing was applied when the answer was no");
     assert.deepEqual(w.css(), ["red", "red"]);
-    assert.equal(w.server.requests.length, before, "no request");
+    const sent = w.server.requests.slice(before);
+    assert.deepEqual(sent.map((r) => r.path + " " + JSON.stringify(r.body)).sort(),
+      ["fix_applied_first", "free_scan_day", "free_scan_first", "free_use_week"].map((event) => `/api/telemetry {"event":"${event}"}`), "no request but the anonymous counts");
   });
 });
 
@@ -267,7 +269,7 @@ test("help, whoami and the gates say what is free and what signing in adds, with
     const ci = await w.run(["ci", "--base", "main"]);
     assert.equal(ci.code, 2, "saer ci still needs a sign-in");
     const fixHelp = await w.run(["fix", "--help"]);
-    assert.match(fixHelp.stdout, /Free: no sign-in, no network/);
+    assert.match(fixHelp.stdout, /Free, with no sign-in, and it\nworks offline/);
     for (const flag of ["--write", "--branch", "--restore", "--suggestions", "--matches", "--json", "--diff"]) assert.ok(fixHelp.stdout.includes(flag), flag);
   });
   const shipped = [path.join(pkgDir, "README.md"), path.resolve(pkgDir, "../../README.md"), DEV].map((f) => fs.readFileSync(f, "utf8")).join("\n");

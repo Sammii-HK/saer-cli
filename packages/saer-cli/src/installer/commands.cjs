@@ -44,7 +44,7 @@ const UPKEEP = {
   whoami: "Show who is signed in, and what they can use.",
   update: "Get the latest engine.",
 };
-const FREE = ["scan", "fix"];
+const FREE = ["scan", "fix", "telemetry"];
 const COMMANDS = [...FREE, ...Object.keys(ACCOUNT), ...Object.keys(UPKEEP), "help", "version", "self-install"];
 
 const HELP = () => `${wordmark()}  your design system, understood
@@ -53,6 +53,7 @@ Free, no account
   saer scan [folder]    Scan a project, write a report
   saer fix [folder]     Preview the certain fixes
   saer                  Open the workspace
+  saer telemetry        See or stop the anonymous counts
 
 With an account
   saer login            Sign in, get the full engine
@@ -92,9 +93,8 @@ Exit codes
   2  It read too little to trust the numbers
   3  --full needs an account
 
-Saer may count a free scan once a day, with no code, names
-or paths. It tells you first. SAER_NO_TELEMETRY=1 turns
-that off.
+Saer counts anonymous use, with no code, names or paths,
+and tells you first. saer telemetry off stops it.
 
 Next: saer fix previews the certain fixes.`;
 
@@ -102,6 +102,7 @@ Next: saer fix previews the certain fixes.`;
 function helpFor(command) {
   if (command === "scan") return SCAN_HELP;
   if (command === "fix") return require("./fix.cjs").HELP;
+  if (command === "telemetry") return require("./telemetry.cjs").HELP;
   if (Object.hasOwn(ACCOUNT, command)) return `saer ${command}\n\n${ACCOUNT[command]}\n\nNeeds an account: saer login.\nDetails: https://saer.app/docs/cli`;
   if (Object.hasOwn(UPKEEP, command)) return `saer ${command}\n\n${UPKEEP[command]}`;
   return null;

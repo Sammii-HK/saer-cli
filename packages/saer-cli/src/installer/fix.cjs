@@ -1,5 +1,5 @@
 /**
- * `saer fix` through the launcher. The free engine has it: no sign-in and no network. A signed-in person with the full
+ * `saer fix` through the launcher. The free engine has it: no sign-in, and it works offline. A signed-in person with the full
  * engine gets that one, which also refreshes the full report after a write. The engine owns every safety rule (preview
  * by default, a clean git tree, local backups, undo that never overwrites later edits) and the words. This file adds
  * what only a launcher can: a clear message from an engine that is too old, exit codes, and a Ctrl-C that never leaves
@@ -16,7 +16,8 @@ const clean = (s) => String(s ?? "").replace(/\x1b\[[0-?]*[ -/]*[@-~]/g, "").rep
 const HELP = `saer fix [folder] [options]
 
 Fixes the findings of your scan that have one certain
-repair, and suggests the rest. Free: no sign-in, no network.
+repair, and suggests the rest. Free, with no sign-in, and it
+works offline.
 Nothing is written without --write.
 
   saer fix                    Preview
@@ -246,7 +247,7 @@ async function command(launcher, args, { cwd = process.cwd(), runner, onFreshSca
   return { status, data, stderr: r.interrupted ? "" : r.stderr };
 }
 
-async function main(launcher, args, { onFreshScan, free, edition, reason } = {}) {
+async function main(launcher, args, { onFreshScan, onDone, free, edition, reason } = {}) {
   const json = args.includes("--json");
   const tty = Boolean(process.stderr.isTTY) && !json && !args.includes("--help") && !args.includes("-h");
   const wait = () => process.stderr.write("  Scanning, then checking each fix...");
@@ -261,6 +262,7 @@ async function main(launcher, args, { onFreshScan, free, edition, reason } = {})
   else if (json) console.log(JSON.stringify({ ...r.data, ...(edition ? { edition } : {}), ...(reason ? { editionReason: reason } : {}) }));
   else console.log(lines(r.data).join("\n"));
   if (r.stderr) console.error(clean(r.stderr));
+  if (r.status === 0 && r.data && onDone) onDone(r.data);
   return r.status;
 }
 

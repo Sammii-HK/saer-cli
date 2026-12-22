@@ -513,6 +513,9 @@ async function interactive(launcher, { hasFullEngine = () => true } = {}) {
             if (data.diff) console.log(clean(data.diff));
           }
           if (r.stderr.trim()) console.log(grey(clean(r.stderr).trim()) + "\n");
+          // the run itself had no terminal to say this in, so the first time it is said, and counted, here
+          const count = (done) => done.edition === "free" && require("./telemetry.cjs").afterFix(done);
+          if (r.status === 0) count(data);
           if (r.status === 0 && ["PREVIEW", "RESTORE_PREVIEW"].includes(data.status) && /^[a-f0-9]{64}$/.test(data.reviewedSHA) && data.sourceWritten === false && data.counts?.edits > 0) {
             rl.resume();
             let answer;
@@ -535,6 +538,7 @@ async function interactive(launcher, { hasFullEngine = () => true } = {}) {
               }
               if (Array.isArray(result.text)) console.log(fix.lines(result).join("\n") + "\n");
               else show(applied.status === 0 ? "Changes complete" : "Check the result before continuing", fix.lines(result));
+              if (applied.status === 0) count(result);
               if (applied.status === 0) console.log(grey(`Next: inspect your UI, run its build and tests, then ${hasFullEngine() ? "/changes" : "/scan"}.`
                 + (!c.fix.restore && /^[a-f0-9]{32}$/.test(result.backupId) ? ` To take these changes back: /undo ${result.backupId}` : "")));
             }

@@ -4,7 +4,7 @@
  * against its SHA-256 and runs `saer.cjs self-install`, which puts it at ~/.local/share/saer/saer.cjs behind the
  * ~/.local/bin/saer shim. It installs and updates the verified packages, signs in, runs the interactive workspace and
  * agent setup, keeps approved cloud history and usage events in step with scans, sends the anonymous adoption counts
- * (telemetry.cjs: off with SAER_NO_TELEMETRY=1 or DO_NOT_TRACK=1), and hands every analysis command to
+ * (telemetry.cjs: off with saer telemetry off, SAER_NO_TELEMETRY=1 or DO_NOT_TRACK=1), and hands every analysis command to
  * the installed full package (or the free engine). The site builds it with scripts/build-installer.mjs (and this
  * repository with release/build-hosted.sh); every signed manifest names its SHA-256 and size.
  *
@@ -354,7 +354,7 @@ async function runFree(args, split, { reason, note }) {
   process.exitCode = status;
   if (run[0] === "scan" && (status === 0 || status === 2)) {
     free.printFindings(run, started);
-    telemetry.afterFreeScan(free.summaryFile(run), started);
+    telemetry.afterFreeScan(free.summaryFile(run), started, { quiet: run.includes("--json") });
   }
 }
 
@@ -386,7 +386,10 @@ async function runFix(args) {
       return refuse(["fix", ...args], error.message);
     }
   }
-  process.exitCode = await fix.main(engine, args, { free: true, edition: "free", reason: pick.reason });
+  process.exitCode = await fix.main(engine, args, {
+    free: true, edition: "free", reason: pick.reason,
+    onDone: (result) => telemetry.afterFix(result, { quiet: args.includes("--json") }),
+  });
 }
 
 const supported = () => process.platform === "darwin" && process.arch === "arm64";
@@ -411,7 +414,7 @@ async function main(args) {
   if (wantsHelp && !(args[0] === "ci" && args[1] === "connect")) {
     const full = !signedOut() && !args.includes("--free") && installed();
     const page = commands.helpFor(args[0]);
-    if (page && (!full || ["fix", "login", "install", "logout", "whoami", "update", "cloud"].includes(args[0]))) {
+    if (page && (!full || ["fix", "login", "install", "logout", "whoami", "update", "cloud", "telemetry"].includes(args[0]))) {
       console.log(page);
       return;
     }
@@ -424,6 +427,10 @@ async function main(args) {
   // One plain sentence on a machine the engine does not run on, before any question or download. saer ci has its own exit code.
   if ((["scan", "fix"].includes(args[0]) || SIGN_IN_COMMANDS.has(args[0])) && !supported()) return refuse(args, PLATFORM_MESSAGE);
   if (args[0] === "self-install") return selfInstall();
+  if (args[0] === "telemetry") {
+    process.exitCode = telemetry.command(args.slice(1));
+    return;
+  }
   if (args[0] === "agent" && !installed() && signedOut() && ["codex", "claude", "cursor", "connect", "check"].includes(args.slice(1).filter((a) => a !== "--shared")[0])) {
     return (await needsSignIn("agent", args)) ? retry(args) : undefined;
   }
