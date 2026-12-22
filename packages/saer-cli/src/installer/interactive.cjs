@@ -415,7 +415,8 @@ async function interactive(launcher, { hasFullEngine = () => true } = {}) {
     const scanned = fs.existsSync(path.join(project, ".saer/system.json"));
     const full = hasFullEngine();
     const state = full ? (scanned ? `${p.lime("\u25CF")} Scanned \u00B7 start with ${p.lime("/overview")}` : `${p.lavender("\u25CB")} Not scanned yet \u00B7 run ${p.lime("/scan")}, or ${p.lime("/init")} for guided setup`)
-      : `${p.lavender("\u25CB")} ${fs.existsSync(path.join(project, ".saer/report.html")) ? `Scanned \u00B7 ${p.lime("/report")} opens it, ${p.lime("/fix")} previews fixes` : `Not scanned yet \u00B7 run ${p.lime("/scan")}`}`;
+      : fs.existsSync(path.join(project, ".saer/report.html")) ? `${p.lime("\u25CF")} Scanned \u00B7 ${p.lime("/report")} opens it, ${p.lime("/fix")} previews fixes`
+        : `${p.lavender("\u25CB")} Not scanned yet \u00B7 run ${p.lime("/scan")}`;
     console.log([
       "",
       `  ${require("./brand.cjs").wordmark(process.stdout)}  ${p.dim("your design system, understood")}`,
@@ -497,7 +498,7 @@ async function interactive(launcher, { hasFullEngine = () => true } = {}) {
         if (c.fix) {
           const fix = require("./fix.cjs");
           const args = ["fix", "--json", "--text", colour ? "colour" : "plain", ...(c.fix.file ? ["--file", c.fix.file] : []), ...(c.fix.restore ? ["--restore", c.fix.restore] : [])];
-          const long = { cwd: project, capture: true, timeoutMs: 900 * 1000, maxBytes: 256 * 1024 * 1024 };
+          const long = { cwd: project, capture: true, timeoutMs: 900 * 1000, maxBytes: 256 * 1024 * 1024, env: { COLUMNS: String(columns()) } };
           const r = await run(launcher, args, long);
           let data;
           try {
@@ -563,9 +564,12 @@ async function interactive(launcher, { hasFullEngine = () => true } = {}) {
           const args = [...c.args];
           if (args[0] === "scan" && args.length === 2) args.splice(1, 0, project);
           if (args[0] === "scan") args.push("--no-open");
-          const r = await run(launcher, args, { cwd: project, capture: true });
+          // the free scan draws its own live progress and first screen, at this terminal's width and in colour
+          const drawsItself = args[0] === "scan" && args.includes("--free");
+          if (drawsItself) stopSpinner();
+          const r = await run(launcher, args, { cwd: project, capture: true, inherit: drawsItself });
           stopSpinner();
-          show(r.status === 0 ? "Done" : "Could not complete that", [r.stdout, r.stderr].filter(Boolean), r.status === 0 ? "lime" : "red");
+          if (!drawsItself) show(r.status === 0 ? "Done" : "Could not complete that", [r.stdout, r.stderr].filter(Boolean), r.status === 0 ? "lime" : "red");
           if (args[0] === "scan" && r.status === 0 && args[1]) {
             try {
               project = fs.realpathSync(path.resolve(project, args[1]));

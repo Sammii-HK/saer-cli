@@ -13,38 +13,57 @@ const { createHash, randomBytes } = require("crypto");
 
 const clean = (s) => String(s ?? "").replace(/\x1b\[[0-?]*[ -/]*[@-~]/g, "").replace(/[\x00-\x08\x0b-\x1f\x7f-\x9f]/g, "");
 
-const HELP = `saer fix [project] [--file relative/path] [--changed [--base REF]] [--px-to-rem] [--matches] [--diff] [--suggestions] [--json]
-saer fix [project] --write [--matches] [--branch [NAME]] [--allow-dirty] [--force]
+const HELP = `saer fix [folder] [options]
 
-Fixes the findings of your scan that have one certain repair, and suggests the rest. Free: no sign-in, no network.
+Fixes the findings of your scan that have one certain
+repair, and suggests the rest. Free: no sign-in, no network.
 Nothing is written without --write.
 
+  saer fix                    Preview
+  saer fix --write --branch   One commit on a new branch
+
 What it writes
-  Labels            a <label> that names nothing is tied to the one field it belongs to
-  Motion            a prefers-reduced-motion fallback for an animation that has none
-  Focus             your project's own focus ring, on a control whose outline is removed with nothing in its place
-  Tokens            a value that equals exactly one of your tokens or scale steps
-What it writes only when you add --matches
-  Possible matches  a colour that equals one of your tokens. It looks the same today, but only you know whether it means
-                    the same thing. The preview shows these apart
-What it only suggests
-  Names of icon buttons, alt text, fields named by a placeholder, clickable boxes and contrast. No flag writes these.
+  Labels   tied to the one field each belongs to
+  Motion   a reduced-motion fallback where there is none
+  Focus    your own focus ring, where one was removed
+  Tokens   a value that equals exactly one of your tokens
+Only with --matches
+  Colours that equal a token. They look the same today, but
+  only you know if they mean the same. Read them first
+Never written, only suggested
+  Button names, alt text, clickable boxes and contrast
 
 Options
-  --write             Write the fixes. The git tree must be clean (Saer's own .saer output does not count)
-  --branch [NAME]     With --write: a new branch and one commit holding exactly the edited files. Nothing is pushed
-  --allow-dirty       With --write: allow uncommitted changes. A file that has its own is left alone, unless --force
-  --file, --changed   Only one file, or every file changed since the base branch (--base REF)
-  --px-to-rem         Also replace a px class value with the rem step that equals it at 16px (h-[40px] to h-10)
-  --matches           Also swap a colour that equals one token for that token. Read those lines first
-  --diff              Show every changed line
-  --suggestions       Show every suggestion
-  --json              Print the result as JSON
+  --write           Write the fixes. Needs a clean git tree
+  --branch [NAME]   With --write: a new branch, one commit.
+                    Nothing is pushed
+  --allow-dirty     With --write: allow uncommitted changes.
+                    A file that has its own is left alone,
+                    unless you add --force
+  --file PATH       Only one file
+  --changed         Only files changed since the base branch
+                    (--base REF)
+  --px-to-rem       Also swap a px class value for the equal
+                    rem step at 16px: h-[40px] to h-10
+  --matches         Also swap colours that equal one token
+  --diff            Show every changed line
+  --suggestions     Show every suggestion
+  --json            Print the result as JSON on stdout
 
-Undo: git revert the commit, or saer fix --restore BACKUP_ID (a preview; it prints the command that restores).
-To apply exactly a preview you reviewed: saer fix --apply --reviewed SHA256, with the same scope.
-Ctrl-C stops before anything is written, or lets a write that has started finish. It never leaves half of one.
-Run your build and tests afterwards, and look at the pages that changed. In the workspace, use /fix or /undo BACKUP_ID.`;
+Undo
+  git revert the commit, or saer fix --restore BACKUP_ID.
+  That is a preview, and prints the command that restores.
+  To apply exactly a preview you reviewed, with the same
+  options: saer fix --apply --reviewed SHA256
+
+Exit codes
+  0    Done, also when there was nothing to fix
+  1    Refused or failed. The message says what was written
+  2    An option saer fix does not have
+  130  Stopped with Ctrl-C: before writing anything, or
+       after finishing a write. Never half of one
+
+Run your build and tests afterwards.`;
 
 const TOO_OLD = "The free engine on this machine is older than saer fix. Update it with saer update, or npm install -g saer-cli@latest, then run saer fix again. Nothing was written.";
 const HOLDING = "Saer has started writing. It will finish this write, so nothing is left half done, and then stop.";

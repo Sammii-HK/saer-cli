@@ -72,8 +72,8 @@ Apple Silicon Mac, Node 18 or newer.${NPM_MODE ? "\nInstalled with npm: update t
 const SCAN_HELP = `saer scan [folder] [--json] [--output FOLDER] [--open]
 
 Reads your code on this machine and lists what drifts from
-your design system, with static accessibility checks. Free:
-no account, no network. Your source is not changed.
+your design system, with static accessibility checks. Free,
+with no account. Your source is not changed or uploaded.
 
   folder            The project (default: this folder)
   --json            Print the result as JSON on stdout.
@@ -91,6 +91,9 @@ Exit codes
   1  It could not scan. The message says why
   2  It read too little to trust the numbers
   3  --full needs an account
+
+Saer counts free scans once a day, with no code, names or
+paths. SAER_NO_TELEMETRY=1 turns that off.
 
 Next: saer fix previews the certain fixes.`;
 

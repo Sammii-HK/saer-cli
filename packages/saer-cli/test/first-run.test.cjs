@@ -105,6 +105,8 @@ test("help: two groups on one screen of 60 columns; a page for every command, si
     const scan = (await w.run(["scan", "--help"])).stdout;
     for (const s of ["--json", "--output", "--open", "Exit codes", "Nothing opens unless you ask"]) assert.ok(scan.includes(s), s);
     assert.ok(!scan.includes("--free") && widest(scan) <= 60);
+    const fix = (await w.run(["fix", "--help"])).stdout;
+    assert.ok(fix.includes("Exit codes") && widest(fix) <= 60, `${widest(fix)} columns`);
     assert.deepEqual(w.server.requests, [], "help downloads nothing");
     assert.deepEqual(w.tree(), []);
     w.signIn();
@@ -216,7 +218,8 @@ send "/exit\\r"
 expect "Your work stays here"
 exit 0`);
     assert.equal(s.code, 0, s.stdout + s.stderr);
-    assert.match(s.plain, /FREE scan[\s\S]*--free/, "/scan is the free scan for someone signed out");
+    assert.match(s.plain, /^FREE scan .*--free --no-open$/m, "/scan is the free scan for someone signed out, printed as the engine draws it");
+    assert.match(s.plain, /\u25CF Scanned/);
     assert.equal(opened(), "", "the workspace opened something");
     const r = await inTerminal(w, [], extra, `expect "\u203a"
 send "/report\\r"
