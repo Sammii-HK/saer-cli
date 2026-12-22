@@ -121,6 +121,8 @@ test("a scan that found no front-end files keeps exit 2 and its JSON, and is not
     const file = path.join(w.proj, ".saer/summary.json");
     for (const [summary, counted] of [[nothing, false], [{ ...nothing, scan: { filesRead: 3 } }, true]]) {
       fs.writeFileSync(file, JSON.stringify(summary));
+      // a real scan writes this after it starts; written here before it, a slow start would make it look like an older scan's
+      fs.utimesSync(file, new Date(), new Date(Date.now() + 60000));
       const before = w.server.requests.length;
       await inTerminal(w, w.launcher, ["scan"], { SCAN_ANSWER: JSON.stringify([counted ? 0 : 2, summary]) });
       assert.equal(w.server.requests.slice(before).some((q) => q.path === "/api/telemetry"), counted);
