@@ -2,6 +2,31 @@
 
 What changed in each release of the Saer command line launcher, in plain language, newest first. The analysis engine has its own notes on saer.app.
 
+## 0.2.0-beta.12
+
+The free scan reports fewer things that are not problems. It still runs offline from the installed package, with no login.
+
+### Changed
+
+* The engine in the platform package is `0.2.0-free.10`. `saer --version` prints it on the second line.
+* The free scan no longer lists contrast pairs held to the 3:1 non text ratio. It could not always tell an icon from text, and those findings were often wrong. Text contrast findings are unchanged. Text fields whose only focus indicator is the caret are still listed.
+
+### Fixed
+
+* Images with no alt text: an `img` inside a comment in an Astro or JSX page, an `img` in an image template (for example an Open Graph card), and anything in a demo, example, test, vendored or generated folder are no longer reported.
+* Colour matches: an SVG paint attribute, a gradient stop, a data URI and a hex in example text such as a placeholder are no longer read as a use of a colour token. A hex with transparency is no longer reported as a copy of the opaque token that shares its digits, and a hex that is only the fallback in `var(--x, fallback)` is no longer read as a raw colour.
+* Contrast: a size keyword such as `x-large` is held to the large text ratio, and a variant value that no code selects (for example a stock `destructive` button variant nobody uses) is no longer judged.
+* Focus: a container that draws a bar on `::before` or `::after` while something inside has focus now counts as that control's focus style.
+* Spacing: a value that equals a scale step only through the fallback of `var(--x, fallback)`, and a `calc()` that mixes units, are no longer reported as matches.
+* Keyboard access: a click handler that acts only when the click landed on the element itself, such as a click away on a backdrop, no longer counts as a control a keyboard cannot reach.
+
+### Known limits
+
+* macOS with Apple Silicon only. On other systems the command installs and says plainly that the beta does not run there yet.
+* We checked these changes by counting what the scan no longer reports on our own test projects. We did not measure again how often the free list is right, and the rules marked lower confidence are still marked lower confidence.
+* An empty list is not a clean result. Saer checks for drift against your own design system. It is not a full audit.
+* The full scan, agent tools and CI still need you to sign in.
+
 ## 0.2.0-beta.11
 
 This release replaces the colour only free preview with a wide free scan, and the scan is part of the install itself. Install, run `saer scan --free` in a project, and read the result. There is no download and no login.

@@ -135,9 +135,12 @@ The free preview needs no account. The full scan, agent tools and CI need a Saer
 Open under the MIT licence: this launcher package, the [GitHub Action](https://github.com/Sammii-HK/saer-cli/tree/main/action), the [documentation](https://github.com/Sammii-HK/saer-cli/tree/main/docs) and the instructions written into `AGENTS.md` or `CLAUDE.md`. Closed but free to use: the analysis engine, which comes in the per-platform packages. It is free to use under the Saer free-to-use licence, in the LICENSE file of each platform package (not MIT). Paid features are delivered after you sign in and are covered by the terms you accept then.
 </details>
 
-## What changed
+## What's new in 0.2.0-beta.12
 
-Each release's changes, in plain language and newest first, are in [CHANGELOG.md](CHANGELOG.md).
+- The free scan reports fewer things that are not problems: image alt text, colour matches, contrast, focus styles, spacing matches and keyboard access were all tightened.
+- The free scan no longer lists contrast pairs held to the 3:1 non text ratio, which were often wrong.
+- `saer --version` shows the engine version (`0.2.0-free.10`) on its second line.
+- Every release's changes, newest first, are in [CHANGELOG.md](CHANGELOG.md). The same file is inside the installed package, at `node_modules/saer-cli/CHANGELOG.md`. The link on this page works once the public repository holds this release.
 
 ## Star, contribute, report
 
