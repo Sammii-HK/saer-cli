@@ -12,7 +12,6 @@ const { spawnSync } = require("child_process");
 const free = require("./free.cjs");
 const { ENGINE_FROM } = require("./bundled.cjs");
 const { engineEnv, say, typed } = require("./commands.cjs");
-const { PLATFORM_MESSAGE } = require("./mode.cjs");
 
 /** Is this the free engine's to answer? A job with SAER_CI_TOKEN set, even to nothing, asked for the Team check: `signedOut` is false there. */
 const isFree = (args, signedOut) => args[0] === "check" || (signedOut && (args[0] === "init" || (args[0] === "ci" && args[1] !== "connect")));
@@ -40,9 +39,9 @@ function cannot(args, message, code, next = "") {
   return 2;
 }
 
-/** Runs it and returns the exit code. `install` downloads the free engine. */
-async function run(args, { install, supported }) {
-  if (!supported) return cannot(args, PLATFORM_MESSAGE, "PLATFORM");
+/** Runs it and returns the exit code. `install` downloads the free engine; `problem` says why the free engine does not run on this machine. */
+async function run(args, { install, problem = null }) {
+  if (problem) return cannot(args, problem, "PLATFORM");
   let engine = free.installedFree({ from: ENGINE_FROM });
   if (!engine) {
     try {

@@ -427,7 +427,7 @@ async function main(args) {
   }
   // Before anything that signs in, renews or counts: the free check answers from this machine alone.
   if (check.isFree(args, signedOut())) {
-    process.exitCode = await check.run(args, { install: installFree, supported: supported() });
+    process.exitCode = await check.run(args, { install: installFree, problem: supported() ? null : PLATFORM_MESSAGE });
     return;
   }
   // One plain sentence on a machine the engine does not run on, before any question or download. saer ci has its own exit code.
