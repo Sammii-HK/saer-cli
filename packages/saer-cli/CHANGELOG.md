@@ -11,7 +11,11 @@ Saer runs on Linux. Everything that is free works there, and the pull request ch
 * Linux, on x64 and arm64 with glibc 2.28 or newer: Ubuntu 20.04, Debian 10, RHEL 8 and later. Everything free works there with no account: `saer scan`, `saer fix`, `saer check`, `saer init` and `saer ci`. npm installs only the package for your machine.
 * The same results as on a Mac: on our test projects the findings, the reports and the fixes match.
 * A clear answer where Saer does not run. On Alpine it names an image to use instead, on an older Linux it says which glibc it found, and on Windows it points to WSL 2.
-* A new accessibility check, free too: a selected button, tab or page link that only its styling shows, so a screen reader does not say it. The buttons of one choice are one entry.
+* Four new accessibility checks, free too:
+  * error and status messages a screen reader is never told about;
+  * pop-ups that are not announced as pop-ups;
+  * text whose colour is too close to its own background, now also in Vue, Svelte and Astro files and in the classes handed to a component;
+  * buttons and links with no name in any of their versions, such as one icon when a menu is open and another when it is closed.
 
 ### Changed
 
