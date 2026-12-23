@@ -134,7 +134,7 @@ test("saer login installs the verified full engine in the same private folder; f
     assert.ok(!files.includes(".local/share/saer/saer.cjs"), "the launcher file is still npm's");
     assert.ok(!files.some((f) => f.startsWith(".local/bin")));
     const v = await w.run(["--version"]);
-    assert.equal(v.stdout.trim(), FULL_VERSION);
+    assert.equal(v.stdout.trim(), `saer-cli ${require("../package.json").version}\nengine ${FULL_VERSION}`, "the full engine has its own number, so the launcher is named too");
     const scan = await w.run(["scan", "--full"]);
     assert.match(scan.stdout, /FULL scan --full/);
     const update = await w.run(["update"]);
@@ -161,7 +161,7 @@ test("a machine Saer has no engine for gets one clear message and nothing is dow
     try {
       const r = await w.run(["--version"], { nodeArgs: ["--require", path.join(__dirname, "support/fake-platform.cjs")], extra: { SAER_TEST_PLATFORM: platform } });
       assert.equal(r.code, 1, platform);
-      assert.match(r.stderr, /^saer: Saer's beta runs on Apple Silicon Macs and on Linux \(x64 and arm64, glibc 2\.28 or newer\)\. .+\n$/, platform);
+      assert.match(r.stderr, /^saer: Saer runs on Apple Silicon Macs and on Linux \(x64 and arm64, glibc 2\.28 or newer\)\. .+\n$/, platform);
       assert.match(r.stderr, says, platform);
       assert.deepEqual(w.server.requests, [], platform + " must not reach the network");
       assert.deepEqual(w.tree(), []);

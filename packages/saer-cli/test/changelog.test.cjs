@@ -27,7 +27,7 @@ test("the check fails when the version has no section", async () => {
   const { checkChangelog } = await load();
   const problems = checkChangelog(text, "0.9.0");
   assert.ok(problems.some((p) => p.includes('no "## 0.9.0" section')), problems.join("\n"));
-  assert.ok(checkChangelog(text, pkg.version.replace(/\d+$/, (n) => +n + 1)).length > 0, "the next beta has no section yet");
+  assert.ok(checkChangelog(text, pkg.version.replace(/\d+$/, (n) => +n + 1)).length > 0, "the next version has no section yet");
 });
 
 test("the check fails when the newest section is not the package version", async () => {
@@ -44,6 +44,15 @@ test("the next version may sit on top marked unreleased, and the marker must go 
   assert.deepEqual(checkChangelog(doc("1.1.0"), "1.1.0"), []);
   assert.ok(checkChangelog(doc("1.1.0"), "1.0.0").some((p) => /newest section is 1\.1\.0/.test(p)), "unmarked, it is refused as before");
   assert.ok(checkChangelog(doc("0.9.0 (unreleased)"), "1.0.0").length > 0, "an older version cannot be unreleased");
+});
+
+test("a release needs its date at the top of its section, and the versions before it have theirs", async () => {
+  const { checkChangelog, sections } = await load();
+  const doc = (body) => `# Changelog\n\n## 1.0.0\n\n${body}### Added\n\n* a thing\n`;
+  assert.deepEqual(checkChangelog(doc("Released 23 December 2026. A thing.\n\n"), "1.0.0", { release: true }), []);
+  for (const body of ["", "A thing.\n\n", "Released soon.\n\n"]) assert.ok(checkChangelog(doc(body), "1.0.0", { release: true }).some((p) => /open with its date/.test(p)), body);
+  assert.deepEqual(checkChangelog(doc("A thing.\n\n"), "1.0.0"), [], "asked for only when releasing");
+  assert.match(sections(text)[1].body, /^\s*Released \d{1,2} [A-Z][a-z]+ 20\d\d\. /, "the last release");
 });
 
 test("the check fails on a draft, wrong order, wrong headings and wording rules", async () => {

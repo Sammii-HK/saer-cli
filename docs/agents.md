@@ -3,7 +3,7 @@
 Source: https://saer.app/docs/agents
 Updated: 2026-11-12
 
-**Short answer.** `saer mcp`, a local MCP server in the beta, gives Claude Code, Cursor and Codex discovered tokens, components, hooks, quality warnings, task recommendations and change checks, with evidence and unknowns kept explicit. `system.json` is also a machine-readable record of the scan.
+**Short answer.** `saer mcp`, a local MCP server in early access, gives Claude Code, Cursor and Codex discovered tokens, components, hooks, quality warnings, task recommendations and change checks, with evidence and unknowns kept explicit. `system.json` is also a machine-readable record of the scan.
 
 ## Today
 

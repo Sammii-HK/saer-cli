@@ -136,7 +136,7 @@ If you enabled automatic summary history when creating the CI key, each full sca
 
 The template refuses fork jobs instead of silently reporting a clean check. Use a repository whose workflow authors and write-access contributors you trust with this scoped key. Keep workflow changes under review and use CODEOWNERS where appropriate. The template does not use pull_request_target. An organisation can add its own environment approval policy, but it is not required by the normal Saer flow. Once verified in your repository, make Saer drift gate a required status check in your branch rules. Keep an explicit exception/review policy for cases that need human judgement.
 
-Revoke a runner key in [your cloud project](https://saer.app/cloud). Trial expiry and revocation fail premium checks instead of falling back to a free scan. Manage your separate interactive installation on [your beta page](https://saer.app/beta).
+Revoke a runner key in [your cloud project](https://saer.app/cloud). Trial expiry and revocation fail premium checks instead of falling back to a free scan. Manage your separate interactive installation on [your account page](https://saer.app/beta).
 
 ## Use the same loop with your agent
 

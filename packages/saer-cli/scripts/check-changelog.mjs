@@ -2,6 +2,7 @@
 // Fails when CHANGELOG.md does not describe the version in package.json, or breaks the changelog's own rules.
 //
 //   node scripts/check-changelog.mjs            checks this package's CHANGELOG.md against its package.json
+//   node scripts/check-changelog.mjs --release  the same, and the version's section must open with "Released 23 December 2026."
 //
 // Rules: one "## X.Y.Z" section per version, newest first (the next version may sit on top as "## X.Y.Z (unreleased)", with no
 // date, until package.json reaches it: then the marker must go); the section for package.json's version exists and is not
@@ -47,8 +48,8 @@ export function sections(text) {
   return out;
 }
 
-/** Every problem found, as strings. An empty list means the changelog passes. */
-export function checkChangelog(text, version) {
+/** Every problem found, as strings. An empty list means the changelog passes. `release` also asks for the date it goes out. */
+export function checkChangelog(text, version, { release = false } = {}) {
   const problems = [];
   const marker = " (unreleased)";
   if (!SEMVER.test(version)) problems.push(`package.json version "${version}" is not semver`);
@@ -73,6 +74,8 @@ export function checkChangelog(text, version) {
     if (!heads.length) problems.push(`${s.version}: no Added, Changed, Fixed or Known limits headings`);
   });
   if (SEMVER.test(version) && !seen.has(version)) problems.push(`no "## ${version}" section for the version in package.json`);
+  if (release && !/^\s*Released \d{1,2} (January|February|March|April|May|June|July|August|September|October|November|December) 20\d\d\. /.test(list.find((s) => s.version === version)?.body ?? ""))
+    problems.push(`${version}: the section must open with its date, "Released 23 December 2026."`);
   const newest = list[0]?.title.endsWith(marker) ? list[1] : list[0];
   if (SEMVER.test(version) && newest && newest.version !== version && seen.has(version)) problems.push(`the newest section is ${newest.version}, but package.json says ${version}`);
   text.split("\n").forEach((line, i) => {
@@ -88,7 +91,7 @@ export function checkChangelog(text, version) {
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const dir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
   const pkg = JSON.parse(fs.readFileSync(path.join(dir, "package.json"), "utf8"));
-  const problems = checkChangelog(fs.readFileSync(path.join(dir, "CHANGELOG.md"), "utf8"), pkg.version);
+  const problems = checkChangelog(fs.readFileSync(path.join(dir, "CHANGELOG.md"), "utf8"), pkg.version, { release: process.argv.includes("--release") });
   if (problems.length) {
     console.error(`CHANGELOG.md does not pass for ${pkg.version}:\n  ` + problems.join("\n  "));
     process.exit(1);

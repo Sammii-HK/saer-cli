@@ -1,6 +1,6 @@
 {
   "name": "saer-cli",
-  "version": "0.2.0-beta.15",
+  "version": "0.2.0",
   "mcpName": "io.github.Sammii-HK/saer",
   "description": "Catch design system drift in AI written code. Saer works out the tokens and components your code really uses, then checks what coding agents write against them: in the agent loop (MCP) and on pull requests.",
   "keywords": [
@@ -46,16 +46,16 @@
     "prepack": "node scripts/build.mjs",
     "check:changelog": "node scripts/check-changelog.mjs",
     "make:platform-packages": "node scripts/make-platform-packages.mjs",
-    "prepublishOnly": "node scripts/check-changelog.mjs && node scripts/build.mjs && node scripts/build.mjs --verify-release && node scripts/make-platform-packages.mjs --verify-release",
+    "prepublishOnly": "node scripts/check-changelog.mjs --release && node scripts/build.mjs && node scripts/build.mjs --verify-release && node scripts/make-platform-packages.mjs --verify-release",
     "test": "node --test test/npm-mode.test.cjs test/platform-layout.test.cjs test/changelog.test.cjs test/never-opens.test.cjs test/audit-platform.test.cjs test/free-fix.test.cjs test/first-run.test.cjs test/edition.test.cjs test/telemetry.test.cjs test/started-as.test.cjs test/check.test.cjs test/platform.test.cjs"
   },
   "engines": {
     "node": ">=18"
   },
   "optionalDependencies": {
-    "@lunar-computing/saer-darwin-arm64": "0.2.0-beta.15",
-    "@lunar-computing/saer-linux-arm64": "0.2.0-beta.15",
-    "@lunar-computing/saer-linux-x64": "0.2.0-beta.15"
+    "@lunar-computing/saer-darwin-arm64": "0.2.0",
+    "@lunar-computing/saer-linux-arm64": "0.2.0",
+    "@lunar-computing/saer-linux-x64": "0.2.0"
   },
   "devDependencies": {
     "esbuild": "0.27.3",

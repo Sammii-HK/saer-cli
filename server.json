@@ -8,13 +8,13 @@
     "source": "github",
     "subfolder": "packages/saer-cli"
   },
-  "version": "0.2.0-beta.15",
+  "version": "0.2.0",
   "websiteUrl": "https://saer.app",
   "packages": [
     {
       "registryType": "npm",
       "identifier": "saer-cli",
-      "version": "0.2.0-beta.15",
+      "version": "0.2.0",
       "runtimeHint": "npx",
       "transport": {
         "type": "stdio"

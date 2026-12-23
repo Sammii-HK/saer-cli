@@ -78,7 +78,7 @@ async function ci(launcher, args, { cwd = process.cwd(), packageLauncher } = {})
       { cwd, capture: true, env: { SAER_SCAN_SOURCE: "ci" }, timeoutMs: 1800 * 1000 });
     if (scan.status !== 0 && scan.status !== 2) {
       const reason = (scan.stderr || "").trim().split("\n").filter((l) => l && !/^Cloud sync is pending/.test(l)).pop() ||
-        "CI requires the signed-in beta installation, network access and a supported Mac.";
+        "CI requires a signed-in installation, network access and a supported Mac.";
       return fail(args, "Full scan could not complete. " + reason);
     }
     cloudSync = cloudState(scan.stderr || "");
@@ -196,7 +196,7 @@ async function api(route, token, body) {
 }
 
 const KEY_ERRORS = {
-  ci_terms_required: "CI keys need the current beta terms. Accept them at saer.app/beta, then retry.",
+  ci_terms_required: "CI keys need the current terms. Accept them at saer.app/beta, then retry.",
   token_limit: "This project already has five active keys. Revoke one at saer.app/cloud, then retry.",
   project_limit: "Your account already has ten cloud projects. Pass --project with an existing one.",
   active_access_required: "Your premium access has ended. Review it at saer.app/beta.",

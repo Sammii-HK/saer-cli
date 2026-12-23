@@ -3,7 +3,7 @@
 Source: https://saer.app/docs/troubleshooting
 Updated: 2026-10-29
 
-**Short answer.** Check which Saer command you ran and whether your CLI is signed in. A browser sign-in alone does not connect the CLI. Use the full scan command when you want the complete beta output, and send feedback if a problem remains.
+**Short answer.** Check which Saer command you ran and whether your CLI is signed in. A browser sign-in alone does not connect the CLI. Use the full scan command when you want the complete output, and send feedback if a problem remains.
 
 ## I only see a free scan
 
@@ -16,11 +16,11 @@ $ ~/.local/bin/saer whoami
 $ ~/.local/bin/saer scan --full
 ```
 
-If access is missing, run `~/.local/bin/saer login`. Approve the matching terminal code in the browser and return to Terminal until installation finishes. If you are already using the browser account but the CLI has another account, sign the CLI out and sign in with the beta email. The old report does not change when you sign in; run a new scan.
+If access is missing, run `~/.local/bin/saer login`. Approve the matching terminal code in the browser and return to Terminal until installation finishes. If you are already using the browser account but the CLI has another account, sign the CLI out and sign in with the email of your Saer account. The old report does not change when you sign in; run a new scan.
 
 ## My sign-in link or connection code expired
 
-Request a new email link on [your beta page](https://saer.app/beta). For a CLI code, run `~/.local/bin/saer login` again and use the new browser page. Compare the code with your terminal before approving. The browser confirms when your connection has been approved.
+Request a new email link on [your account page](https://saer.app/beta). For a CLI code, run `~/.local/bin/saer login` again and use the new browser page. Compare the code with your terminal before approving. The browser confirms when your connection has been approved.
 
 ## Terminal cannot find saer
 
@@ -34,9 +34,9 @@ $ ~/.local/bin/saer --help
 
 If that file is missing, follow [getting started](https://saer.app/docs/getting-started) to install the launcher. Node 18 or newer is required, and an Apple Silicon Mac for anything that needs an account. The free commands also run on Linux.
 
-## My beta is connected to another installation
+## My account is connected to another installation
 
-Open [your beta page](https://saer.app/beta) and disconnect the previous CLI, then run login on the installation you want to use. Beta supports one connected CLI. Disconnecting revokes the previous session; it does not restart the trial.
+Open [your account page](https://saer.app/beta) and disconnect the previous CLI, then run login on the installation you want to use. An account has one connected CLI at a time. Disconnecting revokes the previous session; it does not restart the trial.
 
 ## The report is old or a finding looks wrong
 

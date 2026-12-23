@@ -40,6 +40,6 @@ Run saer cloud disconnect to stop local automatic sync. For CI, revoke the runne
 
 Compare the same scan scope and version. Counts are static observations, not proof of accessibility conformance or a maturity score. A lower count may reflect different coverage. Inspect the source evidence in your local report or agent before making a change.
 
-The beta permits ten projects per account, 1,000 snapshots per project and five active keys per project. The workspace shows the latest 100 snapshots. To request deletion of hosted data, contact hello@saer.app; self-service project deletion is not available yet.
+Early access permits ten projects per account, 1,000 snapshots per project and five active keys per project. The workspace shows the latest 100 snapshots. To request deletion of hosted data, contact hello@saer.app; self-service project deletion is not available yet.
 
 The workspace also offers a collapsed import option for historical summaries. It is optional and not part of ordinary scanning or CI.

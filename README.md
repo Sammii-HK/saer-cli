@@ -125,7 +125,7 @@ claude plugin marketplace add Sammii-HK/saer-cli
 claude plugin install saer@saer
 ```
 
-**With [Pro or Team](https://saer.app/pricing):** Claude Code, Cursor and Codex can look up your real tokens and components over MCP before they build.
+**Early access, with [an account](https://saer.app/pricing):** Claude Code, Cursor and Codex can look up your real tokens and components over MCP before they build.
 
 ```sh
 npx saer-cli login
@@ -140,7 +140,9 @@ Or let the agent do the setup: give it [the setup page](https://saer.app/docs/ag
 
 That is the default list you get after signing in, on an earlier engine, judged by two AI models and not by people. The free scan is a wider list and was not part of the test. Saer also misses things, so an empty list is not a clean result. Read [the method and its limits](docs/findings.md#how-accurate-is-it), or [report a wrong finding](CONTRIBUTING.md#report-a-wrong-finding).
 
-## What's new in 0.2.0-beta.15
+## What's new in 0.2.0
+
+This is the first release without the beta label. The free scan, the safe fixes and the pull request check are the stable part. What needs an account is still early access, and checkout is closed.
 
 - **Saer runs on Linux,** on x64 and arm64. The scan, the safe fixes and the pull request check are free there too, with no account.
 - **The pull request check runs on `ubuntu-latest`.** `npx saer-cli@latest init --github` writes the workflow, and the GitHub Action accepts Linux runners.
@@ -168,7 +170,7 @@ Saer counts anonymous use: the first scan or fix on a computer, the first of eac
 <details>
 <summary><b>What is free, and what needs an account?</b></summary>
 
-Free, with no account: the scan, the report, the safe fixes and the check on pull requests. An account adds which findings to act on first, component checks and your team's own rules. The agent tools need Pro or Team. See [plans](https://saer.app/pricing).
+Free, with no account: the scan, the report, the safe fixes and the check on pull requests. An account adds which findings to act on first, component checks and your team's own rules. The agent tools need Pro or Team. All of that is early access for now, and checkout is closed. See [plans](https://saer.app/pricing).
 </details>
 
 <details>

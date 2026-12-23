@@ -72,7 +72,7 @@ The report shows every place in your code, with a prompt to copy for your coding
 
 - **Pull requests, free:** `npx saer-cli@latest check` fails only on problems a change brings in, and `npx saer-cli@latest init --github` adds it to every pull request. It needs no account and no secret. The [GitHub Action](https://github.com/Sammii-HK/saer-cli/blob/main/action/README.md) adds the full report and one comment. It runs on `ubuntu-latest`.
 - **Claude Code, free:** the [plugin](https://github.com/Sammii-HK/saer-cli/blob/main/plugins/saer/README.md) has Claude check its own interface changes before it says it is done.
-- **Agents, with Pro or Team:** Claude Code, Cursor and Codex can look up your real tokens and components over MCP before they build: `npx saer-cli login`, then `npx saer-cli agent claude`.
+- **Agents, early access, with an account:** Claude Code, Cursor and Codex can look up your real tokens and components over MCP before they build: `npx saer-cli login`, then `npx saer-cli agent claude`.
 
 See [plans](https://saer.app/pricing), or give your agent [the setup page](https://saer.app/docs/agent-setup).
 
@@ -82,7 +82,9 @@ See [plans](https://saer.app/pricing), or give your agent [the setup page](https
 
 That is the default list you get after signing in, on an earlier engine, judged by two AI models and not by people. The free scan is a wider list and was not part of the test. Saer also misses things, so an empty list is not a clean result. Read [the method and its limits](https://github.com/Sammii-HK/saer-cli/blob/main/docs/findings.md#how-accurate-is-it), or [report a wrong finding](https://github.com/Sammii-HK/saer-cli/blob/main/CONTRIBUTING.md#report-a-wrong-finding).
 
-## What's new in 0.2.0-beta.15
+## What's new in 0.2.0
+
+This is the first release without the beta label. The free scan, the safe fixes and the pull request check are the stable part. What needs an account is still early access, and checkout is closed.
 
 - **Saer runs on Linux,** on x64 and arm64. The scan, the safe fixes and the pull request check are free there too, with no account.
 - **The pull request check runs on `ubuntu-latest`.** `npx saer-cli@latest init --github` writes the workflow, and the GitHub Action accepts Linux runners.

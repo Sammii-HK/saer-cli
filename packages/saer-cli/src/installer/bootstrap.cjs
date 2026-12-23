@@ -124,7 +124,7 @@ async function install() {
   } catch {
     throw new Error("Could not reach the package service. Check your connection and run saer update again. Your installation has not changed");
   }
-  if (!r.ok) throw new Error("Package access is not ready. Check your terms and beta status at saer.app/beta");
+  if (!r.ok) throw new Error("Package access is not ready. Check your terms and your access at saer.app/beta");
   const m = checkManifest(JSON.parse((await body(r, 16384)).toString("utf8")).manifest, nonce, token);
   const id = `${m.version}-${m.sha256}`;
   if (installed() && JSON.parse(fs.readFileSync(path.join(home(), "current.json"), "utf8")).release === id) {
@@ -328,6 +328,15 @@ async function runFull(args, full = installed()) {
   return status;
 }
 
+/** `saer --version`: which launcher and which engine answered. They have their own numbers, so both are always named. */
+function printVersions(engine) {
+  const v = spawnSync(process.execPath, [engine, "--version"], { encoding: "utf8" });
+  if (v.error) throw v.error;
+  if (v.status === 0) return console.log(`saer-cli ${__SAER_LAUNCHER_VERSION__}\nengine ${String(v.stdout).trim()}`);
+  process.stderr.write(String(v.stderr || ""));
+  process.exitCode = v.status ?? 1;
+}
+
 /** The free scan (or the free engine's version). The free engine if there is one, else the full engine's own free scan, else a download. */
 async function runFree(args, split, { reason, note }) {
   let engine = free.installedFree() || installed();
@@ -343,18 +352,7 @@ async function runFree(args, split, { reason, note }) {
   const run = args[0] === "scan" && !split.args.includes("--free") ? ["scan", "--free", ...split.args.slice(1)] : split.args;
   if (note) console.error(say(note));
   if (split.dropped.length) console.error(say(free.droppedNote(split.dropped)));
-  // `saer --version` says which launcher and which engine answered: the npm version and the free engine's own version.
-  if (run.length === 1 && run[0] === "--version" && typeof __SAER_LAUNCHER_VERSION__ === "string") {
-    const v = spawnSync(process.execPath, [engine, "--version"], { encoding: "utf8" });
-    if (v.error) throw v.error;
-    if (v.status === 0) {
-      console.log(`saer-cli ${__SAER_LAUNCHER_VERSION__}\nengine ${String(v.stdout).trim()}`);
-      return;
-    }
-    process.stderr.write(String(v.stderr || ""));
-    process.exitCode = v.status ?? 1;
-    return;
-  }
+  if (run.length === 1 && run[0] === "--version" && typeof __SAER_LAUNCHER_VERSION__ === "string") return printVersions(engine);
   const started = Date.now();
   const status = runEngine(engine, run, { edition: "free", reason });
   process.exitCode = status;
@@ -505,6 +503,7 @@ async function main(args) {
     if (signedOut() && SIGN_IN_COMMANDS.has(args[0])) return (await needsSignIn(args[0], args)) ? retry(args) : undefined;
     throw new Error("Saer is not installed or its files changed. Run saer login to install a verified package");
   }
+  if (args.length === 1 && args[0] === "--version" && typeof __SAER_LAUNCHER_VERSION__ === "string") return printVersions(full);
   if (args[0] === "mcp") {
     process.exitCode = await cloud.mcp(full, args);
     return;

@@ -26,7 +26,7 @@ Explicit agent setup writes a project-scoped `.mcp.json`, `.codex/config.toml` o
 - Free scans work offline. When there is a connection, the anonymous counts described below can be sent. Premium scans and MCP tools make online account checks containing your sign-in credential and a fresh request nonce. Repository paths, code, findings and prompts are not included. Updated premium launchers also read your optional usage preference; they send no usage event unless you enable it.
 - Optional cloud projects store your project label and explicitly reviewed summary counts. Source code, paths and token values are refused. See [cloud history](https://saer.app/docs/cloud).
 - `saer audit-url`: fetches the public website you give it, as SaerBot, politely. See [SaerBot](https://saer.app/bot).
-- Beta premium access uses email sign-in, accepted terms and one connected CLI installation. The installer downloads a verified compiled build. Signing out revokes the CLI session; free scanning remains available.
+- Early access to the paid features uses email sign-in, accepted terms and one connected CLI installation. The installer downloads a verified compiled build. Signing out revokes the CLI session; free scanning remains available.
 
 ## Anonymous counts
 
@@ -54,7 +54,7 @@ Your address reaches our host with the request, as with any web request. We use 
 
 ## Optional workflow measurement
 
-This is off by default and separate from marketing and cloud-history uploads. In your [beta account](https://saer.app/beta#usage-preferences), expand Optional product usage measurement to review and save your choice. Updated launchers can share only the UTC day of a successful full scan, a completed CI check or an agent report refresh. No project content or tracking identifier is sent.
+This is off by default and separate from marketing and cloud-history uploads. In your [account](https://saer.app/beta#usage-preferences), expand Optional product usage measurement to review and save your choice. Updated launchers can share only the UTC day of a successful full scan, a completed CI check or an agent report refresh. No project content or tracking identifier is sent.
 
 We keep at most one of each workflow per account per day for 90 days. Turn the setting off to erase these days. Owner, test and unclassified accounts are excluded from customer metrics. An agent report refresh does not establish that the agent completed your task. See [privacy](https://saer.app/privacy#product-usage).
 

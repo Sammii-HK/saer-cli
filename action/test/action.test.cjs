@@ -163,3 +163,22 @@ test("pinned, asks for little, and the example is one job that uses this Action"
   assert.match(example, /\npermissions:\n {2}contents: read\n/);
   for (const f of ["action.yml", "examples/saer.yml"]) assert.doesNotMatch(read(f), /pull_request_target/);
 });
+
+test("every example in the repository names the one Action version written in action/VERSION", () => {
+  const version = read("VERSION").trim();
+  assert.match(version, /^\d+\.\d+\.\d+$/);
+  const root = path.resolve(ACTION, "..");
+  const files = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
+    e.isDirectory() ? (["node_modules", ".git", "dist"].includes(e.name) ? [] : files(path.join(dir, e.name))) : /\.(md|ya?ml)$/.test(e.name) ? [path.join(dir, e.name)] : []);
+  const used = [], wrong = [];
+  for (const file of files(root)) {
+    const text = fs.readFileSync(file, "utf8"), name = path.relative(root, file);
+    for (const [, ref] of text.matchAll(/Sammii-HK\/saer-cli(?:\/[\w-]+)*@([\w.-]*\w)/g)) {
+      if (ref === "ref" || ref === "v0.1.0") continue; // a stand-in for any ref, and the old Team check, whose tag stays
+      (ref === `action-v${version}` ? used : wrong).push(`${name}: ${ref}`);
+    }
+    for (const [tag] of text.matchAll(/action-v\d[\w.-]*\w/g)) if (tag !== `action-v${version}`) wrong.push(`${name}: ${tag}`);
+  }
+  assert.deepEqual(wrong, [], `not action-v${version}`);
+  assert.ok(new Set(used.map((u) => u.split(":")[0])).size >= 4, "the free and the Team check, each in its README and its example");
+});

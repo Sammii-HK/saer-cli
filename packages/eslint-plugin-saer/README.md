@@ -4,7 +4,7 @@ Design-system drift and accessibility problems in ESLint, on their lines, in the
 
 [Saer](https://saer.app) reads your design tokens from your own code and finds the values written by hand beside them: `rounded-[14px]` where `rounded-lg` already says it. It also finds labels tied to no field, buttons with no name, missing focus styles and low contrast. This plugin shows those findings in ESLint, and `eslint --fix` makes the certain fixes.
 
-It is free and needs no account. Saer runs on Macs with Apple Silicon and, from `saer-cli` 0.2.0-beta.15, on Linux (x64 and arm64, glibc 2.28 or newer). On any other computer the plugin says so and your lint carries on.
+It is free and needs no account. Saer runs on Macs with Apple Silicon and, from `saer-cli` 0.2.0, on Linux (x64 and arm64, glibc 2.28 or newer). On any other computer the plugin says so and your lint carries on.
 
 Saer needs design tokens to compare with, as CSS variables or a Tailwind theme. A project with none gets the accessibility checks only.
 

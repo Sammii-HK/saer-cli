@@ -3,7 +3,7 @@
 Source: https://saer.app/docs/getting-started
 Updated: 2026-11-18
 
-**Short answer.** Run `npx saer-cli@latest scan` in your project with no account and no login, online or offline. The free scan checks names and keyboard access, contrast and focus, alt text and motion, and spacing, radius and type written by hand, and lists every finding by severity. Colours that equal a token, or come close, are listed apart as possible matches. `npx saer-cli@latest fix` previews the safe repairs, also with no account. To see which findings to act on first, and for component and CI checks, accept the beta terms at /beta and run `saer login`, then `saer init` in your project: it scans, shows the system it found and offers to connect your coding agents and pull-request check.
+**Short answer.** Run `npx saer-cli@latest scan` in your project with no account and no login, online or offline. The free scan checks names and keyboard access, contrast and focus, alt text and motion, and spacing, radius and type written by hand, and lists every finding by severity. Colours that equal a token, or come close, are listed apart as possible matches. `npx saer-cli@latest fix` previews the safe repairs, also with no account. To see which findings to act on first, and for component and CI checks, accept the terms at [saer.app/beta](https://saer.app/beta) and run `saer login`, then `saer init` in your project: it scans, shows the system it found and offers to connect your coding agents and pull-request check.
 
 ## 1. Check the requirements
 
@@ -13,7 +13,7 @@ Updated: 2026-11-18
 
 ## 2. Run the free scan
 
-The launcher is MIT licensed, and the engine ships in a separate platform package that is free to use. No account, key or beta agreement is required, and nothing opens a browser unless you ask. Run the scan from your project folder.
+The launcher is MIT licensed, and the engine ships in a separate platform package that is free to use. No account, key or agreement is required, and nothing opens a browser unless you ask. Run the scan from your project folder.
 
 Run the free scan:
 

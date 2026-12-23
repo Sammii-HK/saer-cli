@@ -87,4 +87,4 @@ $ ~/.local/bin/saer update
 $ ~/.local/bin/saer whoami
 ```
 
-Use [your beta page](https://saer.app/beta) to manage access and [send feedback](https://saer.app/feedback) to report bugs, ask questions or suggest improvements. Include what you tried, what you expected and what happened. Do not paste credentials or private source code.
+Use [your account page](https://saer.app/beta) to manage access and [send feedback](https://saer.app/feedback) to report bugs, ask questions or suggest improvements. Include what you tried, what you expected and what happened. Do not paste credentials or private source code.

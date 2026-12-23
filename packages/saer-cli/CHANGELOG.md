@@ -2,9 +2,11 @@
 
 What changed in each release of the Saer command line launcher, in plain language, newest first. The analysis engine has its own notes on saer.app.
 
-## 0.2.0-beta.15
+## 0.2.0
 
 Saer runs on Linux. Everything that is free works there, and the pull request check runs on `ubuntu-latest`.
+
+This is the first release without the beta label.
 
 ### Added
 
@@ -30,7 +32,7 @@ Saer runs on Linux. Everything that is free works there, and the pull request ch
 
 ## 0.2.0-beta.14
 
-A free check for pull requests and commits that fails only on what is new.
+Released 23 December 2026. A free check for pull requests and commits that fails only on what is new.
 
 ### Added
 

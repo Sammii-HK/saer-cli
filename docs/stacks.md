@@ -53,7 +53,7 @@ At a repository root with several applications, `saer scan` scans every applicat
 
 ## Platform
 
-The beta runs on Apple Silicon Macs with Node 18 or newer. On Linux (x64 and arm64, glibc 2.28 or newer), everything free runs: `saer scan`, `saer fix`, `saer check`, and `saer init` and `saer ci` with no account. The full scan, the agent tools and the Team check need the Mac, and that includes a CI runner. Alpine, Intel Macs and Windows are not supported.
+Everything in Saer runs on Apple Silicon Macs with Node 18 or newer. On Linux (x64 and arm64, glibc 2.28 or newer), everything free runs: `saer scan`, `saer fix`, `saer check`, and `saer init` and `saer ci` with no account. The full scan, the agent tools and the Team check need the Mac, and that includes a CI runner. Alpine, Intel Macs and Windows are not supported.
 
 ## Tell us where it falls short
 

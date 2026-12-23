@@ -33,7 +33,7 @@ const COMMANDS = {
   "/cloud": "Review scan summaries and project history",
   "/preview": "Prepare a local summary for review",
   "/project": "Switch project folder",
-  "/status": "Check your beta access",
+  "/status": "Check your access",
   "/login": "Connect your account",
   "/update": "Get the latest engine",
   "/docs": "Read the everyday guide",

@@ -16,7 +16,7 @@ const FREE_PLATFORMS = ["darwin-arm64", "linux-arm64", "linux-x64"];
 const FULL_PLATFORMS = ["darwin-arm64"];
 const MIN_GLIBC = [2, 28];
 const GLIBC = MIN_GLIBC.join(".");
-const RUNS_ON = `Saer's beta runs on Apple Silicon Macs and on Linux (x64 and arm64, glibc ${GLIBC} or newer).`;
+const RUNS_ON = `Saer runs on Apple Silicon Macs and on Linux (x64 and arm64, glibc ${GLIBC} or newer).`;
 const FULL_MESSAGE = "On Linux, Saer has the free scan, fixes and check. The full scan, the agent tools and the Team check run on Apple Silicon Macs only for now.";
 
 function reportHeader() {

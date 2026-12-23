@@ -64,7 +64,7 @@ Do this before step 4. On a machine that is not signed in, `saer scan --full` st
 
 The person needs an account first, at [saer.app/beta](https://saer.app/beta). The agent tools need Pro or Team; the free scan needs no account and does not include them ([pricing](https://saer.app/pricing)). Do not try to approve the code, read their email or use their credentials: Saer is built so that only the account owner can approve a sign-in.
 
-A beta account has one connected CLI sign-in at a time. If the command says the beta already has a connected CLI, the person disconnects the other one at [saer.app/beta](https://saer.app/beta) and you run `saer login --no-browser` again. A CI job does not use this sign-in: it uses its own runner key (step 10).
+An account has one connected CLI sign-in at a time. If the command says the account already has a connected CLI, the person disconnects the other one at [saer.app/beta](https://saer.app/beta) and you run `saer login --no-browser` again. A CI job does not use this sign-in: it uses its own runner key (step 10).
 
 ## Step 4: scan the project
 

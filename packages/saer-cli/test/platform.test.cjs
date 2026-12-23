@@ -39,7 +39,7 @@ test("every other machine is told what Saer runs on and what to do", () => {
     [on("freebsd", "x64"), /This machine is freebsd on x64\.$/],
   ]) {
     const text = freeProblem(machine);
-    assert.match(text, /^Saer's beta runs on Apple Silicon Macs and on Linux \(x64 and arm64, glibc 2\.28 or newer\)\. /);
+    assert.match(text, /^Saer runs on Apple Silicon Macs and on Linux \(x64 and arm64, glibc 2\.28 or newer\)\. /);
     assert.match(text, says);
     assert.equal(fullProblem(machine), text, "the full engine gives the same reason there");
   }

@@ -197,12 +197,12 @@ async function login({ noBrowser = false, log = console.log } = {}) {
       if (!access.ok) {
         await call("/api/auth/sign-out", {}, token).catch(() => {});
         throw new Error(access.data.error === "installation_limit"
-          ? "Your beta already has a connected CLI. Disconnect it at saer.app/beta, then run saer login again."
+          ? "Your account already has a connected CLI. Disconnect it at saer.app/beta, then run saer login again."
           : "Sign-in succeeded, but this account has no active premium grant. Review your access at saer.app/beta.");
       }
       saveSession(token);
       log(access.data.plan === "free" ? `Signed in. ${FREE_PLAN_LINE}` :
-        `Signed in. ${access.data.source === "beta" ? "Premium beta" : "Premium access"} ends ${String(access.data.expiresAt).slice(0, 10)}.`);
+        `Signed in. ${access.data.source === "beta" ? "Early access" : "Premium access"} ends ${String(access.data.expiresAt).slice(0, 10)}.`);
       return;
     }
     if (poll.data.error === "slow_down") {
