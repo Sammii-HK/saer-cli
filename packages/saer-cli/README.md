@@ -86,7 +86,7 @@ That is the default list you get after signing in, on an earlier engine, judged 
 
 - **`saer check` is free, with no account.** It fails only on problems a change brings in. `init` adds it to a project.
 - **Say what is meant to be there.** `saer-ignore-next-line <rule>: <reason>` leaves a line out, in the scan, the check and the fixes.
-- **More real problems.** Buttons that appear only on hover and stay invisible to keyboard users, and form fields with no name, both free. Signed in, class strings typed out in several files.
+- **More real problems.** Buttons that Tailwind classes show only on hover, so keyboard users never see them, and form fields with no name, both free. Signed in, class strings typed out in several files.
 - Colour findings name the line, and a saved page on one long line no longer holds a scan up.
 - **A free [Claude Code plugin](https://github.com/Sammii-HK/saer-cli/blob/main/plugins/saer/README.md):** Claude checks its own interface changes before it says it is done.
 

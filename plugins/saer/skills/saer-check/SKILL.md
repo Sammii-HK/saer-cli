@@ -5,11 +5,13 @@ description: Check interface code you just changed for new design-token and acce
 
 # Check your own interface changes with Saer
 
-Saer compares the changed code with the main branch and reports only what the change brought in: spacing, corner and text sizes typed by hand where the project has a token, fields and buttons with no name, focus outlines that were removed, low contrast. Colours typed by hand that look like a token are listed apart, as possible matches.
+Saer compares the changed code with the main branch and reports only what the change brought in: spacing, corner and text sizes typed by hand where the project has a token, fields and buttons with no name, focus outlines that were removed, low contrast. A colour typed in a component that looks like a token is listed apart, as a possible match.
 
 ## When
 
-Run it once, after your interface changes are finished and before you tell the user you are done. Skip it when nothing visual changed.
+Run it after your interface changes are finished and before you tell the user you are done. Nothing has to be committed: new and uncommitted files count. Skip it when nothing visual changed.
+
+If the user asks about the whole project instead of a change, run `npx --no-install saer-cli scan`, which also lists older problems. Report what it found and fix only what the user asks for.
 
 ## How
 
@@ -20,13 +22,13 @@ Run it once, after your interface changes are finished and before you tell the u
    ```
 
 2. Read the exit code.
-   - **0**: nothing that has to be fixed. Read the output all the same: it can hold warnings and possible matches. If it holds none, say so in one line.
+   - **0**: no new problem fails the check. If the output lists warnings or possible matches, go to step 3. If it lists none, tell the user: "Saer found no new token or accessibility problems in this change." Do not make it stronger than that.
    - **1**: new problems. Go to step 3.
    - **2**: it could not run, so there is no result. Tell the user why, in its own words. Never report this as a pass.
 3. For each problem and warning, open the file at the line named and read the code around it. Fix it if the finding is right: use the token or component Saer names, and keep the way things look unless the finding is about contrast.
 4. A possible match means that the value looks like a token, not that it is wrong. Use the token only when it means the same thing in this place.
 5. If a finding is wrong or the value is meant to be there, leave the code alone and tell the user. Do not add an ignore comment, write a baseline or change Saer's settings unless the user asks: those hide problems from the whole team.
-6. Run the check once more, then report what you fixed and what is left. Do not repeat this more than twice.
+6. If you changed anything, run the check again. Run it three times at most in all, then report what you fixed and what is left.
 
 ## If Saer is not installed
 
@@ -34,4 +36,4 @@ The command stops and says the package is missing. Do not install it yourself. T
 
 ## What it does not tell you
 
-A clean result means Saer found nothing new. Colours typed into stylesheets, for example, are not reported. It does not mean that the interface is accessible or matches the design system everywhere, so do not claim that. Problems that were there before the change are left out on purpose. `npx --no-install saer-cli scan` lists those, if the user wants them.
+A clean result means Saer found nothing new. Colours typed into stylesheets, for example, are not reported, and neither are buttons that plain CSS shows only on hover. It does not mean that the interface is accessible or matches the design system everywhere, so do not claim that. Problems that were there before the change are left out on purpose.
