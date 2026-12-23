@@ -2,15 +2,34 @@
 
 What changed in each release of the Saer command line launcher, in plain language, newest first. The analysis engine has its own notes on saer.app.
 
+## 0.2.0-beta.15
+
+Saer runs on Linux. Everything that is free works there, and the pull request check runs on `ubuntu-latest`.
+
+### Added
+
+* Linux, on x64 and arm64 with glibc 2.28 or newer: Ubuntu 20.04, Debian 10, RHEL 8 and later. Everything free works there with no account: `saer scan`, `saer fix`, `saer check`, `saer init` and `saer ci`. npm installs only the package for your machine.
+* The same results as on a Mac: on our test projects the findings, the reports and the fixes match.
+* A clear answer where Saer does not run. On Alpine it names an image to use instead, on an older Linux it says which glibc it found, and on Windows it points to WSL 2.
+
+### Changed
+
+* `saer init --github` writes a workflow that runs on `ubuntu-latest`. A workflow that an earlier version wrote for a macOS runner keeps working, and Saer never replaces it.
+* The free check's GitHub Action accepts Linux runners, and its example runs on `ubuntu-latest`. Runners on Apple Silicon still work.
+* The engine in the platform package is `0.2.0-free.14`.
+
+### Known limits
+
+* On Linux the full scan, the agent tools and the Team check do not run yet. The Team check exits 2 there and says nothing was checked, so it can never look like a pass.
+* A report made on Linux still suggests `saer login`, which needs an Apple Silicon Mac for now.
+
 ## 0.2.0-beta.14
 
-A free check for pull requests and commits that fails only on what is new, and Linux.
+A free check for pull requests and commits that fails only on what is new.
 
 ### Added
 
 * `saer check` fails only when a change brings in a new design token or accessibility problem. Problems that were already there never fail it. It needs no account and no secret, and it is the same check signed in or out. `saer check --help` lists the options.
-* Linux, on x64 and arm64 with glibc 2.28 or newer: Ubuntu 20.04, Debian 10, RHEL 8 and later. Everything free works there with no account: `saer scan`, `saer fix`, `saer check`, `saer init` and `saer ci`. npm installs only the package for your machine.
-* A clear answer where Saer does not run. On Alpine it names an image to use instead, on an older Linux it says which glibc it found, and on Windows it points to WSL 2.
 * `saer init` adds the check to a project with no account: a script, and a baseline so that only new problems fail. `--github` adds a workflow and `--hook` a commit hook. It shows what it will write first and never replaces a file.
 * Ignore comments. `saer-ignore-next-line <rule>: <reason>` above a line, `saer-ignore` on it, or `saer-ignore-file` for a whole file. The scan, the check and the fixes all read them. A comment with no reason does nothing, and Saer says so. The report counts what was left out.
 * Controls a keyboard user cannot see: a button that appears only on hover, and stays invisible when someone tabs to it. It reads Tailwind classes for now, not plain stylesheets. The free scan and `saer check` both list it.
@@ -23,7 +42,6 @@ A free check for pull requests and commits that fails only on what is new, and L
 * `saer ci` with no account runs the free check. With an account, or in a job where `SAER_CI_TOKEN` is set, it is the team check as before, and never falls back to the free one.
 * `saer init` with no account no longer asks you to sign in. With an account it is the full setup, as before.
 * For `saer check`, and for `saer init` and `saer ci` with no account, exit code 2 means it could not run: no engine, another kind of computer, a failed download or an engine that stopped. In GitHub Actions the check also says so on the pull request.
-* The free check's GitHub Action and its example run on `ubuntu-latest`.
 
 ### Fixed
 
@@ -31,11 +49,6 @@ A free check for pull requests and commits that fails only on what is new, and L
 * Colour findings name each line. In a repository with several packages, every file is named from the top.
 * The report says plainly that the free scan does not check shadows.
 * Connecting a coding agent, or adding the commit hook, no longer fails on a very busy computer because git was slow to answer.
-
-### Known limits
-
-* On Linux the full scan, the agent tools and the Team check do not run yet. The Team check exits 2 there and says nothing was checked, so it can never look like a pass.
-* A report made on Linux still suggests `saer login`, which needs an Apple Silicon Mac for now.
 
 ## 0.2.0-beta.13
 

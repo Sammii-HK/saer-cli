@@ -82,13 +82,11 @@ See [plans](https://saer.app/pricing), or give your agent [the setup page](https
 
 That is the default list you get after signing in, on an earlier engine, judged by two AI models and not by people. The free scan is a wider list and was not part of the test. Saer also misses things, so an empty list is not a clean result. Read [the method and its limits](https://github.com/Sammii-HK/saer-cli/blob/main/docs/findings.md#how-accurate-is-it), or [report a wrong finding](https://github.com/Sammii-HK/saer-cli/blob/main/CONTRIBUTING.md#report-a-wrong-finding).
 
-## What's new in 0.2.0-beta.14
+## What's new in 0.2.0-beta.15
 
-- **`saer check` is free, with no account.** It fails only on problems a change brings in. `init` adds it to a project.
-- **Say what is meant to be there.** `saer-ignore-next-line <rule>: <reason>` leaves a line out, in the scan, the check and the fixes.
-- **More real problems.** Buttons that Tailwind classes show only on hover, so keyboard users never see them, and form fields with no name, both free. Signed in, class strings typed out in several files.
-- Colour findings name the line, and a saved page on one long line no longer holds a scan up.
-- **A free [Claude Code plugin](https://github.com/Sammii-HK/saer-cli/blob/main/plugins/saer/README.md):** Claude checks its own interface changes before it says it is done.
+- **Saer runs on Linux,** on x64 and arm64. The scan, the safe fixes and the pull request check are free there too, with no account.
+- **The pull request check runs on `ubuntu-latest`.** `npx saer-cli@latest init --github` writes the workflow, and the GitHub Action accepts Linux runners.
+- On Alpine, an older Linux or Windows, `saer` says what to use instead.
 
 Every release is in the [changelog](https://github.com/Sammii-HK/saer-cli/blob/main/packages/saer-cli/CHANGELOG.md).
 

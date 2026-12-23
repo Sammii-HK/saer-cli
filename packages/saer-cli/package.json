@@ -1,6 +1,6 @@
 {
   "name": "saer-cli",
-  "version": "0.2.0-beta.14",
+  "version": "0.2.0-beta.15",
   "mcpName": "io.github.Sammii-HK/saer",
   "description": "Catch design system drift in AI written code. Saer works out the tokens and components your code really uses, then checks what coding agents write against them: in the agent loop (MCP) and on pull requests.",
   "keywords": [
@@ -53,9 +53,9 @@
     "node": ">=18"
   },
   "optionalDependencies": {
-    "@lunar-computing/saer-darwin-arm64": "0.2.0-beta.14",
-    "@lunar-computing/saer-linux-arm64": "0.2.0-beta.14",
-    "@lunar-computing/saer-linux-x64": "0.2.0-beta.14"
+    "@lunar-computing/saer-darwin-arm64": "0.2.0-beta.15",
+    "@lunar-computing/saer-linux-arm64": "0.2.0-beta.15",
+    "@lunar-computing/saer-linux-x64": "0.2.0-beta.15"
   },
   "devDependencies": {
     "esbuild": "0.27.3",
