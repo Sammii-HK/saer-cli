@@ -141,7 +141,7 @@ function ignoreContext(project, file) {
   const git = ["/usr/bin/git", "/opt/homebrew/bin/git", "/usr/local/bin/git"].find((g) => fs.existsSync(g));
   if (!git) return null;
   const env = { PATH: "/usr/bin:/bin", HOME: os.homedir(), GIT_CONFIG_NOSYSTEM: "1", GIT_CONFIG_GLOBAL: os.devNull, GIT_TERMINAL_PROMPT: "0" };
-  const run = (args) => spawnSync(git, ["-c", "core.fsmonitor=false", "-c", "core.hooksPath=" + os.devNull, ...args], { cwd: project, env, encoding: "utf8", timeout: 3000, maxBuffer: 16384 });
+  const run = (args) => spawnSync(git, ["-c", "core.fsmonitor=false", "-c", "core.hooksPath=" + os.devNull, ...args], { cwd: project, env, encoding: "utf8", timeout: 30000, maxBuffer: 16384 });
   const top = run(["rev-parse", "--show-toplevel"]);
   const common = run(["rev-parse", "--git-common-dir"]);
   if (top.status !== 0 || common.status !== 0) return null;
@@ -403,7 +403,7 @@ function hookState(dir) {
   const env = { ...process.env, GIT_TERMINAL_PROMPT: "0" };
   for (const k of ["GIT_DIR", "GIT_WORK_TREE", "GIT_COMMON_DIR", "GIT_INDEX_FILE"]) delete env[k];
   const run = (args) => {
-    const r = spawnSync("git", ["-c", "core.fsmonitor=false", ...args], { cwd: project, env, encoding: "utf8", timeout: 10000 });
+    const r = spawnSync("git", ["-c", "core.fsmonitor=false", ...args], { cwd: project, env, encoding: "utf8", timeout: 30000 });
     if (r.status !== 0) throw new Error("Run this inside a git repository. Nothing was changed.");
     return r.stdout.replace(/\n$/, "");
   };
