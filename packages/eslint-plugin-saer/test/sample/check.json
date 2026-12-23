@@ -1,0 +1,227 @@
+{
+ "compared": {
+  "baseline": false,
+  "how": "everything",
+  "name": "nothing: every finding counts"
+ },
+ "counts": {
+  "changedFiles": 0,
+  "filesNotNeeded": 0,
+  "filesRead": 9,
+  "ignored": 0,
+  "known": 0,
+  "new": 7,
+  "possibleMatches": 2,
+  "staleBaselineEntries": 0,
+  "warnings": 4
+ },
+ "error": null,
+ "exitCode": 1,
+ "ignored": [],
+ "ignoredWithoutReason": [],
+ "known": [],
+ "notChecked": [],
+ "possibleMatches": [
+  {
+   "endLine": 17,
+   "file": "src/features/booking/BookingForm.tsx",
+   "fingerprint": "f91aded405837f21333c",
+   "fix": "Use danger.",
+   "label": "Colour written by hand",
+   "line": 17,
+   "message": "#c0362c is written by hand, and danger already holds it.",
+   "rule": "colour.exact_drift",
+   "saerFixMayRepair": true,
+   "severity": "medium",
+   "tokens": [
+    "danger"
+   ],
+   "value": "#c0362c"
+  },
+  {
+   "endLine": 14,
+   "file": "src/features/booking/Summary.tsx",
+   "fingerprint": "ad3ca872f78f9398a227",
+   "fix": "Use brand, or add #5c4cd8 as a token if the difference is meant.",
+   "label": "Colour close to a token",
+   "line": 14,
+   "message": "#5c4cd8 is written by hand, and it is close to brand.",
+   "rule": "colour.near_match_drift",
+   "saerFixMayRepair": false,
+   "severity": "low",
+   "tokens": [
+    "brand"
+   ],
+   "value": "#5c4cd8"
+  }
+ ],
+ "problems": [
+  {
+   "endLine": 9,
+   "file": "src/features/booking/Summary.tsx",
+   "fingerprint": "a6fb9ade23025c042e33",
+   "fix": "Add aria-label, or a visually hidden text child.",
+   "label": "No accessible name",
+   "line": 9,
+   "message": "<button> holds only an icon and has no accessible name, so a screen reader announces nothing.",
+   "rule": "a11y.name_missing/icon_only",
+   "saerFixMayRepair": false,
+   "severity": "high",
+   "tokens": [],
+   "value": "<button>"
+  },
+  {
+   "endLine": 9,
+   "file": "src/features/booking/BookingForm.tsx",
+   "fingerprint": "0b81e91a168b354cabc8",
+   "fix": "Tie it to its field with for and id, or wrap the field in it.",
+   "label": "Label not tied to a field",
+   "line": 9,
+   "message": "<label> names nothing: it has no for attribute and holds no control.",
+   "rule": "a11y.name_missing/label_unassociated",
+   "saerFixMayRepair": true,
+   "severity": "high",
+   "tokens": [],
+   "value": "<label>"
+  },
+  {
+   "endLine": 13,
+   "file": "src/features/booking/BookingForm.tsx",
+   "fingerprint": "0b81e91a168b354cabc8",
+   "fix": "Tie it to its field with for and id, or wrap the field in it.",
+   "label": "Label not tied to a field",
+   "line": 13,
+   "message": "<label> names nothing: it has no for attribute and holds no control.",
+   "rule": "a11y.name_missing/label_unassociated",
+   "saerFixMayRepair": true,
+   "severity": "high",
+   "tokens": [],
+   "value": "<label>"
+  },
+  {
+   "endLine": 6,
+   "file": "src/features/booking/BookingForm.tsx",
+   "fingerprint": "ed8c5f74723b7762353c",
+   "fix": "Use rounded-lg.",
+   "label": "Radius written by hand",
+   "line": 6,
+   "message": "14px is written by hand, and rounded-lg already holds it.",
+   "rule": "radius.exact_drift",
+   "saerFixMayRepair": true,
+   "severity": "medium",
+   "tokens": [
+    "rounded-lg"
+   ],
+   "value": "14px"
+  },
+  {
+   "endLine": 3,
+   "file": "src/features/classes/ClassCard.tsx",
+   "fingerprint": "ed8c5f74723b7762353c",
+   "fix": "Use rounded-lg.",
+   "label": "Radius written by hand",
+   "line": 3,
+   "message": "14px is written by hand, and rounded-lg already holds it.",
+   "rule": "radius.exact_drift",
+   "saerFixMayRepair": true,
+   "severity": "medium",
+   "tokens": [
+    "rounded-lg"
+   ],
+   "value": "14px"
+  },
+  {
+   "endLine": 6,
+   "file": "src/features/booking/BookingForm.tsx",
+   "fingerprint": "6cac30d9e0bd6c6652be",
+   "fix": "Use gap-5.",
+   "label": "Spacing written by hand",
+   "line": 6,
+   "message": "20px is written by hand, and gap-5 already holds it.",
+   "rule": "spacing.exact_drift",
+   "saerFixMayRepair": true,
+   "severity": "medium",
+   "tokens": [
+    "gap-5"
+   ],
+   "value": "20px"
+  },
+  {
+   "endLine": 6,
+   "file": "src/features/booking/BookingForm.tsx",
+   "fingerprint": "b9b5c911643786d12443",
+   "fix": "Use p-6.",
+   "label": "Spacing written by hand",
+   "line": 6,
+   "message": "24px is written by hand, and p-6 already holds it.",
+   "rule": "spacing.exact_drift",
+   "saerFixMayRepair": true,
+   "severity": "medium",
+   "tokens": [
+    "p-6"
+   ],
+   "value": "24px"
+  }
+ ],
+ "saerVersion": "0.2.0-free.13",
+ "schema": "saer-check/1",
+ "status": "failed",
+ "warnings": [
+  {
+   "endLine": 16,
+   "file": "src/features/booking/Summary.tsx",
+   "fingerprint": "4ec6d4c0a879edf84a62",
+   "fix": "Use a darker text colour or a lighter background until the ratio passes.",
+   "label": "Contrast below WCAG AA",
+   "line": 16,
+   "message": "text-[#a3a3ad] on bg-surface has a contrast ratio of 2.50:1, below the 4.5:1 WCAG 2.2 AA asks for.",
+   "rule": "a11y.contrast",
+   "saerFixMayRepair": false,
+   "severity": "high",
+   "tokens": [],
+   "value": "text-[#a3a3ad] on bg-surface"
+  },
+  {
+   "endLine": 10,
+   "file": "src/features/booking/BookingForm.tsx",
+   "fingerprint": "cc6b76d8339d8c5da93f",
+   "fix": "Add a visible focus style, such as a focus-visible ring or outline.",
+   "label": "No visible focus style",
+   "line": 10,
+   "message": "<input> loses its focus indicator (outline-none) and nothing shows focus in its place.",
+   "rule": "a11y.focus_not_visible",
+   "saerFixMayRepair": true,
+   "severity": "high",
+   "tokens": [],
+   "value": "<input>"
+  },
+  {
+   "endLine": 4,
+   "file": "src/features/classes/ClassCard.tsx",
+   "fingerprint": "a362f19e4ac55f875976",
+   "fix": "Add alt text that says what the image shows, or alt=\"\" if it is decoration.",
+   "label": "Image with no alt attribute",
+   "line": 4,
+   "message": "<img> has no alt attribute, so a screen reader reads the file name or nothing.",
+   "rule": "a11y.name_missing/img_alt",
+   "saerFixMayRepair": false,
+   "severity": "high",
+   "tokens": [],
+   "value": "<img>"
+  },
+  {
+   "endLine": 19,
+   "file": "src/styles/globals.css",
+   "fingerprint": "92224dca6c256aeba255",
+   "fix": "Add a prefers-reduced-motion rule, or motion-reduce variants.",
+   "label": "Motion with no reduced-motion fallback",
+   "line": 19,
+   "message": "This moves, and there is no fallback for people who ask their system for less motion.",
+   "rule": "a11y.motion_without_reduced_motion",
+   "saerFixMayRepair": true,
+   "severity": "low",
+   "tokens": [],
+   "value": "an element"
+  }
+ ]
+}

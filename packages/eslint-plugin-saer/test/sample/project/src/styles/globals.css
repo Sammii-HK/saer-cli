@@ -1,0 +1,31 @@
+@import "tailwindcss";
+
+@theme {
+  --color-brand: #5b4bd6;
+  --color-brand-strong: #4636b8;
+  --color-canvas: #f5f5f8;
+  --color-surface: #ffffff;
+  --color-ink: #1b1b1f;
+  --color-ink-muted: #5c5c68;
+  --color-danger: #c0362c;
+  --color-line: #d9d9e2;
+  --radius-md: 8px;
+  --radius-lg: 14px;
+  --spacing-5: 1.25rem;
+  --spacing-6: 1.5rem;
+}
+
+.notice {
+  animation: notice-in 240ms ease-out;
+}
+
+@keyframes notice-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
