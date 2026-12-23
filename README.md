@@ -144,7 +144,7 @@ That is the default list you get after signing in, on an earlier engine, judged 
 
 - **Saer runs on Linux,** on x64 and arm64. The scan, the safe fixes and the pull request check are free there too, with no account.
 - **The pull request check runs on `ubuntu-latest`.** `npx saer-cli@latest init --github` writes the workflow, and the GitHub Action accepts Linux runners.
-- **Four more accessibility checks, free.** They find error and status messages a screen reader is never told about, pop-ups that are not announced as pop-ups, text whose colour is too close to its own background, and buttons and links with no name in any of their versions.
+- **Four more accessibility checks, free.** They find error messages a screen reader is never told about, pop-ups that are not announced as pop-ups, text whose colour is too close to its own background, and buttons and links with no name, or a name that is hidden on small screens.
 - On Alpine, an older Linux or Windows, `saer` says what to use instead.
 
 Every release is in the [changelog](packages/saer-cli/CHANGELOG.md).

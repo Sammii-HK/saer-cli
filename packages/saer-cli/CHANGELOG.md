@@ -12,10 +12,10 @@ Saer runs on Linux. Everything that is free works there, and the pull request ch
 * The same results as on a Mac: on our test projects the findings, the reports and the fixes match.
 * A clear answer where Saer does not run. On Alpine it names an image to use instead, on an older Linux it says which glibc it found, and on Windows it points to WSL 2.
 * Four new accessibility checks, free too:
-  * error and status messages a screen reader is never told about;
+  * error messages a screen reader is never told about;
   * pop-ups that are not announced as pop-ups;
-  * text whose colour is too close to its own background, now also in Vue, Svelte and Astro files and in the classes handed to a component;
-  * buttons and links with no name in any of their versions, such as one icon when a menu is open and another when it is closed.
+  * text whose colour is too close to its own background, now also in Vue, Svelte and Astro files and in the classes handed to a component. In `saer check` a new one is a warning and does not fail the check;
+  * buttons and links with no name, or a name that is hidden on small screens.
 
 ### Changed
 
