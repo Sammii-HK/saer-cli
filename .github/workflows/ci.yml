@@ -26,6 +26,11 @@ jobs:
           npm install --no-audit --no-fund
           npm test
           node --test test/npm-install.test.cjs
+      - name: ESLint plugin tests
+        working-directory: packages/eslint-plugin-saer
+        run: |
+          npm install --no-package-lock --no-audit --no-fund
+          npm test
       - name: Action tests
         run: |
           node --test action/test/action.test.cjs
