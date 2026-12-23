@@ -55,7 +55,7 @@ try {
 if (smolVersion !== "1.9.1") fail("smol-toml 1.9.1 is not installed: run npm install in packages/saer-cli");
 
 const launcherVersion = JSON.parse(fs.readFileSync(path.join(pkgDir, "package.json"), "utf8")).version;
-const work = fs.mkdtempSync(path.join(process.env.TMPDIR || os.tmpdir(), "saer-launcher-build-"));
+const work = fs.realpathSync(fs.mkdtempSync(path.join(process.env.TMPDIR || os.tmpdir(), "saer-launcher-build-")));
 try {
   const src = path.join(pkgDir, "src");
   fs.mkdirSync(path.join(work, "installer"), { recursive: true });
@@ -80,9 +80,12 @@ try {
   const guard = `if (Number(process.versions.node.split(".")[0]) < 18) { console.error("saer: Saer needs Node 18 or newer, and this is Node " + process.versions.node + ". Get a newer one from https://nodejs.org, then run the same command again."); process.exit(["check", "ci"].includes(process.argv[2]) ? 2 : 1); }`;
   const banner = `#!/usr/bin/env node\n/* saer-cli: the Saer launcher. MIT licence, see the package's LICENSE file.\n   Bundled smol-toml 1.9.1 (BSD-3-Clause):\n${licence.replace(/\*\//g, "* /")}\n*/\n${guard}`;
   fs.mkdirSync(path.dirname(outFile), { recursive: true });
-  execFileSync(esbuild, [path.join(work, "installer/bootstrap.cjs"), "--bundle", "--platform=node", "--format=cjs", "--target=node12",
-    "--legal-comments=none", "--log-level=warning", `--define:__SAER_LAUNCHER_VERSION__=${JSON.stringify(launcherVersion)}`, `--alias:smol-toml=${path.join(smol, "dist/index.cjs")}`, `--banner:js=${banner}`, `--outfile=${outFile}`],
-  { stdio: "inherit" });
+  // Everything is read from `work`, by names relative to it, so the same sources give the same bytes in any folder on any machine.
+  fs.cpSync(path.join(smol, "dist"), path.join(work, "smol-toml"), { recursive: true });
+  execFileSync(path.resolve(esbuild), ["installer/bootstrap.cjs", "--bundle", "--platform=node", "--format=cjs", "--target=node12",
+    "--legal-comments=none", "--log-level=warning", `--define:__SAER_LAUNCHER_VERSION__=${JSON.stringify(launcherVersion)}`, `--alias:smol-toml=./smol-toml/index.cjs`, `--banner:js=${banner}`, `--outfile=${outFile}`],
+  { stdio: "inherit", cwd: work });
+  if (fs.readFileSync(outFile, "utf8").includes(path.basename(work))) fail("the bundle names the folder it was built in");
   fs.chmodSync(outFile, 0o755);
   execFileSync(process.execPath, ["-e", "require(process.argv[1])", outFile], { stdio: "inherit" }); // loads without running main
   const bytes = fs.readFileSync(outFile);
