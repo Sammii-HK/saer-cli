@@ -57,7 +57,7 @@ async function world({ launcher, tamper, node = process.execPath, freeFiles, ful
   const proj = path.join(dir, "proj");
   fs.mkdirSync(home);
   fs.mkdirSync(proj);
-  const server = await standIn.start({ ...packages({ freeFiles, fullStub, freeVersion }), freeVersion, fullVersion: FULL_VERSION, sessions: [SESSION], tamper });
+  const server = await standIn.start({ ...packages({ freeFiles, fullStub, freeVersion }), fullStub: fullStub || FULL_STUB, freeVersion, fullVersion: FULL_VERSION, sessions: [SESSION], tamper });
   const env = (extra = {}) => ({
     HOME: home, PATH: `${path.dirname(node)}:/usr/bin:/bin`, SHELL: "/bin/zsh", TMPDIR: dir, LANG: "en_GB.UTF-8",
     SAER_DEV_AUTH_URL: server.url, SAER_DEV_ACCESS_PUBLIC_KEY: server.publicKeyPem, ...extra,

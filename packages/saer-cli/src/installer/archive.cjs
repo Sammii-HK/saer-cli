@@ -59,6 +59,19 @@ function unpack(tgz, dest, { free = false } = {}) {
   return sums;
 }
 
+/** The package.json inside a gzip tar whose SHA-256 has been checked, read without unpacking anything; null when there is none. */
+function packageJson(tgz) {
+  const tar = zlib.gunzipSync(tgz, { maxOutputLength: MAX_BYTES });
+  for (let at = 0; at + 512 <= tar.length;) {
+    const field = (a, b) => tar.subarray(at + a, at + b).toString("utf8").replace(/\0.*$/s, "");
+    const size = parseInt(field(124, 136).trim() || "0", 8);
+    if (!field(0, 100) || !Number.isSafeInteger(size)) break;
+    if (field(0, 100) === "package/package.json" && !field(345, 500)) return JSON.parse(tar.subarray(at + 512, at + 512 + size).toString("utf8"));
+    at += 512 + Math.ceil(size / 512) * 512;
+  }
+  return null;
+}
+
 /** Verifies every file of an installed release against its checksums; returns the path to `entry`, or null. */
 function verifiedRelease(home, pointer, releasesDir, pattern, required, entry) {
   try {
@@ -99,4 +112,4 @@ function switchRelease(bytes, { home, id, releasesDir, pointer, free, check, pri
   }
 }
 
-module.exports = { unpack, verifiedRelease, switchRelease, MAX_BYTES, sha256 };
+module.exports = { unpack, packageJson, verifiedRelease, switchRelease, MAX_BYTES, sha256 };

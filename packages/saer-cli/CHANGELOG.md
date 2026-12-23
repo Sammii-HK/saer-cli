@@ -18,17 +18,23 @@ This is the first release without the beta label.
   * pop-ups that are not announced as pop-ups;
   * text whose colour is too close to its own background, now also in Vue, Svelte and Astro files and in the classes handed to a component. In `saer check` a new one is a warning and does not fail the check;
   * buttons and links with no name, or a name that is hidden on small screens.
+* Repositories with several apps. A scan from the top now reads every front-end app, each against its own design tokens, and gives one screen and one report. Every file is named from the top. A folder it does not read is named, with the command to scan it.
 
 ### Changed
 
+* In a repository with several apps, `saer check` compares each changed file with the tokens of the app it belongs to, and a shared file with every app that uses it. A changed file in a folder the check does not read is listed, and is not counted as checked.
 * `saer init --github` writes a workflow that runs on `ubuntu-latest`. A workflow that an earlier version wrote for a macOS runner keeps working, and Saer never replaces it.
 * The free check's GitHub Action accepts Linux runners, and its example runs on `ubuntu-latest`. Runners on Apple Silicon still work.
-* The engine in the platform package is `0.2.0-free.14`.
+* The engine in the platform package is `0.2.0-free.15`.
+
+### Fixed
+
+* A project whose tokens are only spacing, corner radius or text sizes is no longer told that no design tokens were found.
+* On Linux nothing suggests signing in or the agent tools as if they worked there. Saer says once that they need an Apple Silicon Mac for now.
 
 ### Known limits
 
 * On Linux the full scan, the agent tools and the Team check do not run yet. The Team check exits 2 there and says nothing was checked, so it can never look like a pass.
-* A report made on Linux still suggests `saer login`, which needs an Apple Silicon Mac for now.
 
 ## 0.2.0-beta.14
 

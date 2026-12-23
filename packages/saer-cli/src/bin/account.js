@@ -38,6 +38,7 @@ const FREE_PLAN_LINE = "Free plan: full local scans and reports. Agent tools, CI
 const REFUSAL_REASONS = {
   sign_in_required: "Your sign-in has expired or was disconnected. Run saer login.",
   premium_access_required: "Your premium access has ended or was revoked. Review it at saer.app/beta.",
+  access_revoked: "This account's access to Saer has been withdrawn. See saer.app/beta.",
 };
 
 function origin() {
@@ -170,6 +171,8 @@ async function login({ noBrowser = false, log = console.log } = {}) {
       log(check.data.plan === "free" ? `Already signed in. ${FREE_PLAN_LINE}` : `Already signed in. Premium access ends ${String(check.data.expiresAt).slice(0, 10)}.`);
       return;
     }
+    // signing in again would not change it
+    if (check.data.error === "access_revoked") throw Object.assign(new Error(REFUSAL_REASONS.access_revoked), { code: "access_revoked" });
   }
   if (process.env.SAER_CI_TOKEN !== undefined) {
     throw new Error("CI access was refused. Check the runner key, expiry and project access. Browser sign-in is not used in CI.");

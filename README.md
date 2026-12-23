@@ -145,6 +145,7 @@ That is the default list you get after signing in, on an earlier engine, judged 
 This is the first release without the beta label. The free scan, the safe fixes and the pull request check are the stable part. What needs an account is still early access, and checkout is closed.
 
 - **Saer runs on Linux,** on x64 and arm64. The scan, the safe fixes and the pull request check are free there too, with no account.
+- **Repositories with several apps.** A scan from the top reads every front-end app, each against its own design tokens, in one report.
 - **The pull request check runs on `ubuntu-latest`.** `npx saer-cli@latest init --github` writes the workflow, and the GitHub Action accepts Linux runners.
 - **Four more accessibility checks, free.** They find error messages a screen reader is never told about, pop-ups that are not announced as pop-ups, text whose colour is too close to its own background, and buttons and links with no name, or a name that is hidden on small screens.
 - On Alpine, an older Linux or Windows, `saer` says what to use instead.

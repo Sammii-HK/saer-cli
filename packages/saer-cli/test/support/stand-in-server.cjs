@@ -5,7 +5,9 @@
 // and records every request (never a credential) so the tests can say exactly what the launcher called.
 "use strict";
 const http = require("http");
-const { createHash, generateKeyPairSync, sign, randomBytes } = require("crypto");
+const { createHash, createHmac, generateKeyPairSync, sign, randomBytes } = require("crypto");
+const { hkdf } = require("../../src/installer/gated.cjs");
+const { tgz } = require("./tgz.cjs");
 
 const sha = (b) => createHash("sha256").update(b).digest("hex");
 
@@ -24,6 +26,18 @@ async function start(options) {
     const raw = Buffer.from(JSON.stringify(obj));
     const sig = sign(null, tamper ? Buffer.from("not what was signed") : raw, privateKey);
     return `${prefix}.${raw.toString("base64url")}.${sig.toString("base64url")}`;
+  };
+  // The licence service: its own key pair, one data key for this server's one account.
+  const gate = generateKeyPairSync("ed25519"), dk = randomBytes(32);
+  const gateToken = (prefix, obj) => { const raw = Buffer.from(JSON.stringify(obj)); return `${prefix}.${raw.toString("base64url")}.${sign(null, raw, gate.privateKey).toString("base64url")}`; };
+  const licenceFor = (version) => gateToken("SAERLIC1", { v: 1, kid: "t1", aud: "saer-gate", acct: "acct-1", bundle: version, dk: dk.toString("base64url"), iat: now(), refresh: now() + 86400, exp: now() + 7 * 86400 });
+  const sealed = (version) => {
+    const hmac = (key, ...parts) => parts.reduce((h, p) => h.update(p), createHmac("sha256", key)).digest();
+    const hdr = JSON.stringify({ bundle: version }), aad = Buffer.from(hdr), nonce = randomBytes(16), plain = Buffer.from("{}"), at = Buffer.alloc(8), len = Buffer.alloc(4);
+    len.writeUInt32BE(aad.length);
+    const pad = hmac(hkdf(dk, "saerbox1", "enc"), nonce, at), ct = Buffer.from(plain.map((b, i) => b ^ pad[i]));
+    const tag = hmac(hkdf(dk, "saerbox1", "mac"), "saerbox1", len, aad, nonce, ct);
+    return Buffer.from(JSON.stringify({ v: 1, fmt: "saerbox1", hdr, n: nonce.toString("base64url"), ct: ct.toString("base64url"), tag: tag.toString("base64url") }));
   };
   const reply = (res, status, obj) => {
     const body = Buffer.from(JSON.stringify(obj));
@@ -63,6 +77,7 @@ async function start(options) {
       }
       if (p === "/api/install/manifest") {
         if (!known) return reply(res, 401, { error: "sign_in_required" });
+        if (options.fullRefusal) return reply(res, 403, { error: options.fullRefusal });
         const bytes = Buffer.from(options.fullTgz);
         return reply(res, 200, { manifest: signed("SAERPKG1", { aud: "saer-installer", nonce: body.nonce, proof: sha(bearer), platform: body.platform,
           version: options.fullVersion, sha256: sha(bytes), size: bytes.length, rangeSize: RANGE, iat: now(), exp: now() + 600 }) });
@@ -71,6 +86,16 @@ async function start(options) {
         if (!known) return reply(res, 401, { error: "sign_in_required" });
         const bytes = Buffer.from(options.fullTgz);
         return ranged(req, res, options.tamper === "full-bytes" ? tamperedBytes(bytes) : bytes);
+      }
+      if (p === "/api/install/gated/manifest" || p === "/api/install/gated/licence") {
+        if (options.licences === "off") return reply(res, 503, { error: "gated_delivery_not_ready" });
+        if (options.licences) return reply(res, options.licences === "rate_limited" ? 429 : 403, { error: options.licences });
+        if (!known) return reply(res, 401, { error: "sign_in_required" });
+        const bytes = Buffer.from(options.fullTgz), version = options.fullVersion, licence = licenceFor(version);
+        if (p.endsWith("/licence")) return reply(res, 200, { licence });
+        const overlay = sealed(version);
+        return reply(res, 200, { licence, overlay: overlay.toString("base64url"), manifest: gateToken("SAERGATE1", { v: 1, kid: "t1", aud: "saer-gate", nonce: body.nonce, proof: sha(bearer), platform: body.platform,
+          acct: "acct-1", bundle: { version, sha256: sha(bytes), size: bytes.length }, overlay: { sha256: sha(overlay), size: overlay.length, fmt: "saerbox1" }, iat: now(), exp: now() + 300 }) });
       }
       if (p === "/api/access/authorize") {
         if (options.access === "hang-up") return req.socket.destroy();
@@ -96,6 +121,17 @@ async function start(options) {
     requests,
     /** What the access check answers from now on: null (granted), a refusal code, "outage" or "hang-up". */
     setAccess: (answer) => { options.access = answer; },
+    gateKeys: { t1: gate.publicKey.export({ type: "spki", format: "pem" }) },
+    /** What the licence service answers: null (issues them), "off" (a site without it) or a refusal code. */
+    setLicences: (answer) => { options.licences = answer; },
+    /** Refuses the full engine with this code; null serves it. */
+    refuseFull: (code) => { options.fullRefusal = code; },
+    /** Serves another full engine from now on: one that needs a licence (`gateKeys`), or the package a previous call returned. */
+    serveFull: ({ gateKeys, fullTgz }) => {
+      const before = { fullTgz: options.fullTgz };
+      options.fullTgz = fullTgz || tgz({ "package.json": [JSON.stringify({ name: "saer-cli", version: options.fullVersion, saerGate: 1, saerGateKeys: gateKeys }), 0o644], "bin/saer.js": [options.fullStub, 0o755], "engine-bin/saer-engine": ["#!/bin/sh\nexit 0\n# needs a licence\n", 0o755] });
+      return before;
+    },
     paths: () => requests.map((r) => r.path),
     close: () => new Promise((resolve) => { server.closeAllConnections?.(); server.close(resolve); }),
   };

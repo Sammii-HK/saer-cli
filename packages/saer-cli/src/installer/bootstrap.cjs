@@ -31,6 +31,7 @@ const cloud = require("./cloud.cjs");
 const usage = require("./usage.cjs");
 const telemetry = require("./telemetry.cjs");
 const commands = require("./commands.cjs");
+const gated = require("./gated.cjs");
 const platform = require("./platform.cjs");
 const { NPM_MODE } = require("./mode.cjs");
 const { say } = commands;
@@ -110,7 +111,8 @@ async function installFree(options = {}) {
 /** Signs in if needed, then installs or updates the full package (and the launcher the manifest names). */
 async function install() {
   requirePlatform();
-  await account.login();
+  try { await account.login(); }
+  catch (error) { if (error.code === "access_revoked") gated.removeLocalLicence(); throw error; }
   const token = account.readSession()?.token;
   if (!token) throw new Error("Run saer login to connect your account");
   const nonce = randomBytes(24).toString("base64url");
@@ -119,30 +121,74 @@ async function install() {
   try {
     r = await fetch(account.origin() + "/api/install/manifest", {
       method: "POST", redirect: "error", signal: AbortSignal.timeout(30000),
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` }, body: JSON.stringify({ nonce, platform: "darwin-arm64" }),
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` }, // gate: this launcher can fetch a licence for an engine that needs one (gated.cjs). A site that has no such engine ignores it.
+      body: JSON.stringify({ nonce, platform: "darwin-arm64", gate: 1 }),
     });
   } catch {
     throw new Error("Could not reach the package service. Check your connection and run saer update again. Your installation has not changed");
   }
-  if (!r.ok) throw new Error("Package access is not ready. Check your terms and your access at saer.app/beta");
+  if (!r.ok) {
+    let refusal = null;
+    try { refusal = (await r.json()).error; } catch { /* the plain message below */ }
+    if (refusal === "access_revoked") throw new Error("This account's access to Saer has been withdrawn. See saer.app/beta.");
+    if (refusal === "gated_delivery_paused") throw new Error("Saer is briefly not handing out engines. Your installation has not changed; try saer update later.");
+    throw new Error("Package access is not ready. Check your terms and your access at saer.app/beta");
+  }
   const m = checkManifest(JSON.parse((await body(r, 16384)).toString("utf8")).manifest, nonce, token);
   const id = `${m.version}-${m.sha256}`;
   if (installed() && JSON.parse(fs.readFileSync(path.join(home(), "current.json"), "utf8")).release === id) {
     await refreshLauncher(m);
+    await syncLicence(token);
     console.log(`Saer ${m.version} is already up to date.`);
     return;
   }
   console.log(`Installing Saer ${m.version}...`);
   const bytes = await download(m, token, { progress: (line) => console.log(line) });
   if (bytes.length !== m.size || archive.sha256(bytes) !== m.sha256) throw new Error("Package integrity check failed. Nothing was installed");
+  // An engine that needs a licence gets it first: if that fails, the engine already here stays and keeps working.
+  const ring = gated.ringOf(archive.packageJson(bytes));
+  const licence = ring ? available(await gated.prepare({ token, bundle: { version: m.version, sha256: m.sha256 }, ring })) : null;
   archive.switchRelease(bytes, {
     home: home(), id, releasesDir: "releases", pointer: "current.json", free: false, privateDirectory,
     check: (pkg) => {
       if (pkg.name !== "saer-cli" || pkg.version !== m.version) throw new Error("Package identity does not match its signed manifest");
     },
   });
+  if (licence) licence.write();
   await refreshLauncher(m);
   console.log(say("Saer installed. Run saer scan --full in your project."));
+}
+
+function available(licence) {
+  if (licence.status === "unavailable") throw new Error("Saer's licence service is not available just now. Your installation has not changed; run saer update again later. The free scan and saer fix work without it.");
+  return licence;
+}
+
+/** The installed full engine's release and licence keys, from its own package.json. Null for an engine that needs no licence: two small
+ * files are read, nothing is asked of the site and nothing is written. */
+function licensed() {
+  let release;
+  try { release = JSON.parse(fs.readFileSync(path.join(home(), "current.json"), "utf8")).release; } catch { return null; }
+  if (typeof release !== "string" || !/^[a-zA-Z0-9.-]+-[a-f0-9]{64}$/.test(release)) return null;
+  const ring = gated.installedRing(path.join(home(), "releases", release, "package/bin/saer.js"));
+  return ring && { ring, bundle: { version: release.slice(0, -65), sha256: release.slice(-64) } };
+}
+
+/** For an engine that needs a licence: renews one that is due, or fetches the licence and its data when they are not here. */
+async function syncLicence(token) {
+  const need = licensed();
+  if (!need || !token || !installed()) return;
+  if ((await gated.refresh({ token, ...need })) === "missing") available(await gated.prepare({ token, ...need })).write();
+}
+
+/** Before the full engine runs. Returns what went wrong in one sentence, or null; it never stops a command, because the engine refuses by itself. */
+async function renewLicence() {
+  try {
+    await syncLicence(account.readSession()?.token);
+    return null;
+  } catch (error) {
+    return error.message;
+  }
 }
 
 /** `saer self-install` (run by https://saer.app/install): the launcher, the shim, PATH, then the free engine. */
@@ -287,7 +333,11 @@ async function editionFor(what) {
     return { edition: "free", reason: "full-engine-missing", note: `The full engine is missing or its files changed, so ${what === "scan" ? "this is the free scan" : "this is the free engine's fix"}. Run saer login to install the full engine again.` };
   }
   const access = await account.fullAccess();
-  if (access.state === "granted") return { edition: "full" };
+  if (access.state === "granted") {
+    const problem = await renewLicence(), need = licensed();
+    if (!need || gated.holds(need.ring, need.bundle.version)) return { edition: "full" };
+    return { edition: "free", reason: "licence-unavailable", note: `${problem || "The full engine's licence on this machine could not be used. Run saer update."} This is the free ${what}.` };
+  }
   if (access.state === "unchecked") return { edition: "free", reason: "access-unchecked", note: UNCHECKED(what) };
   const why = process.env.SAER_CI_TOKEN !== undefined ? ["The runner key in SAER_CI_TOKEN was refused", "Create a new one with saer ci connect."]
     : access.reason === "sign_in_required" ? ["Your sign-in has ended", "saer login brings the full one back."]
@@ -455,7 +505,8 @@ async function main(args) {
   if (args[0] === "agent") return require("./agent.cjs").agent(args.slice(1), { launcher: __filename, installed });
   if (args[0] === "cloud") return cloud.cloud(args.slice(1));
   if (args[0] === "ci") {
-    const full = installed();
+    const full = installed(), problem = full && (await renewLicence());
+    if (problem) console.error(`saer: ${say(problem)}`);
     process.exitCode = await require("./workflow.cjs").ci(__filename, args.slice(1), { packageLauncher: full });
     return;
   }
@@ -496,7 +547,10 @@ async function main(args) {
     }
     if (pick.edition === "free") return runFree(args, split, pick);
   }
-  if (args[0] === "logout") return account.logout();
+  if (args[0] === "logout") {
+    await account.logout();
+    return gated.removeLocalLicence();
+  }
   if (args[0] === "whoami") return account.status();
   const full = installed();
   if (!full) {
@@ -504,6 +558,8 @@ async function main(args) {
     throw new Error("Saer is not installed or its files changed. Run saer login to install a verified package");
   }
   if (args.length === 1 && args[0] === "--version" && typeof __SAER_LAUNCHER_VERSION__ === "string") return printVersions(full);
+  const lapsed = await renewLicence();
+  if (lapsed) console.error(`saer: ${say(lapsed)}`);
   if (args[0] === "mcp") {
     process.exitCode = await cloud.mcp(full, args);
     return;
