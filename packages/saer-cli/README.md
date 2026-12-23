@@ -86,6 +86,7 @@ That is the default list you get after signing in, on an earlier engine, judged 
 
 - **Saer runs on Linux,** on x64 and arm64. The scan, the safe fixes and the pull request check are free there too, with no account.
 - **The pull request check runs on `ubuntu-latest`.** `npx saer-cli@latest init --github` writes the workflow, and the GitHub Action accepts Linux runners.
+- **One more accessibility check, free.** It finds a selected button, tab or page link that only its styling shows, so a screen reader does not say it.
 - On Alpine, an older Linux or Windows, `saer` says what to use instead.
 
 Every release is in the [changelog](https://github.com/Sammii-HK/saer-cli/blob/main/packages/saer-cli/CHANGELOG.md).
