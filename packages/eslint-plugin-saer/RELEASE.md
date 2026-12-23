@@ -26,7 +26,7 @@ HOME="$PWD/home" npx --no-install saer-cli check --all
 
 You should see one warning about the image, and no message about an older engine.
 
-If beta.14 adds another kind of computer, change "Macs with Apple Silicon" in README.md before you go on. The plugin itself needs no change: it repeats what `saer-cli` says.
+Beta.15 adds Linux, and README.md says so. That text reaches npm only with a new version of the plugin. The plugin itself needs no change: it repeats what `saer-cli` says.
 
 ## 2. Merge
 
