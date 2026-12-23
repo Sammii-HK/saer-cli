@@ -188,7 +188,9 @@ test("the scan command: free, uncounted, kept out of git", () => {
 
 test("the scan command skips the scan when no file changed, and only then", () => {
   const root = project({ scan: false });
-  const folder = path.join(temporary, "node_modules/saer-cli");
+  // npm puts the real saer-cli in this package's node_modules, as its peer. The project gets its own folder with the stand-in.
+  fs.unlinkSync(path.join(root, "node_modules"));
+  const folder = path.join(root, "node_modules/saer-cli");
   fs.mkdirSync(folder, { recursive: true });
   write(folder, "package.json", JSON.stringify({ name: "saer-cli", version: "0.2.0-beta.14", bin: { saer: "saer.cjs" } }));
   write(folder, "saer.cjs", `process.argv[1] = ${JSON.stringify(LAUNCHER)}; require(${JSON.stringify(LAUNCHER)});`);
@@ -203,7 +205,6 @@ test("the scan command skips the scan when no file changed, and only then", () =
   assert.deepEqual([calls(), calls()], [2, 0]);
   write(root, CSS, `${read(root, CSS)}\n`);
   assert.deepEqual([calls(), calls()], [2, 0]);
-  fs.rmSync(path.join(temporary, "node_modules"), { recursive: true });
 });
 
 test("when Saer cannot scan, one message says why, the lint still runs, and nothing looks clean", () => {
