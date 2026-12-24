@@ -1,0 +1,104 @@
+# Publishes a Saer release to npm with one approval and no tokens or passkeys (npm trusted publishing).
+#
+# 1. The four finished packages are attached to a draft GitHub release named vVERSION.
+# 2. Their SHA-256 sums are committed on main as releases/VERSION.sha256, in the same change as the release notes.
+# 3. This workflow is started by hand. It checks the files against the sums and installs them on every supported computer.
+# 4. It then waits for the owner to approve the "npm" environment, and publishes: engines first, saer-cli last.
+#
+# npm trusts only this file, in this repository, in that environment.
+name: Release
+run-name: Release ${{ inputs.version }}
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version to publish, such as 0.2.1
+        required: true
+        type: string
+permissions: {}
+concurrency:
+  group: release
+  cancel-in-progress: false
+env:
+  VERSION: ${{ inputs.version }}
+jobs:
+  files:
+    name: Check the files
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # a draft release can only be read with this
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Download from the draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          case "$VERSION" in *[!0-9.]*|'') echo "Not a version"; exit 1 ;; esac
+          mkdir files && gh release download "v$VERSION" --repo "$GITHUB_REPOSITORY" --pattern '*.tgz' --dir files
+      - name: Compare with the approved sums
+        run: node scripts/npm-release.mjs verify files "$VERSION" "releases/$VERSION.sha256"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: packages
+          path: files
+          if-no-files-found: error
+          retention-days: 7
+  try:
+    name: Install on ${{ matrix.runner }}
+    needs: files
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { runner: ubuntu-latest, engine: linux-x64 }
+          - { runner: ubuntu-24.04-arm, engine: linux-arm64 }
+          - { runner: macos-15, engine: darwin-arm64 }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: packages
+          path: files
+      - name: Install, scan and check a small project
+        env:
+          ENGINE: ${{ matrix.engine }}
+        run: sh scripts/try-packages.sh "$PWD/files/lunar-computing-saer-$ENGINE-$VERSION.tgz" "$PWD/files/saer-cli-$VERSION.tgz" "$VERSION"
+  publish:
+    name: Publish to npm
+    needs: try
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    environment:
+      name: npm
+      url: https://www.npmjs.com/package/saer-cli
+    permissions:
+      contents: read
+      id-token: write # npm trusted publishing
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: packages
+          path: files
+      - name: Use an npm that supports trusted publishing
+        run: npm install --global --ignore-scripts --no-audit --no-fund npm@11.21.3
+      - name: Publish the engines, then saer-cli
+        run: node scripts/npm-release.mjs publish files "$VERSION" "releases/$VERSION.sha256"

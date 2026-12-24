@@ -33,5 +33,6 @@ jobs:
           npm test
       - name: Action tests
         run: |
+          node --test scripts/test/npm-release.test.mjs
           node --test action/test/action.test.cjs
           bash action/team/test/test.sh
