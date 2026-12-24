@@ -11,14 +11,14 @@ Saer compares the changed code with the main branch and reports only what the ch
 
 Run it after your interface changes are finished and before you tell the user you are done. Nothing has to be committed: new and uncommitted files count. Skip it when nothing visual changed.
 
-If the user asks about the whole project instead of a change, run `npx --no-install saer-cli scan`, which also lists older problems. Report what it found and fix only what the user asks for.
+If the user asks about the whole project instead of a change, run `./node_modules/.bin/saer scan`, which also lists older problems. Report what it found and fix only what the user asks for.
 
 ## How
 
-1. From the project folder, run:
+1. From the folder whose `node_modules` holds Saer (the project folder, or the root of a workspace), run:
 
    ```sh
-   npx --no-install saer-cli check
+   ./node_modules/.bin/saer check
    ```
 
 2. Read the exit code.
@@ -32,7 +32,7 @@ If the user asks about the whole project instead of a change, run `npx --no-inst
 
 ## If Saer is not installed
 
-The command stops and says the package is missing. Do not install it yourself. Tell the user that `npm install --save-dev saer-cli` adds it, that it needs no account, and that it runs on Linux and on Apple Silicon Macs. Then finish your work without it.
+Then there is no `node_modules/.bin/saer`. Do not install it yourself. Tell the user that `npm install --save-dev saer-cli` adds it, that it needs no account, and that it runs on Linux and on Apple Silicon Macs. Then finish your work without it.
 
 ## What it does not tell you
 

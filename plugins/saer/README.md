@@ -28,7 +28,7 @@ Ask Claude for interface work as you always do. When it has finished, it runs th
 ## What it runs and what it sends
 
 - The plugin is one skill, a text file. It has no hooks, no server and no script of its own.
-- The skill asks Claude to run `npx --no-install saer-cli check`. That uses the copy in your project and never downloads the package.
+- The skill asks Claude to run `./node_modules/.bin/saer check`. That is the copy you installed in your project.
 - Saer reads your code on your computer and does not upload it. If the scan engine is missing, it can be downloaded from saer.app.
 - The check sends no usage counts. If you run `saer scan` or `saer fix` yourself, Saer counts anonymous use and says so first. `npx saer-cli telemetry off` stops that.
 - Claude reads the result as it reads any other command in your session.
