@@ -32,7 +32,7 @@ This one line does the same check, with the same annotations and summary. The Ac
 - run: npx --yes saer-cli@latest check
 ```
 
-`npx saer-cli@latest init --github` writes that workflow for you, and a baseline of what is there today.
+`npx saer-cli@latest init --github` writes that workflow for you, and a baseline of what is there today. `npx saer-cli@latest init --comment` writes one that uses this Action, with the comment on.
 
 ## One comment, kept up to date
 

@@ -2,6 +2,20 @@
 
 What changed in each release of the Saer command line launcher, in plain language, newest first. The analysis engine has its own notes on saer.app.
 
+## 0.2.2 (unreleased)
+
+Ways to show a result to the people you work with. Nothing is uploaded.
+
+### Added
+
+* `saer scan --share` prints a short text to paste into Slack or a pull request, and keeps it in `.saer/share.md`. It holds the numbers and the kinds of problem, with no file names and no code. `--share=paths` adds the file names. With the full engine, `--share` still writes a copy of the report.
+* `saer init --comment` adds a workflow that keeps one comment on each pull request, with what is new and the fix. It is off unless you ask, because the workflow then needs `pull-requests: write`. A pull request from a fork never gets a comment.
+* `saer init --github` prints a badge for your README. It says that you use Saer, not that a check passed. Saer never writes it into your README.
+
+### Changed
+
+* The pull request comment says how to run the same check on your own computer.
+
 ## 0.2.1
 
 Released 24 December 2026. Four new accessibility checks, a quicker check on small changes, and Tailwind 4 colours read from the version you use.

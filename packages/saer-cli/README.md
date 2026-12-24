@@ -70,7 +70,8 @@ The report shows every place in your code, with a prompt to copy for your coding
 
 ## On pull requests, and with your coding agent
 
-- **Pull requests, free:** `npx saer-cli@latest check` fails only on problems a change brings in, and `npx saer-cli@latest init --github` adds it to every pull request. It needs no account and no secret. The [GitHub Action](https://github.com/Sammii-HK/saer-cli/blob/main/action/README.md) adds the full report and one comment. It runs on `ubuntu-latest`.
+- **Pull requests, free:** `npx saer-cli@latest check` fails only on problems a change brings in, and `npx saer-cli@latest init --github` adds it to every pull request. It needs no account and no secret. The [GitHub Action](https://github.com/Sammii-HK/saer-cli/blob/main/action/README.md) adds the full report and one comment, and `init --comment` sets up the comment for you. It runs on `ubuntu-latest`.
+- **Show your team, free:** `npx saer-cli@latest scan --share` prints a short text for Slack or a pull request, with no file names and no code. Nothing is uploaded.
 - **Claude Code, free:** the [plugin](https://github.com/Sammii-HK/saer-cli/blob/main/plugins/saer/README.md) has Claude check its own interface changes before it says it is done.
 - **Agents, early access, with an account:** Claude Code, Cursor and Codex can look up your real tokens and components over MCP before they build: `npx saer-cli login`, then `npx saer-cli agent claude`.
 

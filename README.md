@@ -109,11 +109,14 @@ The report shows every place in your code, with a prompt to copy for your coding
 ```sh
 npx saer-cli@latest check             # what does this branch bring in?
 npx saer-cli@latest init --github     # add it to every pull request
+npx saer-cli@latest init --comment    # the same, with one comment on each
 ```
 
 It fails only when a change brings in a new problem. What was there before never fails it, so you can add it to an old project today. It needs no account and no secret. In GitHub Actions it marks the lines and shows the fix. The [GitHub Action](action/README.md) adds the full report and one comment, kept up to date.
 
 It runs on GitHub's standard Linux runner, `ubuntu-latest`.
+
+To show a result to your team, `npx saer-cli@latest scan --share` prints a short text for Slack or a pull request, with no file names and no code. Nothing is uploaded.
 
 ## With your coding agent
 
