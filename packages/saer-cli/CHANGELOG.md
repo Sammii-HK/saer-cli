@@ -4,7 +4,7 @@ What changed in each release of the Saer command line launcher, in plain languag
 
 ## 0.2.0
 
-Saer runs on Linux. Everything that is free works there, and the pull request check runs on `ubuntu-latest`.
+Released 24 December 2026. Saer runs on Linux. Everything that is free works there, and the pull request check runs on `ubuntu-latest`.
 
 This is the first release without the beta label.
 
