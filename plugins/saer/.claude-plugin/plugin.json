@@ -1,7 +1,7 @@
 {
   "name": "saer",
   "displayName": "Saer",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "After Claude changes your interface, it checks its own work for hand-typed design values and accessibility problems it just added, and fixes them. Free, with no account.",
   "author": {
     "name": "Saer",

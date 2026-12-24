@@ -140,15 +140,13 @@ Or let the agent do the setup: give it [the setup page](https://saer.app/docs/ag
 
 That is the default list you get after signing in, on an earlier engine, judged by two AI models and not by people. The free scan is a wider list and was not part of the test. Saer also misses things, so an empty list is not a clean result. Read [the method and its limits](docs/findings.md#how-accurate-is-it), or [report a wrong finding](CONTRIBUTING.md#report-a-wrong-finding).
 
-## What's new in 0.2.0
+## What's new in 0.2.1
 
-This is the first release without the beta label. The free scan, the safe fixes and the pull request check are the stable part. What needs an account is still early access, and checkout is closed.
+- **Four more accessibility checks, free.** Clicks a keyboard cannot reach, a button inside a link, a choice shown only by its looks, and icon buttons nobody names.
+- **A quicker check on a small change.** `saer check` reads the files you changed and the ones they depend on, and not the whole project.
+- **Tailwind 4 colours** are read from the version your project uses, so contrast is measured with the colours it really draws.
 
-- **Saer runs on Linux,** on x64 and arm64. The scan, the safe fixes and the pull request check are free there too, with no account.
-- **Repositories with several apps.** A scan from the top reads every front-end app, each against its own design tokens, in one report.
-- **The pull request check runs on `ubuntu-latest`.** `npx saer-cli@latest init --github` writes the workflow, and the GitHub Action accepts Linux runners.
-- **Four more accessibility checks, free.** They find error messages a screen reader is never told about, pop-ups that are not announced as pop-ups, text whose colour is too close to its own background, and buttons and links with no name, or a name that is hidden on small screens.
-- On Alpine, an older Linux or Windows, `saer` says what to use instead.
+Since 0.2.0 Saer runs on Linux, reads every front-end app in a repository, and has no beta label. The free scan, the safe fixes and the pull request check are the stable part. What needs an account is still early access, and checkout is closed.
 
 Every release is in the [changelog](packages/saer-cli/CHANGELOG.md).
 

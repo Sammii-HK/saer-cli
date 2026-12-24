@@ -2,6 +2,30 @@
 
 What changed in each release of the Saer command line launcher, in plain language, newest first. The analysis engine has its own notes on saer.app.
 
+## 0.2.1
+
+Released 24 December 2026. Four new accessibility checks, a quicker check on small changes, and Tailwind 4 colours read from the version you use.
+
+### Added
+
+* Four accessibility checks, free. The first three read React, Vue, Svelte and Astro, the last one React:
+  * clicks handed to something a keyboard cannot reach: a component takes a click and puts it on a plain element, so it works with a mouse only;
+  * a button inside a link, or a link inside a button;
+  * a choice or the current page shown only by its looks, with nothing that says so to someone who cannot see it. It has lower confidence, and in `saer check` it is a warning and does not fail the check;
+  * an icon button nobody gives a name. Also lower confidence, and a warning in `saer check`.
+
+### Changed
+
+* `saer check` reads the files you changed and the ones they depend on, and not the whole project. It reports the same problems, and reads everything when it cannot tell what a change reaches.
+* Pop-ups that are not announced as pop-ups are read more carefully.
+* `saer fix` lists the new findings and leaves the change to you.
+* The engine in the platform package is `0.2.0-free.16`.
+
+### Fixed
+
+* Tailwind 4 colours are read from the version your project uses, so contrast is measured with the colours it really draws.
+* A colour written by hand is no longer called close to a default Tailwind colour that your own theme has replaced.
+
 ## 0.2.0
 
 Released 24 December 2026. Saer runs on Linux. Everything that is free works there, and the pull request check runs on `ubuntu-latest`.
