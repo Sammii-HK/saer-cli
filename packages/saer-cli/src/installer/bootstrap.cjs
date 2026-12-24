@@ -364,6 +364,9 @@ function runEngine(entry, args, { edition, reason }) {
   return r.status ?? 1;
 }
 
+/** The full engine has one --share, a copy of its report. `--share=paths` belongs to the free scan's text. */
+const forFull = (args) => args.map((a) => (a === "--share=paths" ? "--share" : a));
+
 /** A command of the full engine, then the cloud history and usage steps that follow a full scan. */
 async function runFull(args, full = installed()) {
   if (!full) throw new Error("Saer is not installed or its files changed. Run saer login to install a verified package");
@@ -408,6 +411,7 @@ async function runFree(args, split, { reason, note }) {
   process.exitCode = status;
   if (run[0] === "scan" && (status === 0 || status === 2)) {
     free.printFindings(run, started);
+    if (split.share) require("./sharing.cjs").afterScan(free.summaryFile(run), started, { paths: split.share === "paths", json: run.includes("--json") });
     telemetry.afterFreeScan(free.summaryFile(run), started, { quiet: run.includes("--json") });
   }
 }
@@ -540,7 +544,7 @@ async function main(args) {
     if (args[0] === "scan" && !explicit && !split.full && !wantsHelp) pick = await editionFor("scan");
     if (pick.edition === "full" && !split.full && !wantsHelp) {
       // --full, so the engine cannot fall back by itself if access changes between the two checks
-      const status = await runFull(["scan", "--full", ...args.slice(1)]);
+      const status = await runFull(["scan", "--full", ...forFull(args.slice(1))]);
       if (status !== 3) return;
       process.exitCode = 0;
       pick = { edition: "free", reason: "access-unchecked", note: UNCHECKED("scan") };
@@ -564,7 +568,7 @@ async function main(args) {
     process.exitCode = await cloud.mcp(full, args);
     return;
   }
-  await runFull(args, full);
+  await runFull(args[0] === "scan" ? forFull(args) : args, full);
 }
 
 if (require.main === module) {

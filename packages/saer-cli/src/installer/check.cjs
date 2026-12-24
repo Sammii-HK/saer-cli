@@ -12,9 +12,10 @@ const { spawnSync } = require("child_process");
 const free = require("./free.cjs");
 const { ENGINE_FROM } = require("./bundled.cjs");
 const { engineEnv, say, typed } = require("./commands.cjs");
+const sharing = require("./sharing.cjs");
 
-/** Is this the free engine's to answer? A job with SAER_CI_TOKEN set, even to nothing, asked for the Team check: `signedOut` is false there. */
-const isFree = (args, signedOut) => args[0] === "check" || (signedOut && (args[0] === "init" || (args[0] === "ci" && args[1] !== "connect")));
+/** Is this the free engine's to answer? `init --comment` is about the free workflow, so it always is. A job with SAER_CI_TOKEN set, even to nothing, asked for the Team check: `signedOut` is false there. */
+const isFree = (args, signedOut) => args[0] === "check" || (args[0] === "init" && args.includes("--comment")) || (signedOut && (args[0] === "init" || (args[0] === "ci" && args[1] !== "connect")));
 
 /** Could not run: said once in words, once for GitHub when it runs there, and as the engine's own JSON shape under --json. */
 function cannot(args, message, code, next = "") {
@@ -55,8 +56,13 @@ async function run(args, { install, problem = null }) {
         typed() === "saer" ? "Get it with npm install -g saer-cli@latest." : typed() === "npx saer-cli" ? "Get it with npm install --save-dev saer-cli@latest." : "Run the same command again later.");
     }
   }
-  const r = spawnSync(process.execPath, [engine, ...args], { stdio: "inherit", env: { ...process.env, ...engineEnv(args) } });
-  if (r.status === 0 || r.status === 1 || r.status === 2) return r.status;
+  const init = args[0] === "init" ? sharing.forInit(args) : null;
+  const r = spawnSync(process.execPath, [engine, ...(init ? init.args : args)], { stdio: "inherit", env: { ...process.env, ...engineEnv(args) } });
+  if (r.status === 0 || r.status === 1 || r.status === 2) {
+    if (init) init.after(r.status);
+    else sharing.afterCheck(args, r.status);
+    return r.status;
+  }
   return cannot(args, "The engine stopped before it could answer.", "ENGINE_STOPPED", "Run saer update, then try again.");
 }
 
@@ -107,7 +113,12 @@ first, and never replaces a file. Free, with no account.
 
   --yes          Write without asking
   --dry-run      Show what it would write, and stop
-  --github       Also add a GitHub Actions workflow
+  --github       Also add a GitHub Actions workflow, and
+                 print a badge for your README
+  --comment      The same, and keep one comment on each
+                 pull request. Off by default: the
+                 workflow then needs the permission
+                 pull-requests: write
   --hook         Also add a pre-commit hook
   --no-baseline  Do not accept today's problems
 

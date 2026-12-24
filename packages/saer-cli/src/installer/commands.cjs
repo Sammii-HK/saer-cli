@@ -93,6 +93,7 @@ Node 18 or newer, on an Apple Silicon Mac or Linux.
 On Linux: everything free. An account needs the Mac.${NPM_MODE ? "\nInstalled with npm: update this launcher with\n  npm install -g saer-cli@latest" : ""}`;
 
 const SCAN_HELP = `saer scan [folder] [--json] [--output FOLDER] [--open]
+                   [--share]
 
 Reads your code on this machine and lists what drifts from
 your design system, with static accessibility checks. Free,
@@ -105,6 +106,11 @@ with no account. Your source is not changed or uploaded.
   --name NAME       The name shown on the report
   --open            Open the report when the scan ends.
                     Nothing opens unless you ask
+  --share           Also print a short text to paste into
+                    Slack or a pull request, and keep it
+                    in .saer/share.md. No file names, no
+                    code, and nothing is uploaded
+  --share=paths     The same, with file names and lines
   --full            The full scan. Needs saer login
 
 Writes .saer/report.html, report.md and summary.json.

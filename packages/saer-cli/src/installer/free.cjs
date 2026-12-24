@@ -117,19 +117,20 @@ const NO_LINUX_ENGINE = "The Saer engine for Linux comes with the npm package, a
  * (the free package carries its own copy) and with the options of engine/scan_cli.py.
  */
 const PREMIUM_SCAN_FLAGS = new Set(["--full", "--advisories", "--all-tiers", "--all-findings", "--all", "--if-changed",
-  "--include-vendored", "--include-experimental", "--no-experimental", "--share"]);
+  "--include-vendored", "--include-experimental", "--no-experimental"]);
 const PREMIUM_SCAN_VALUE_FLAGS = new Set(["--design-system-package"]);
 const FREE_SCAN_VALUE_FLAGS = new Set(["--output", "--name"]);
 const FULL_NEEDS_ACCESS = "Full reports and exports need premium access. Run `saer login`.";
 
 /**
  * `saer scan ...` arguments -> { args: what the free engine understands, dropped: the premium options removed, in
- * order, full: --full was given }. The first argument (`scan`) and everything after a bare `--` are kept as they are.
+ * order, full: --full was given, share: false, "summary" or "paths" }. `--share` is the launcher's own in a free scan (sharing.cjs). The first argument (`scan`) and everything after a bare `--` are kept as they are.
  */
 function splitScanArgs(args) {
   const kept = [args[0]];
   const dropped = [];
   let full = false;
+  let share = false;
   for (let i = 1; i < args.length; i++) {
     const a = args[i];
     if (a === "--") {
@@ -143,12 +144,14 @@ function splitScanArgs(args) {
     } else if (PREMIUM_SCAN_VALUE_FLAGS.has(name)) {
       dropped.push(name);
       if (!a.includes("=") && i + 1 < args.length) i++;
+    } else if (a === "--share" || a === "--share=paths") {
+      if (share !== "paths") share = a === "--share" ? "summary" : "paths";
     } else if (PREMIUM_SCAN_FLAGS.has(name) && !a.includes("=")) {
       if (name === "--full") full = true;
       else dropped.push(name);
     } else kept.push(a);
   }
-  return { args: kept, dropped, full };
+  return { args: kept, dropped, full, share };
 }
 
 /** The one stderr line for premium options the free scan ran without. */
