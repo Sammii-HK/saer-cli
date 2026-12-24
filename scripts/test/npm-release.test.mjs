@@ -34,11 +34,14 @@ if (process.env.FAKE_DOWN) { console.error('npm error code ECONNREFUSED'); proce
 if (c === 'view') { const n = at(a.slice(0, a.lastIndexOf('@')));
   if (existsSync(n + '.new')) { writeFileSync(n, readFileSync(n + '.new')); (await import('node:fs')).rmSync(n + '.new'); console.error('npm error code E404'); process.exit(1); }
   if (!existsSync(n)) { console.error('npm error code E404'); process.exit(1); } console.log(readFileSync(n, 'utf8')); }
-if (c === 'publish') { const p = JSON.parse(execFileSync('tar', ['-xzOf', a, 'package/package.json'], { encoding: 'utf8' }));
+if (c === 'publish') { if (!/^(\\/|[A-Za-z]:|\\.)/.test(a)) { console.error('npm would read this as a GitHub repository'); process.exit(128); }
+  if (rest.includes('--dry-run')) { appendFileSync(${JSON.stringify(join(top, 'rehearsed'))}, a + '\\n'); process.exit(0); }
+  const p = JSON.parse(execFileSync('tar', ['-xzOf', a, 'package/package.json'], { encoding: 'utf8' }));
   if (process.env.FAKE_FAIL === p.name) process.exit(1);
   appendFileSync(${JSON.stringify(join(top, 'log'))}, p.name + ' ' + rest.join(' ') + '\\n'); writeFileSync(at(p.name) + '.new', 'sha512-' + createHash('sha512').update(readFileSync(a)).digest('base64')); }
 `, { mode: 0o755 });
-  const run = (command, env = {}, version = V) => spawnSync(process.execPath, [SCRIPT, command, files, version, sums], { encoding: 'utf8', env: { ...process.env, SAER_NPM: npm, SAER_WAIT_MS: '1', ...env } });
+  // from the folder above, with a relative folder, as the workflow does
+  const run = (command, env = {}, version = V) => spawnSync(process.execPath, [SCRIPT, command, 'files', version, sums], { cwd: top, encoding: 'utf8', env: { ...process.env, SAER_NPM: npm, SAER_WAIT_MS: '1', ...env } });
   const sent = () => existsSync(join(top, 'log')) ? readFileSync(join(top, 'log'), 'utf8').trim().split('\n').map(l => l.split(' ')[0]) : [];
   return { top, files, store, sums, run, sent, log: () => readFileSync(join(top, 'log'), 'utf8'), end: () => rmSync(top, { recursive: true, force: true }) };
 }
@@ -49,6 +52,11 @@ test('publishes the engines first and saer-cli last, as the default version', ()
   assert.equal(s.log().match(/--tag latest --access public --provenance=false/g).length, 4); s.end();
 });
 test('verify publishes nothing', () => { const s = setup(); assert.equal(s.run('verify').status, 0); assert.deepEqual(s.sent(), []); s.end(); });
+test('rehearse sends the same four commands with --dry-run, publishes nothing, and skips what is out', () => {
+  const s = setup(); const r = s.run('rehearse'); const seen = () => readFileSync(join(s.top, 'rehearsed'), 'utf8').trim().split('\n').length;
+  assert.equal(r.status, 0, r.stderr); assert.equal(seen(), 4); assert.deepEqual(s.sent(), []); assert.match(r.stdout, /nothing was sent/);
+  s.run('publish', { FAKE_FAIL: ENGINES[2] }); s.run('verify'); assert.deepEqual(s.sent(), ENGINES.slice(0, 2)); s.end();
+});
 test('a second run after a break sends only what is missing', () => {
   const s = setup(); assert.notEqual(s.run('publish', { FAKE_FAIL: ENGINES[2] }).status, 0);
   assert.deepEqual(s.sent(), ENGINES.slice(0, 2)); s.run('publish'); s.run('publish');

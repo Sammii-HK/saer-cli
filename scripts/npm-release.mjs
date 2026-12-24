@@ -1,12 +1,13 @@
 // Publishes the four Saer packages from finished files. Used by .github/workflows/release.yml.
 //   node scripts/npm-release.mjs verify  DIR VERSION SUMS     the files are the ones listed, each with the right name and version
+//   node scripts/npm-release.mjs rehearse DIR VERSION SUMS   the publish commands themselves with --dry-run: nothing is sent
 //   node scripts/npm-release.mjs publish DIR VERSION SUMS     engines first, then saer-cli once every engine can be installed
 // Safe to run again: a package that is on npm already is skipped when it is the same file, and stops the release when it is not.
 // SAER_NPM names another npm command and SAER_WAIT_MS another pause, both for the tests.
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { readFileSync, readdirSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 
 export const ENGINES = ['darwin-arm64', 'linux-arm64', 'linux-x64'].map(p => `@lunar-computing/saer-${p}`);
 export const PACKAGES = [...ENGINES, 'saer-cli'];
@@ -28,7 +29,8 @@ function verified(dir, version, sums) {
   if (!same(wanted.keys())) stop(`${sums} must list exactly: ${files.join(', ')}`);
   if (!same(readdirSync(dir))) stop(`${dir} must hold exactly: ${files.join(', ')}`);
   return PACKAGES.map((name, i) => {
-    const path = join(dir, files[i]);
+    // The whole path: npm reads "files/x.tgz" as a repository on GitHub.
+    const path = resolve(join(dir, files[i]));
     const bytes = readFileSync(path);
     if (createHash('sha256').update(bytes).digest('hex') !== wanted.get(files[i])) stop(`${files[i]} is not the file that was approved`);
     const pkg = JSON.parse(execFileSync('tar', ['-xzOf', path, 'package/package.json'], { encoding: 'utf8' }));
@@ -63,15 +65,16 @@ async function arrived({ name, integrity }, version) {
 }
 
 const [command, dir, version, sums] = process.argv.slice(2);
-if (!['verify', 'publish'].includes(command) || !sums) stop('use: npm-release.mjs verify|publish DIR VERSION SUMS');
+if (!['verify', 'rehearse', 'publish'].includes(command) || !sums) stop('use: npm-release.mjs verify|rehearse|publish DIR VERSION SUMS');
 const packages = verified(dir, version, sums);
 console.log(`The four files for ${version} are the approved ones.`);
-if (command === 'publish') {
+if (command !== 'verify') {
+  const rehearsal = command === 'rehearse';
   const send = p => {
     const there = onNpm(p.name, version);
     if (there && there !== p.integrity) stop(`${p.name}@${version} is on npm already, with another file`);
     if (there) return console.log(`Already there: ${p.name}@${version}`);
-    execFileSync(npm, ['publish', p.path, '--tag', 'latest', '--access', 'public', '--provenance=false'], { stdio: 'inherit' });
+    execFileSync(npm, ['publish', p.path, '--tag', 'latest', '--access', 'public', '--provenance=false', ...(rehearsal ? ['--dry-run'] : [])], { stdio: 'inherit' });
   };
   const engines = packages.filter(p => p.name !== 'saer-cli');
   for (const p of packages) { // look at all four before sending any
@@ -79,6 +82,11 @@ if (command === 'publish') {
     if (there && there !== p.integrity) stop(`${p.name}@${version} is on npm already, with another file`);
   }
   engines.forEach(send);
+  if (rehearsal) {
+    send(packages.find(p => p.name === 'saer-cli'));
+    console.log('Rehearsed: npm accepts every command, and nothing was sent.');
+    process.exit(0);
+  }
   for (const p of engines) await arrived(p, version);
   const main = packages.find(p => p.name === 'saer-cli');
   send(main);

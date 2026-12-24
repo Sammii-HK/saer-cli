@@ -41,6 +41,13 @@ jobs:
           mkdir files && gh release download "v$VERSION" --repo "$GITHUB_REPOSITORY" --pattern '*.tgz' --dir files
       - name: Compare with the approved sums
         run: node scripts/npm-release.mjs verify files "$VERSION" "releases/$VERSION.sha256"
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22'
+      - name: Rehearse the publish with the npm that will do it
+        run: |
+          npm install --global --ignore-scripts --no-audit --no-fund npm@11.21.3
+          node scripts/npm-release.mjs rehearse files "$VERSION" "releases/$VERSION.sha256"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: packages
