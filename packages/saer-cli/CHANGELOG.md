@@ -15,6 +15,7 @@ Ways to show a result to the people you work with. Nothing is uploaded.
 ### Changed
 
 * The pull request comment says how to run the same check on your own computer.
+* The anonymous count of use waits up to 3 seconds for an answer, not 1.5, so a slow connection is counted. What is counted is the same, each is still counted once at most, and your result is printed first.
 
 ## 0.2.1
 

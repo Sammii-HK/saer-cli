@@ -27,7 +27,8 @@ const account = require("../bin/account.js");
 const { typed } = require("./commands.cjs");
 
 const EVENTS = ["self_install_completed", "free_scan_first", "free_scan_day", "free_use_week", "free_use_returned", "fix_applied_first"];
-const TIMEOUT_MS = 1500;
+/** Long enough for a first connection on a slow network. The result is already printed, so this only delays the prompt, and only when the site is slow. */
+const TIMEOUT_MS = 3000;
 const LOCK_STALE_MS = 10000;
 /** Raised when more is counted than an earlier notice said, so the new one is shown before anything else is sent. */
 const NOTICE_VERSION = 2;
