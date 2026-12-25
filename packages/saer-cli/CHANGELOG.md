@@ -4,7 +4,7 @@ What changed in each release of the Saer command line launcher, in plain languag
 
 ## 0.2.2
 
-House rules for your own project, eight more accessibility checks, and ways to show a result to the people you work with.
+Released 26 December 2026. House rules for your own project, eight more accessibility checks, and ways to show a result to the people you work with.
 
 ### Added
 
