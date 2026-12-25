@@ -1,6 +1,6 @@
 {
   "name": "saer-cli",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "mcpName": "io.github.Sammii-HK/saer",
   "description": "Design system linter for AI-written code. Catches design system drift, hardcoded values, design token misuse and accessibility issues in React, Tailwind and CSS, with safe fixes.",
   "keywords": [
@@ -71,9 +71,9 @@
     "node": ">=18"
   },
   "optionalDependencies": {
-    "@lunar-computing/saer-darwin-arm64": "0.2.1",
-    "@lunar-computing/saer-linux-arm64": "0.2.1",
-    "@lunar-computing/saer-linux-x64": "0.2.1"
+    "@lunar-computing/saer-darwin-arm64": "0.2.2",
+    "@lunar-computing/saer-linux-arm64": "0.2.2",
+    "@lunar-computing/saer-linux-x64": "0.2.2"
   },
   "devDependencies": {
     "esbuild": "0.27.3",

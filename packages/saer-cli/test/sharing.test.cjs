@@ -152,7 +152,7 @@ test("init --comment: the Action, one more permission, and never for a workflow 
 });
 
 test("the workflow names the Action version in action/VERSION", () => {
-  assert.equal(sharing.ACTION, `Sammii-HK/saer-cli/action@action-v${fs.readFileSync(path.resolve(__dirname, "../../../action/VERSION"), "utf8").trim()}`);
+  assert.equal(sharing.ACTION, `Sammii-HK/saer-action@v${fs.readFileSync(path.resolve(__dirname, "../../../action/VERSION"), "utf8").trim()}`);
 });
 
 test("check --comment: how to run it on a failed check, one link, and nothing added to a check that could not run", { skip, timeout: 60000 }, async () => {

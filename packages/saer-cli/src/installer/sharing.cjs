@@ -18,8 +18,8 @@ const NPX = "npx saer-cli@latest";
 /** The badge says that Saer is in use, not that anything passed. A workflow badge would show the last pull request's result as the project's. */
 const BADGE = `[![Checked with Saer](https://img.shields.io/badge/checked_with-Saer-CCF676?labelColor=121416)](${SITE})`;
 const WORKFLOW = ".github/workflows/saer.yml";
-/** The Action that keeps the comment. The tag is the one in action/VERSION: a test holds them together. */
-const ACTION = "Sammii-HK/saer-cli/action@action-v1.0.0";
+/** The Action that keeps the comment, at its GitHub Marketplace address. The tag is the one in action/VERSION: a test holds them together. */
+const ACTION = "Sammii-HK/saer-action@v1.0.0";
 
 const HOW = "https://github.com/Sammii-HK/saer-cli/blob/main/action/README.md";
 

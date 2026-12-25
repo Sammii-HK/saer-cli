@@ -2,12 +2,24 @@
 
 What changed in each release of the Saer command line launcher, in plain language, newest first. The analysis engine has its own notes on saer.app.
 
-## 0.2.2 (unreleased)
+## 0.2.2
 
-Ways to show a result to the people you work with. Nothing is uploaded.
+House rules for your own project, eight more accessibility checks, and ways to show a result to the people you work with.
 
 ### Added
 
+* House rules, off until your `saer.config.json` turns one on. Each can be `fail`, `warn` or `off`, and `check.allow` lists the exceptions, each with a reason:
+  * `house.typed_colour`: no colour typed by hand outside the files that declare your tokens;
+  * `house.stock_palette`: no class of Tailwind's own palette, in a project with its own colours;
+  * `house.arbitrary_value`: no typed length in a Tailwind class.
+* `saer check --house-rules` shows how often each house rule would be broken today, and writes nothing. `--set-house-rules` also writes a first `saer.config.json`, when there is none. What is there already never fails the check.
+* Eight accessibility checks, free. They read React code and the HTML pages of a React project, and the one for frames reads Vue too:
+  * an icon button with no name, a field with no label, and a field named only by its placeholder, where the button or the field is a component of your own;
+  * a click that ends on a plain element after going through your own components, so a keyboard cannot reach it;
+  * a button whose only content is a symbol, such as × or +;
+  * a page that stops people zooming in on a phone;
+  * a frame with no title;
+  * a file upload that only a mouse can open.
 * `saer scan --share` prints a short text to paste into Slack or a pull request, and keeps it in `.saer/share.md`. It holds the numbers and the kinds of problem, with no file names and no code. `--share=paths` adds the file names. With the full engine, `--share` still writes a copy of the report.
 * `saer init --comment` adds a workflow that keeps one comment on each pull request, with what is new and the fix. It is off unless you ask, because the workflow then needs `pull-requests: write`. A pull request from a fork never gets a comment.
 * `saer init --github` prints a badge for your README. It says that you use Saer, not that a check passed. Saer never writes it into your README.
@@ -16,6 +28,11 @@ Ways to show a result to the people you work with. Nothing is uploaded.
 
 * The pull request comment says how to run the same check on your own computer.
 * The anonymous count of use waits up to 3 seconds for an answer, not 1.5, so a slow connection is counted. What is counted is the same, each is still counted once at most, and your result is printed first.
+* The engine in the platform package is `0.2.0-free.17`.
+
+### Fixed
+
+* A class whose size is written as `nan` no longer stops the scan.
 
 ## 0.2.1
 

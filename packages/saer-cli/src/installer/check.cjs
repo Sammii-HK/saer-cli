@@ -88,6 +88,14 @@ What fails
   --config FILE     Settings other than saer.config.json
   --rules           List the rules and what each does
 
+House rules: your own, off until saer.config.json turns
+one on, such as no colour typed by hand
+  --house-rules     Show how often each would be broken
+                    today. It writes nothing
+  --set-house-rules
+                    The same, and write a first
+                    saer.config.json if there is none
+
 Output
   --json            The result as JSON on stdout
   --sarif FILE      Also write SARIF 2.1.0

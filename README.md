@@ -143,11 +143,11 @@ Or let the agent do the setup: give it [the setup page](https://saer.app/docs/ag
 
 That is the default list you get after signing in, on an earlier engine, judged by two AI models and not by people. The free scan is a wider list and was not part of the test. Saer also misses things, so an empty list is not a clean result. Read [the method and its limits](docs/findings.md#how-accurate-is-it), or [report a wrong finding](CONTRIBUTING.md#report-a-wrong-finding).
 
-## What's new in 0.2.1
+## What's new in 0.2.2
 
-- **Four more accessibility checks, free.** Clicks a keyboard cannot reach, a button inside a link, a choice shown only by its looks, and icon buttons nobody names.
-- **A quicker check on a small change.** `saer check` reads the files you changed and the ones they depend on, and not the whole project.
-- **Tailwind 4 colours** are read from the version your project uses, so contrast is measured with the colours it really draws.
+- **House rules.** Tell Saer what your project never allows: colours typed by hand, Tailwind's own palette, or typed lengths. `npx saer-cli@latest check --house-rules` shows how often each is broken today. Only new breaks are reported, and a rule set to `fail` fails the check.
+- **Eight more accessibility checks, free.** Icon buttons and fields with no name inside your own components, pages that stop people zooming, frames with no title, and file uploads only a mouse can open.
+- **Show your team.** `scan --share` writes a short summary to paste, and `init --comment` keeps one comment on each pull request.
 
 Since 0.2.0 Saer runs on Linux, reads every front-end app in a repository, and has no beta label. The free scan, the safe fixes and the pull request check are the stable part. What needs an account is still early access, and checkout is closed.
 
