@@ -25,6 +25,14 @@ Saer runs on Linux (x64 and arm64, not Alpine) and on Macs with Apple Silicon.
 
 Ask Claude for interface work as you always do. When it has finished, it runs the check, fixes the new problems it agrees with and tells you about the rest. You can also ask: "check my interface changes with Saer".
 
+## Examples
+
+- "Check my interface changes with Saer."
+- "Build a sign-up form with our own tokens, then check it with Saer before you finish."
+- "Saer found a hardcoded colour in my change. Use the right token and run the check again."
+
+Privacy: https://saer.app/privacy. Help: https://saer.app/contact.
+
 ## What it runs and what it sends
 
 - The plugin is one skill, a text file. It has no hooks, no server and no script of its own.
