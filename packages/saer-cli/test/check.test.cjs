@@ -19,7 +19,7 @@ test.before(() => { if (!skip) DEV = buildDev(path.join(TMP, "saer.cjs")); });
 test.after(() => fs.rmSync(TMP, { recursive: true, force: true }));
 
 const ENGINE = `const fs = require("fs");
-fs.appendFileSync(process.env.CHECK_LOG, JSON.stringify({ args: process.argv.slice(2), command: process.env.SAER_COMMAND }) + "\\n");
+fs.appendFileSync(process.env.CHECK_LOG, JSON.stringify({ args: process.argv.slice(2), command: process.env.SAER_COMMAND, release: process.env.SAER_RELEASE }) + "\\n");
 if (process.env.CHECK_DIES) process.kill(process.pid, "SIGKILL");
 console.log(process.env.CHECK_SAYS || "ENGINE");
 process.exitCode = Number(process.env.CHECK_CODE || 0);
@@ -143,6 +143,7 @@ test("SAER_COMMAND says how the person started Saer, for check, init and ci", { 
     await machine({ form }, async (w) => {
       for (const a of ["check", "init", "ci"]) await w.go([a]);
       assert.deepEqual(w.calls().map((c) => c.command), [command, command, command]);
+      assert.deepEqual([...new Set(w.calls().map((c) => c.release))], [require("../package.json").version], "the version the person installed, for what they read");
     });
   }
 });

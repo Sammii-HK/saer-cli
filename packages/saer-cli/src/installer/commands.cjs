@@ -20,6 +20,8 @@ function typed(file = __filename, cwd = process.cwd(), env = process.env) {
 /** What the engine is told about this run: how to write the commands in its next steps, and that a person reads what it prints. */
 const engineEnv = (args = [], env = process.env) => ({
   SAER_COMMAND: typed(),
+  // the version this person installed, for the reports and comments they read
+  ...(typeof __SAER_LAUNCHER_VERSION__ === "string" ? { SAER_RELEASE: __SAER_LAUNCHER_VERSION__ } : {}),
   // the workspace holds the terminal for the fix it runs, and asks for the text to show there
   SAER_STDOUT_TTY: process.stdout.isTTY || (env.SAER_STDOUT_TTY === "1" && args.includes("--text")) ? "1" : "",
 });
