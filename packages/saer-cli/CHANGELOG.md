@@ -4,7 +4,7 @@ What changed in each release of the Saer command line launcher, in plain languag
 
 ## 0.2.3
 
-More real problems found, in React most of all, and a slow clock no longer stops an install.
+Released 31 December 2026. More real problems found, in React most of all, and a slow clock no longer stops an install.
 
 ### Added
 
