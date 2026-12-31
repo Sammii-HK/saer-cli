@@ -47,7 +47,8 @@ async function machine({ npm = ENGINE_FROM, hosted = NEWER, form = "global", sig
     if (signedIn) w.signIn();
     const log = path.join(w.dir, "check.log");
     w.calls = () => (fs.existsSync(log) ? fs.readFileSync(log, "utf8").trim().split("\n").map((l) => JSON.parse(l)) : []);
-    w.go = (args, extra = {}, nodeArgs = []) => w.run(args, { command: [process.execPath, ...nodeArgs, launcher], extra: { CHECK_LOG: log, ...extra } });
+    // the counts are off here, so what these tests see is the check itself; counting it is telemetry.test.cjs
+    w.go = (args, extra = {}, nodeArgs = []) => w.run(args, { command: [process.execPath, ...nodeArgs, launcher], extra: { CHECK_LOG: log, DO_NOT_TRACK: "1", ...extra } });
     await fn(w);
   } finally { await w.close(); }
 }
@@ -60,7 +61,7 @@ test("check is the free engine's for everyone; ci and init only for someone sign
       assert.deepEqual([r.code, r.stdout, r.stderr], [code, '{"a":1}\n', ""], a.join(" "));
     }
     assert.deepEqual(w.calls().map((c) => c.args), args.flatMap((a) => [a, a, a]));
-    assert.deepEqual(w.server.requests, [], "nothing contacts saer.app, and nothing is counted");
+    assert.deepEqual(w.server.requests, [], "with the counts off, nothing contacts saer.app");
     const connect = await w.go(["ci", "connect", "--yes"]);
     assert.match(connect.stderr, /Sign in first/);
     assert.equal(w.calls().length, 9);

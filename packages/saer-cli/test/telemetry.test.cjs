@@ -82,21 +82,31 @@ test("a computer an earlier version counted is not new again, and is told about 
   await computer(async (c) => {
     fs.mkdirSync(path.dirname(c.file), { recursive: true, mode: 0o700 });
     fs.writeFileSync(c.file, JSON.stringify({ notice: true, firstScan: true, scanDay: "2026-12-10" }), { mode: 0o600 });
-    assert.deepEqual(await c.use("2026-12-22T10:00:00Z", { quiet: true }), [], "the old notice did not say this");
     assert.deepEqual(await c.use("2026-12-22T10:00:00Z"), ["free_scan_day", "free_use_returned", "free_use_week"]);
     assert.equal(c.said.length, 1);
     assert.equal(c.state().firstWeek, "2026-W50");
   });
 });
 
-test("not told, not sent: --json, no terminal, and a folder or file that cannot be kept", async () => {
+test("a script or an agent is told on its error output and counted; a person is still told at a terminal", async () => {
   await computer(async (c) => {
-    assert.deepEqual(await c.use("2026-12-22T10:00:00Z", { quiet: true }), []);
-    assert.deepEqual(await c.use("2026-12-22T10:00:00Z", { err: { isTTY: false, write: () => assert.fail("nobody reads this") } }), []);
-    assert.deepEqual(fs.readdirSync(c.home), [], "and no folder is made");
-    await c.use("2026-12-22T10:00:00Z");
-    assert.deepEqual(await c.use("2026-12-23T10:00:00Z", { quiet: true }), ["free_scan_day"], "once told, a run by a script or an agent is a use too");
+    const script = () => { const said = []; return { write: (s) => said.push(s), said }; };
+    const first = script();
+    assert.deepEqual(await c.use("2026-12-22T10:00:00Z", { err: first }), FIRST);
+    assert.match(first.said.join(""), /Saer counts anonymous use[^]*telemetry off/);
+    const second = script();
+    assert.deepEqual(await c.use("2026-12-23T10:00:00Z", { err: second }), ["free_scan_day"]);
+    assert.deepEqual(second.said, [], "a script is told once");
+    const person = terminal();
+    assert.deepEqual(await c.use("2026-12-24T10:00:00Z", { err: person }), ["free_scan_day"]);
+    assert.equal(person.said.length, 1, "nobody may have seen what the script was told");
+    const later = script();
+    await c.use("2026-12-25T10:00:00Z", { err: later });
+    assert.deepEqual(later.said, []);
   });
+});
+
+test("not told, not sent: a folder or file that cannot be kept", async () => {
   await computer(async (c) => {
     fs.chmodSync(c.home, 0o500);
     try {
@@ -172,31 +182,39 @@ const ENGINE = { "bin/saer-free.cjs": [`const fs = require("fs"), a = process.ar
 if (a[0] === "fix") console.log(JSON.stringify(a.includes("--write") ? { status: "APPLIED", sourceWritten: true } : a.includes("--bad") ? { status: "REFUSED", sourceWritten: false } : { status: "PREVIEW", sourceWritten: false, counts: { edits: 0, files: 0 } }));
 else if (a[0] === "scan") { fs.mkdirSync(".saer", { recursive: true }); fs.writeFileSync(".saer/summary.json", "{}"); console.log(a.includes("--json") ? "{}" : "FREE scan"); }
 if (a.includes("--bad")) process.exitCode = 1;
+if (a.includes("--cannot")) process.exitCode = 2;
 `, 0o644] };
 
 test("the command: scan and fix share one file, the notice comes first, and --json stays one object", { skip, timeout: 90000 }, async () => {
   const w = await world({ launcher: DEV, freeFiles: ENGINE });
   try {
-    const quiet = await w.run(["scan", "--json"]);
-    assert.equal(JSON.parse(quiet.stdout).edition, "free");
-    assert.doesNotMatch(quiet.stderr, /anonymous/);
-    assert.deepEqual(events(w), []);
-    const json = await inTerminal(w, DEV, ["fix", "--json"]);
-    assert.doesNotMatch(json.plain, /anonymous/, "not under --json, even in a terminal");
-    assert.deepEqual(events(w), []);
     assert.equal((await inTerminal(w, DEV, ["fix", "--bad"])).code, 1);
     assert.deepEqual(events(w), [], "a refused fix is not a use");
+    const agent = await w.run(["scan", "--json"]);
+    assert.equal(JSON.parse(agent.stdout).edition, "free", "the result is still one object");
+    assert.match(agent.stderr, /Saer counts anonymous use[^]*telemetry off/);
+    assert.deepEqual(events(w), FIRST);
     const fix = await inTerminal(w, DEV, ["fix"]);
     assert.equal(fix.code, 0, fix.plain);
-    assert.match(fix.plain, /Saer counts anonymous use[^]*telemetry off/);
-    assert.deepEqual(events(w), FIRST);
-    const scan = await inTerminal(w, DEV, ["scan"]);
-    assert.doesNotMatch(scan.plain, /anonymous/);
-    assert.deepEqual(events(w), FIRST, "the scan is the same day's use");
+    assert.deepEqual(events(w), FIRST, "the fix is the same day's use");
     const write = await w.run(["fix", "--write", "--json"]);
     assert.equal(JSON.parse(write.stdout).status, "APPLIED");
     assert.deepEqual(events(w), [...FIRST, "fix_applied_first"].sort());
     assert.ok(w.server.requests.filter((r) => r.path === "/api/telemetry").every((r) => !r.bearer && Object.keys(r.body).join() === "event"));
+  } finally { await w.close(); }
+});
+
+test("saer check is a use, run by a script or an agent too; one that could not run is not", { skip, timeout: 60000 }, async () => {
+  const w = await world({ launcher: DEV, freeFiles: ENGINE, freeVersion: "0.2.0-free.13" });
+  try {
+    assert.equal((await w.run(["check", "--cannot"])).code, 2);
+    assert.deepEqual(events(w), []);
+    const found = await w.run(["check", "--bad"]);
+    assert.equal(found.code, 1, found.stderr);
+    assert.match(found.stderr, /Saer counts anonymous use/);
+    assert.deepEqual(events(w), FIRST);
+    assert.equal((await w.run(["check"])).code, 0);
+    assert.deepEqual(events(w), FIRST, "once a day");
   } finally { await w.close(); }
 });
 

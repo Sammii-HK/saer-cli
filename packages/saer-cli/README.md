@@ -113,7 +113,7 @@ Nothing runs at install time: there is no postinstall script. npm also fetches t
 
 Scans and fixes never send your code, paths or findings, and the free ones work offline once installed.
 
-Saer counts anonymous use: the first scan or fix on a computer, the first of each day and week, a return in a later week, and the first fix applied. It sends only the name of the count, tells you in the terminal first, and sends nothing from CI. `npx saer-cli@latest telemetry off` stops it. Signed-in commands also check your access online.
+Saer counts anonymous use: the first scan, fix or check on a computer, the first of each day and week, a return in a later week, and the first fix applied, including runs by scripts and coding agents. It sends only the name of the count, prints a notice on the error output first, and sends nothing from CI or a container. `npx saer-cli@latest telemetry off` stops it. Signed-in commands also check your access online.
 </details>
 
 <details>

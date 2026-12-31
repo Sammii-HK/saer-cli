@@ -37,6 +37,7 @@ async function installed(fn) {
 
 /** One case for scan and fix, in text and JSON: the free engine, exit 0, exactly the lines of `note` on stderr. */
 async function isFree(w, reason, scanNote, fixNote, extra) {
+  extra = { DO_NOT_TRACK: "1", ...extra }; // the counts are off, so the one line is the only line; counting is telemetry.test.cjs
   const text = await w.run(["scan"], { extra });
   assert.equal(text.code, 0, text.stdout + text.stderr);
   assert.match(text.stdout, /^FREE scan --free/);
@@ -70,9 +71,10 @@ test("signed out with the full engine left from an earlier sign-in: the free one
   await installed(async (w) => {
     await w.run(["logout"]);
     assert.ok(!fs.existsSync(w.session) && w.tree().some((f) => /releases\/.*bin\/saer\.js$/.test(f)));
-    const before = w.server.requests.length;
+    const asked = () => w.server.paths().filter((p) => p !== "/api/telemetry").length; // the anonymous count is not an access request
+    const before = asked();
     await isFree(w, "signed-out", /^Running the free scan \(no account needed\)\.$/, null);
-    assert.equal(w.server.requests.length, before);
+    assert.equal(asked(), before);
     assert.equal((await w.run(["scan", "--full"])).stdout.includes("FREE"), false, "--full is never the free scan");
   });
 });

@@ -54,13 +54,13 @@ test("signed out: every free option reaches the free engine, with no question, n
       assert.deepEqual(got.filter((a, i) => a !== "--json" && a !== "--text" && got[i - 1] !== "--text"), ["fix", ...options.filter((a) => a !== "--json")]);
     }
     assert.deepEqual(w.css(), ["red", "red"], "written, then restored");
-    assert.deepEqual([...new Set(w.server.paths())].sort(), ["/api/install/free/manifest", "/api/install/free/package"]);
+    assert.deepEqual([...new Set(w.server.paths())].sort(), ["/api/install/free/manifest", "/api/install/free/package", "/api/telemetry"]);
     assert.ok(w.server.requests.every((r) => !r.bearer));
     assert.equal(w.server.paths().filter((p) => p === "/api/install/free/manifest").length, 1, "downloaded once, then offline");
   });
 });
 
-test("signed out with the engine npm installed: no request at all", { skip, timeout: 60000 }, async () => {
+test("signed out with the engine npm installed: nothing is asked for but the anonymous count, and not that when it is off", { skip, timeout: 60000 }, async () => {
   const dir = fs.mkdtempSync(path.join(TMP, "bundled-"));
   const launcher = buildDev(path.join(dir, "saer.cjs"));
   const pkg = path.join(dir, "node_modules/@lunar-computing/saer-darwin-arm64");
@@ -71,11 +71,14 @@ test("signed out with the engine npm installed: no request at all", { skip, time
     fs.writeFileSync(path.join(pkg, name), text, { mode });
   }
   await project({ launcher }, async (w) => {
-    const r = await w.run(["fix", "--write"]);
+    const r = await w.run(["fix", "--write"], { extra: { DO_NOT_TRACK: "1" } });
     assert.equal(r.code, 0, r.stderr);
     assert.deepEqual(w.css(), ["blue", "blue"]);
     assert.deepEqual(w.server.requests, []);
     assert.deepEqual(w.tree(), [], "nothing is written in the home folder");
+    assert.equal((await w.run(["fix"])).code, 0);
+    assert.ok(w.server.requests.length && w.server.requests.every((q) => q.path === "/api/telemetry" && !q.bearer && Object.keys(q.body).join() === "event"));
+    assert.ok(w.tree().every((f) => /^\.local\/(share\/(saer\/(telemetry\.json)?)?)?$/.test(f)), w.tree().join(", "));
   });
 });
 
@@ -211,7 +214,7 @@ test("settle: a file edited since is never overwritten, and a finished write is 
 
 test("the workspace: a signed-out person previews, declines, applies and undoes free fixes with /fix and /undo", { skip: skip || (fs.existsSync("/usr/bin/expect") ? false : "no expect"), timeout: 90000 }, async () => {
   await project({}, async (w) => {
-    await w.run(["fix"]); // the engine is there, as after an install
+    await w.run(["fix"], { extra: { DO_NOT_TRACK: "1" } }); // the engine is there, as after an install, and nothing counted yet
     const before = w.server.requests.length;
     const script = path.join(w.dir, "session.exp");
     const ready = 'expect "\u203a"';

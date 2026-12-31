@@ -1,8 +1,8 @@
 /**
- * Anonymous counts of use. After a free scan or a free `saer fix`, however Saer was started (npx, global or in a project), the
- * launcher can send a few event names to saer.app/api/telemetry:
+ * Anonymous counts of use. After a free scan, a free `saer fix` or a `saer check`, however Saer was started (npx, global or in a
+ * project) and whether a person, a script or a coding agent ran it, the launcher can send a few event names to saer.app/api/telemetry:
  *
- *   free_scan_first     the first use ever on this computer         (the two older names are kept: they now mean a scan or a fix)
+ *   free_scan_first     the first use ever on this computer         (the two older names are kept: they now mean a scan, fix or check)
  *   free_scan_day       the first use of a UTC day
  *   free_use_week       the first use of an ISO week (Monday, UTC)
  *   free_use_returned   at most once a week, when the first use was in an earlier week
@@ -13,7 +13,8 @@
  * finding or number goes with it, and the site only adds one to a total for that event and day. Which events are due is worked out
  * here, from ~/.local/share/saer/telemetry.json, which never leaves the computer and holds days and weeks, never a time.
  *
- * Nothing is sent before a two-line notice was printed where a person can see it (a terminal, and not under --json), nor when the
+ * Nothing is sent before a two-line notice was printed on the error output, which leaves results and JSON as they are. A script
+ * or an agent is told there too, and a person is still told at their first run in a terminal. Nothing is sent when the
  * file cannot be kept, nor in CI or a container, nor after `saer telemetry off`, SAER_NO_TELEMETRY=1 or DO_NOT_TRACK=1. Everything
  * due goes out together with one short time limit; output, exit code and JSON are the same whatever happens. An event is counted at
  * most once: a request that ran out of time may have arrived, so it is not sent again. One that was refused or never left is.
@@ -31,8 +32,8 @@ const EVENTS = ["self_install_completed", "free_scan_first", "free_scan_day", "f
 const TIMEOUT_MS = 3000;
 const LOCK_STALE_MS = 10000;
 /** Raised when more is counted than an earlier notice said, so the new one is shown before anything else is sent. */
-const NOTICE_VERSION = 2;
-const notice = (command = typed()) => "Saer counts anonymous use: the first use and first applied fix on a computer, then each day, week and return.\n" +
+const NOTICE_VERSION = 3;
+const notice = (command = typed()) => "Saer counts anonymous use of scan, fix and check: the first use and first applied fix, then each day, week and return.\n" +
   `No code, paths, names or IDs. To stop: ${command} telemetry off, or SAER_NO_TELEMETRY=1. https://saer.app/privacy#anonymous-counts`;
 
 const set = (v) => v !== undefined && v !== "" && v !== "0" && v.toLowerCase() !== "false";
@@ -163,16 +164,18 @@ async function send(event, signal, request = fetch) {
   }
 }
 
-/** Counts one use. Returns at once; the promise (for the tests) resolves to the events sent. `quiet`: nobody can see a notice. */
-async function record(what, { env = process.env, err = process.stderr, request, now = new Date(), quiet = false } = {}) {
+/** Counts one use. Returns at once; the promise (for the tests) resolves to the events sent. */
+async function record(what, { env = process.env, err = process.stderr, request, now = new Date() } = {}) {
   if (disabled(env)) return [];
   let state = readState();
   if (!state || state.off === true || !due(state, what, now).length) return [];
-  if (state.noticeVersion !== NOTICE_VERSION) {
+  // A person at a terminal is told even when a script or an agent was told first: they may never have seen that one.
+  const person = Boolean(err.isTTY);
+  if (state.noticeVersion !== NOTICE_VERSION && (person || state.scriptNoticeVersion !== NOTICE_VERSION)) {
     // not said, or not remembered, means not sent
-    if (quiet || !err.isTTY || !own(existing())) return [];
+    if (!own(existing())) return [];
     err.write(notice() + "\n");
-    if (!updateState({ notice: true, noticeVersion: NOTICE_VERSION })) return [];
+    if (!updateState(person ? { notice: true, noticeVersion: NOTICE_VERSION } : { scriptNoticeVersion: NOTICE_VERSION })) return [];
   }
   const unlock = lock();
   if (!unlock) return [];
@@ -205,12 +208,16 @@ async function afterFreeScan(summaryFile, started, options) {
   return quietly({}, options);
 }
 
+/** After a `saer check` that gave an answer: it passed (0) or found something new (1). One that could not run is not a use. */
+const afterCheck = async (status, options) => status === 0 || status === 1 ? quietly({}, options) : [];
+
 /** After a `saer fix` of the free edition that ended well: a preview is a use too, and `applied` means it wrote to source. Not one that found no file to read. */
 const afterFix = async (result, options) => (result.findings?.read === 0 && !result.sourceWritten) ? [] : quietly({ applied: result.status === "APPLIED" && result.sourceWritten === true }, options);
 
 const COUNTED = `What is counted, once each: the first use on a computer, the
 first fix applied, the first use of a day and of a week, and
-a return in a later week. A use is a free scan or a fix.
+a return in a later week. A use is a free scan, fix or
+check, run by you, a script or a coding agent.
 What is sent is the name of the count, and nothing else: no
 code, paths, names, findings, version, account or ID.`;
 
@@ -246,7 +253,7 @@ function command(args, { env = process.env, log = console.log, err = console.err
   }
   const state = readState();
   const now = !state ? "off: the file below cannot be read" : state.off === true ? "off on this computer" : why ? `off here: ${why}`
-    : state.noticeVersion === NOTICE_VERSION ? "on" : "on, but nothing is sent until Saer has told you in a terminal";
+    : state.noticeVersion === NOTICE_VERSION || state.scriptNoticeVersion === NOTICE_VERSION ? "on" : "on, but nothing is sent until Saer has told you what it counts";
   log(`Anonymous counts are ${now}.\n\n${COUNTED}\n`);
   const kept = [["First week of use", state?.firstWeek], ["Last day counted", state?.scanDay], ["Last week counted", state?.week], ["Last return counted", state?.returned]].filter(([, v]) => typeof v === "string" && /^[\dW-]{8,10}$/.test(v));
   log(`Remembered on this computer only, in\n${stateFile()}${kept.length ? kept.map(([k, v]) => `\n  ${k.padEnd(20)} ${v}`).join("") : "\n  nothing yet"}`);
@@ -254,4 +261,4 @@ function command(args, { env = process.env, log = console.log, err = console.err
   return 0;
 }
 
-module.exports = { EVENTS, NOTICE: notice("saer"), TIMEOUT_MS, HELP, CI_VARIABLES, disabled, inContainer, isoWeek, afterSelfInstall, afterFreeScan, afterFix, readState, command };
+module.exports = { EVENTS, NOTICE: notice("saer"), TIMEOUT_MS, HELP, CI_VARIABLES, disabled, inContainer, isoWeek, afterSelfInstall, afterFreeScan, afterCheck, afterFix, readState, command };

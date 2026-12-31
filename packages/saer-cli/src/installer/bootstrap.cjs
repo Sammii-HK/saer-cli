@@ -416,7 +416,7 @@ async function runFree(args, split, { reason, note }) {
   if (run[0] === "scan" && (status === 0 || status === 2)) {
     free.printFindings(run, started);
     if (split.share) require("./sharing.cjs").afterScan(free.summaryFile(run), started, { paths: split.share === "paths", json: run.includes("--json") });
-    telemetry.afterFreeScan(free.summaryFile(run), started, { quiet: run.includes("--json") });
+    telemetry.afterFreeScan(free.summaryFile(run), started);
   }
 }
 
@@ -450,7 +450,7 @@ async function runFix(args) {
   }
   process.exitCode = await fix.main(engine, args, {
     free: true, edition: "free", reason: pick.reason,
-    onDone: (result) => telemetry.afterFix(result, { quiet: args.includes("--json") }),
+    onDone: (result) => telemetry.afterFix(result),
   });
 }
 
@@ -493,7 +493,9 @@ async function main(args) {
   // Before anything that signs in, renews or counts: the free check answers from this machine alone.
   // Where the full setup cannot run (Linux), saer init is the free one for everybody. saer ci never changes sides like that.
   if (check.isFree(args, signedOut() || (args[0] === "init" && !platform.hasFull()))) {
-    process.exitCode = await check.run(args, { install: installFree, problem: platform.freeProblem() });
+    const status = await check.run(args, { install: installFree, problem: platform.freeProblem() });
+    process.exitCode = status;
+    if (args[0] === "check") await telemetry.afterCheck(status);
     return;
   }
   // One plain sentence on a machine the engine does not run on, before any question or download. saer ci has its own exit code.

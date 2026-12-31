@@ -1,9 +1,9 @@
 # How Saer handles your code
 
 Source: https://saer.app/docs/privacy-and-security
-Updated: 2026-11-18
+Updated: 2026-12-31
 
-**Short answer.** Saer scans read local project text without executing or changing its source, and write local reports and review-only proposals. [saer fix](https://saer.app/docs/fixes) changes source only when you pass `--write` or apply a preview you reviewed, and saves local backups; a preview does not write, and all of it works offline. The scan runs on your machine and never uploads code; `saer scan` works offline without an account. Saer sends anonymous counts of use, never code, and tells you before the first one. You can turn them off. Premium scans and agent tools check access online without uploading code, reports, project paths or prompts. Owned undo remains available offline after expiry. No AI model runs at scan time.
+**Short answer.** Saer scans read local project text without executing or changing its source, and write local reports and review-only proposals. [saer fix](https://saer.app/docs/fixes) changes source only when you pass `--write` or apply a preview you reviewed, and saves local backups; a preview does not write, and all of it works offline. The scan runs on your machine and never uploads code; `saer scan` works offline without an account. Saer sends anonymous counts of use, never code, including when a script or a coding agent runs it. You can turn them off. Premium scans and agent tools check access online without uploading code, reports, project paths or prompts. Owned undo remains available offline after expiry. No AI model runs at scan time.
 
 ## What Saer reads
 
@@ -30,9 +30,9 @@ Explicit agent setup writes a project-scoped `.mcp.json`, `.codex/config.toml` o
 
 ## Anonymous counts
 
-So we can tell how many people use Saer, the launcher can send one request for each of these: the first free scan or fix on a computer, the first of each day and of each week (UTC), a return in a later week, and the first fix applied. The older curl installer also counts a completed install. The request body is only the name of the count, for example `{"event":"free_scan_day"}`. It carries no account, credential, install or device identifier, project name, path, finding or number. The site adds one to a total for that name and day and stores nothing else. It also counts, the same way, how often it served the installer and the launcher.
+So we can tell how many people use Saer, the launcher can send one request for each of these: the first free scan, fix or check on a computer, the first of each day and of each week (UTC), a return in a later week, and the first fix applied. A run by a script or a coding agent counts too. The older curl installer also counts a completed install. The request body is only the name of the count, for example `{"event":"free_scan_day"}`. It carries no account, credential, install or device identifier, project name, path, finding or number. The site adds one to a total for that name and day and stores nothing else. It also counts, the same way, how often it served the installer and the launcher.
 
-Saer tells you in the terminal before it sends anything, and sends nothing until it has. Sending never waits more than a moment and never changes a scan's output or exit code. CI runs send nothing, and neither do containers. What was already counted is remembered in `~/.local/share/saer/telemetry.json`, which never leaves your computer.
+Saer prints a notice on the error output before it sends anything, and sends nothing until it has. When a script or a coding agent runs Saer, the notice goes to that program and you may not see it. It is printed again the first time something is counted from a run in your terminal. Sending never waits more than a moment and never changes a scan's output or exit code. CI runs send nothing, and neither do containers. What was already counted is remembered in `~/.local/share/saer/telemetry.json`, which never leaves your computer.
 
 Turn anonymous counts off on this computer:
 

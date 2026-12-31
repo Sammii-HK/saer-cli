@@ -71,6 +71,7 @@ const CHECK_HELP = `saer check [folder]
 Fails only when a change brings in a new design token or
 accessibility problem. Older problems never fail it. Free,
 with no account. Your code stays on this machine.
+Saer counts anonymous use; saer telemetry off stops it.
 
 What counts as new
   --base REF        Compare with this branch, tag or commit

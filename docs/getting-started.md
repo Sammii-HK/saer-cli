@@ -26,7 +26,7 @@ $ npx saer-cli@latest scan
 $ curl -fsSL https://saer.app/install | sh
 ```
 
-The scan runs on your machine and never uploads code. Saer sends anonymous counts of use, never code, and tells you before the first one. You can turn them off. To turn them off, run saer telemetry off, or set SAER_NO_TELEMETRY=1 (DO_NOT_TRACK=1 works too). See [how Saer handles your code](https://saer.app/docs/privacy-and-security#anonymous-counts).
+The scan runs on your machine and never uploads code. Saer sends anonymous counts of use, never code, including when a script or a coding agent runs it. You can turn them off. To turn them off, run saer telemetry off, or set SAER_NO_TELEMETRY=1 (DO_NOT_TRACK=1 works too). See [how Saer handles your code](https://saer.app/docs/privacy-and-security#anonymous-counts).
 
 Without an account, `saer scan` runs the free scan and prints the findings in Terminal, grouped by kind with the highest severity first, uncapped and unfiltered. It writes summary.json, report.md and a designed report.html inside .saer. It checks names and keyboard access, contrast and focus, alt text and motion, flags spacing, radius and type written by hand where a token holds the value, and flags values off the scale where one is declared. Colours that equal a token, or come close, are possible matches: they have their own section and are not in the count. Use `saer` and `/free`, then `/report` if you prefer the interactive workspace.
 

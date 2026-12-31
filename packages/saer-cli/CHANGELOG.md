@@ -15,6 +15,10 @@ Released 31 December 2026. More real problems found, in React most of all, and a
 * A link with nothing inside it is reported as a warning and does not fail the check. Free, and listed as lower confidence.
 * Signed in: the same block of markup in several files, the same block repeated in one file, and lists written out by hand. In React and Astro projects they are listed as work to do, and the last two in Svelte too. Elsewhere they are shown for you to judge.
 
+### Changed
+
+* The anonymous counts now include `saer check`, and runs by scripts and coding agents. The notice is printed on the error output first, so results and JSON are unchanged. Nothing is sent from CI or a container, and `saer telemetry off` stops it.
+
 ### Fixed
 
 * Installing and signing in work on a computer whose clock is up to five minutes out.
