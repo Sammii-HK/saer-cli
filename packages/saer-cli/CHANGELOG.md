@@ -2,6 +2,22 @@
 
 What changed in each release of the Saer command line launcher, in plain language, newest first. The analysis engine has its own notes on saer.app.
 
+## 0.2.3
+
+A button with nothing in it now fails the check, and a slow clock no longer stops an install.
+
+### Added
+
+* A button with nothing inside it fails `saer check`: a screen reader announces it with no name. Free.
+* A link with nothing inside it is reported as a warning and does not fail the check. Free, and listed as lower confidence.
+* Signed in: the same block of markup in several files, the same block repeated in one file, and lists written out by hand. In React and Astro projects they are listed as work to do, and the last two in Svelte too. Elsewhere they are shown for you to judge.
+
+### Fixed
+
+* Installing and signing in work on a computer whose clock is up to five minutes out.
+* Reports name the version you installed.
+* A button from your own component with no name is listed once, not twice.
+
 ## 0.2.2
 
 Released 26 December 2026. House rules for your own project, eight more accessibility checks, and ways to show a result to the people you work with.

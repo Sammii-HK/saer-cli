@@ -83,6 +83,10 @@ function saveSession(token) {
   fs.renameSync(tmp, file);
 }
 
+// A computer's clock can be minutes out. Each answer is bound to this request's nonce, so the
+// allowance does not let an old one be used again.
+const CLOCK_SKEW = 300;
+
 /** Checks a SAERA1 answer for `nonce` and `credential`; returns {features, source, expiresAt}. Throws otherwise. */
 function verifyAuthorization(authorization, nonce, credential, now = Math.floor(Date.now() / 1000)) {
   const key = createPublicKey(publicKey());
@@ -93,8 +97,8 @@ function verifyAuthorization(authorization, nonce, credential, now = Math.floor(
   const p = JSON.parse(body.toString("utf8"));
   if (p.v !== 1 || p.aud !== "saer-cli" || p.nonce !== nonce ||
       p.proof !== createHash("sha256").update(credential).digest("hex") ||
-      !Number.isInteger(p.iat) || !Number.isInteger(p.exp) || p.iat > now + 5 || p.iat < now - 60 ||
-      p.exp <= now || p.exp > p.iat + 60) throw new Error("stale");
+      !Number.isInteger(p.iat) || !Number.isInteger(p.exp) || p.iat > now + CLOCK_SKEW || p.iat < now - 60 - CLOCK_SKEW ||
+      p.exp <= now - CLOCK_SKEW || p.exp > p.iat + 60) throw new Error("stale");
   if (!Array.isArray(p.features) || !["beta", "paid"].includes(p.source)) throw new Error("shape");
   if (p.source === "beta" && p.features.some((f) => f === "guard.ci" || f === "registry.team")) throw new Error("team");
   return { features: p.features, source: p.source, expiresAt: p.expiresAt };

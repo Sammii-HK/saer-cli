@@ -25,6 +25,10 @@ function manifestKey() {
   return PUBLIC_KEY || account.ACCESS_PUBLIC_KEY;
 }
 
+// A computer's clock can be minutes out. Each answer is bound to this request's nonce, so the
+// allowance does not let an old one be used again.
+const CLOCK_SKEW = 300;
+
 /** The free manifest for this request -> its payload; throws otherwise. */
 function checkFreeManifest(manifest, nonce, key = manifestKey(), now = Math.floor(Date.now() / 1000)) {
   const [head, body64, sig64, extra] = String(manifest).split(".");
@@ -33,7 +37,7 @@ function checkFreeManifest(manifest, nonce, key = manifestKey(), now = Math.floo
   const m = JSON.parse(raw);
   if (m.aud !== "saer-free-installer" || m.nonce !== nonce || m.platform !== "darwin-arm64" || !/^0\.[0-9]+\.[0-9]+-free\.[0-9]+$/.test(m.version) ||
       !/^[a-f0-9]{64}$/.test(m.sha256) || !Number.isSafeInteger(m.size) || m.size < 1 || m.size > archive.MAX_BYTES ||
-      !Number.isSafeInteger(m.iat) || !Number.isSafeInteger(m.exp) || m.iat > now + 5 || m.iat < now - 600 || m.exp <= now || m.exp > m.iat + 600 ||
+      !Number.isSafeInteger(m.iat) || !Number.isSafeInteger(m.exp) || m.iat > now + CLOCK_SKEW || m.iat < now - 600 || m.exp <= now || m.exp > m.iat + 600 ||
       !Number.isSafeInteger(m.rangeSize) || m.rangeSize < 1 || m.rangeSize > 2 * 1024 * 1024) throw Error("Invalid or expired free Saer manifest");
   if (m.launcher && (!/^[a-f0-9]{64}$/.test(m.launcher.sha256) || !Number.isSafeInteger(m.launcher.size) || m.launcher.size < 1 || m.launcher.size > 512 * 1024)) throw Error("Invalid free launcher manifest");
   return m;

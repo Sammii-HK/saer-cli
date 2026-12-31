@@ -62,6 +62,10 @@ function requirePlatform(problem = platform.fullProblem()) {
   if (Number(process.versions.node.split(".")[0]) < 18) throw new Error("Install Node 18 or newer first");
 }
 
+// A computer's clock can be minutes out. Each answer is bound to this request's nonce, so the
+// allowance does not let an old one be used again.
+const CLOCK_SKEW = 300;
+
 /** The full package's signed manifest (`SAERPKG1`) for this request and credential -> its payload; throws otherwise. */
 function checkManifest(manifest, nonce, credential, key = manifestKey(), now = Math.floor(Date.now() / 1000)) {
   const [head, body64, sig64, extra] = String(manifest).split(".");
@@ -70,7 +74,7 @@ function checkManifest(manifest, nonce, credential, key = manifestKey(), now = M
   const m = JSON.parse(raw);
   if (m.aud !== "saer-installer" || m.nonce !== nonce || m.proof !== archive.sha256(credential) || m.platform !== "darwin-arm64" ||
       !/^0\.[0-9]+\.[0-9]+(?:-[a-zA-Z0-9.-]+)?$/.test(m.version) || !/^[a-f0-9]{64}$/.test(m.sha256) || !Number.isInteger(m.size) ||
-      m.size < 1 || m.size > archive.MAX_BYTES || !Number.isInteger(m.iat) || !Number.isInteger(m.exp) || m.iat > now + 5 ||
+      m.size < 1 || m.size > archive.MAX_BYTES || !Number.isInteger(m.iat) || !Number.isInteger(m.exp) || m.iat > now + CLOCK_SKEW ||
       m.iat < now - 600 || m.exp <= now || m.exp > m.iat + 600) throw new Error("Invalid or expired Saer package manifest");
   if (m.launcher && (!/^[a-f0-9]{64}$/.test(m.launcher.sha256) || !Number.isInteger(m.launcher.size) || m.launcher.size < 1 || m.launcher.size > 512 * 1024)) throw new Error("Invalid launcher manifest");
   if (m.rangeSize !== undefined && (!Number.isSafeInteger(m.rangeSize) || m.rangeSize < 1 || m.rangeSize > 2 * 1024 * 1024)) throw new Error("Invalid download range manifest");

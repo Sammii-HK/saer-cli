@@ -95,7 +95,7 @@ function verifyManifest(manifest, nonce, credential, ring, now = Math.floor(Date
     && typeof m.acct === "string" && m.acct.length > 0 && m.acct.length <= 200
     && m.bundle && /^0\.[0-9]+\.[0-9]+(?:-[a-zA-Z0-9.-]+)?$/.test(m.bundle.version) && /^[a-f0-9]{64}$/.test(m.bundle.sha256) && isInt(m.bundle.size)
     && m.overlay && /^[a-f0-9]{64}$/.test(m.overlay.sha256) && isInt(m.overlay.size) && m.overlay.size > 0 && m.overlay.size <= 2 * 1024 * 1024 && m.overlay.fmt === "saerbox1"
-    && isInt(m.iat) && isInt(m.exp) && m.iat <= now + 5 && m.iat >= now - 600 && m.exp > now && m.exp <= m.iat + 600;
+    && isInt(m.iat) && isInt(m.exp) && m.iat <= now + 300 && m.iat >= now - 600 && m.exp > now && m.exp <= m.iat + 600;
   if (!ok) throw new Error("The Saer licence manifest is invalid or has expired. Your installation has not changed.");
   return m;
 }
