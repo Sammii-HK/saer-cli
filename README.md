@@ -146,6 +146,8 @@ That is the default list you get after signing in, on an earlier engine, judged 
 ## What's new in 0.2.3
 
 - **A button with nothing in it now fails the check.** A screen reader announces it with no name. A link with nothing in it is reported as a warning.
+- **React: more that screen reader users hit.** A button that opens part of the page without saying so, and a label not tied to its field, now fail the check.
+- **The same code written twice.** Signed in, Saer lists a definition written in several files and long runs of lines written twice.
 - **Markup written again and again.** Signed in, Saer lists the same block in several files, the same block repeated in one file, and lists written out by hand.
 - **A slow clock no longer stops an install.** A computer up to five minutes out can install and sign in.
 
