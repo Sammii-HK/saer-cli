@@ -10,7 +10,7 @@ Released 31 December 2026. More real problems found, in React most of all, and a
 
 * A button with nothing inside it fails `saer check`: a screen reader announces it with no name. Free.
 * React: a button that opens and closes part of the page without saying which it is fails the check. Free.
-* React: a label beside a field and not tied to it fails the check, because the field has no name. Free.
+* React: a `<Label>` component beside an `<Input>` or other field component, with nothing tying the two, fails the check. Plain `<label>` tags already did. Free.
 * Signed in: a definition written in several files, and a long run of code lines written twice.
 * A link with nothing inside it is reported as a warning and does not fail the check. Free, and listed as lower confidence.
 * Signed in: the same block of markup in several files, the same block repeated in one file, and lists written out by hand. In React and Astro projects they are listed as work to do, and the last two in Svelte too. Elsewhere they are shown for you to judge.
